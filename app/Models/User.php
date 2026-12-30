@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Models;
+
+use App\Modules\HR\Employees\Models\Employee;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
+
+class User extends Authenticatable
+{
+    use HasFactory, HasRoles, Notifiable;
+
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'status',
+        'is_employee',
+        'mobile',
+        'gender',
+        'salutation',
+        'image',
+        'locale',
+        'country_id',
+        'country_phonecode',
+        'login_allowed',
+        'email_notifications',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'is_employee' => 'boolean',
+            'login_allowed' => 'boolean',
+            'email_notifications' => 'boolean',
+        ];
+    }
+
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class, 'user_id');
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+        $letters = '';
+        foreach (array_slice($parts, 0, 2) as $part) {
+            $letters .= strtoupper(mb_substr($part, 0, 1));
+        }
+        return $letters !== '' ? $letters : 'U';
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        if (!$this->image) {
+            return null;
+        }
+        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+            return $this->image;
+        }
+        if (str_starts_with($this->image, 'avatars/')) {
+            return asset('storage/' . $this->image);
+        }
+        // Legacy Worksuite avatars live in the reference app's public/user-uploads/avatar/
+        $legacyBase = rtrim((string) config('app.legacy_avatar_url', ''), '/');
+        return $legacyBase !== '' ? $legacyBase . '/' . ltrim($this->image, '/') : null;
+    }
+}
