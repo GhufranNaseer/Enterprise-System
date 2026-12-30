@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LeaveController extends Controller
 {
@@ -27,6 +28,9 @@ class LeaveController extends Controller
         $status = (string) $request->query('status', 'all');
         $leaveTypeId = (string) $request->query('leave_type_id', 'all');
         $employeeId = (string) $request->query('employee_id', 'all');
+        $startDate = (string) $request->query('start_date', '');
+        $endDate = (string) $request->query('end_date', '');
+        $reportingTeam = $request->query('reporting_team') === '1';
         $perPage = (int) $request->query('per_page', 15);
         if (!in_array($perPage, [10, 15, 25, 50, 100], true)) {
             $perPage = 15;
@@ -34,8 +38,8 @@ class LeaveController extends Controller
 
         $query = Leave::query()
             ->with([
-                'user:id,name',
-                'user.employee:id,user_id,employee_code,department_id,designation_id',
+                'user:id,name,image',
+                'user.employee:id,user_id,employee_code,department_id,designation_id,reporting_manager_id',
                 'user.employee.department:id,name',
                 'leaveType:id,name,color,paid,show_counter_on_create',
                 'approver:id,name',
@@ -58,6 +62,18 @@ class LeaveController extends Controller
 
         if ($employeeId !== 'all' && is_numeric($employeeId)) {
             $query->where('user_id', (int) $employeeId);
+        }
+
+        if ($startDate !== '') {
+            $query->whereDate('leave_date', '>=', $startDate);
+        }
+
+        if ($endDate !== '') {
+            $query->whereDate('leave_date', '<=', $endDate);
+        }
+
+        if ($reportingTeam && $request->user()) {
+            $query->whereHas('user.employee', fn ($e) => $e->where('reporting_manager_id', $request->user()->id));
         }
 
         $leaves = $query->orderByDesc('leave_date')->orderByDesc('id')->paginate($perPage)->withQueryString()->through(fn (Leave $l) => [
@@ -95,6 +111,9 @@ class LeaveController extends Controller
                 'status' => $status,
                 'leave_type_id' => $leaveTypeId,
                 'employee_id' => $employeeId,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'reporting_team' => $reportingTeam,
                 'per_page' => $perPage,
             ],
             'employees' => User::where('is_employee', true)
@@ -163,6 +182,57 @@ class LeaveController extends Controller
         $this->workflow->reject($leave, $request->user()?->id, $validated['reason'] ?? null);
 
         return back()->with('success', 'Leave request rejected.');
+    }
+
+    public function update(Request $request, Leave $leave): RedirectResponse
+    {
+        $validated = $request->validate([
+            'leave_type_id' => 'required|exists:leave_types,id',
+            'leave_date' => 'required|date',
+            'status' => 'required|in:pending,approved,rejected',
+            'reason' => 'required|string|max:2000',
+            'reject_reason' => 'nullable|string|max:1000',
+        ]);
+
+        $leave->update([
+            'leave_type_id' => $validated['leave_type_id'],
+            'leave_date' => $validated['leave_date'],
+            'status' => $validated['status'],
+            'reason' => $validated['reason'],
+            'reject_reason' => $validated['status'] === 'rejected' ? ($validated['reject_reason'] ?? null) : null,
+        ]);
+
+        return back()->with('success', 'Leave request updated.');
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $leaves = Leave::query()
+            ->with(['user:id,name', 'user.employee.department:id,name', 'leaveType:id,name', 'approver:id,name'])
+            ->when($request->query('status') && $request->query('status') !== 'all', fn ($q) => $q->where('status', $request->query('status')))
+            ->when($request->query('start_date'), fn ($q) => $q->whereDate('leave_date', '>=', $request->query('start_date')))
+            ->when($request->query('end_date'), fn ($q) => $q->whereDate('leave_date', '<=', $request->query('end_date')))
+            ->orderByDesc('leave_date')
+            ->get();
+
+        return response()->streamDownload(function () use ($leaves) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['ID', 'Employee', 'Department', 'Leave Type', 'Date', 'Duration', 'Status', 'Approver', 'Reason']);
+            foreach ($leaves as $l) {
+                fputcsv($out, [
+                    $l->id,
+                    $l->user?->name,
+                    $l->user?->employee?->department?->name,
+                    $l->leaveType?->name,
+                    $l->leave_date?->format('Y-m-d'),
+                    $l->duration,
+                    $l->status,
+                    $l->approver?->name,
+                    $l->reason,
+                ]);
+            }
+            fclose($out);
+        }, 'leaves-export-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function destroy(Leave $leave): RedirectResponse

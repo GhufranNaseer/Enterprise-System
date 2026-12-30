@@ -21,9 +21,29 @@ Route::get('/clients', fn () => Inertia::render('Modules/ModulePage', ['moduleKe
 // HR — Live Data-Backed MVP
 Route::prefix('employees')->name('employees.')->group(function () {
     Route::get('/', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'index'])->name('index');
+    Route::get('/export', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'export'])->name('export');
     Route::post('/', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'store'])->name('store');
     Route::put('/{employee}', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'update'])->name('update');
     Route::patch('/{employee}/role', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'updateRole'])->name('update-role');
+    Route::get('/{employee}/profile', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'profileDetails'])->name('profile');
+    Route::post('/{employee}/documents', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'storeDocument'])->name('documents.store');
+    Route::delete('/{employee}/documents/{document}', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'destroyDocument'])->name('documents.destroy');
+    Route::post('/{employee}/contacts', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'storeContact'])->name('contacts.store');
+    Route::delete('/{employee}/contacts/{contact}', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'destroyContact'])->name('contacts.destroy');
+});
+
+Route::prefix('departments')->name('departments.')->group(function () {
+    Route::get('/', [\App\Modules\HR\Employees\Http\Controllers\DepartmentController::class, 'index'])->name('index');
+    Route::post('/', [\App\Modules\HR\Employees\Http\Controllers\DepartmentController::class, 'store'])->name('store');
+    Route::put('/{department}', [\App\Modules\HR\Employees\Http\Controllers\DepartmentController::class, 'update'])->name('update');
+    Route::delete('/{department}', [\App\Modules\HR\Employees\Http\Controllers\DepartmentController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('designations')->name('designations.')->group(function () {
+    Route::get('/', [\App\Modules\HR\Employees\Http\Controllers\DesignationController::class, 'index'])->name('index');
+    Route::post('/', [\App\Modules\HR\Employees\Http\Controllers\DesignationController::class, 'store'])->name('store');
+    Route::put('/{designation}', [\App\Modules\HR\Employees\Http\Controllers\DesignationController::class, 'update'])->name('update');
+    Route::delete('/{designation}', [\App\Modules\HR\Employees\Http\Controllers\DesignationController::class, 'destroy'])->name('destroy');
 });
 
 Route::prefix('attendance')->name('attendance.')->group(function () {
@@ -32,8 +52,10 @@ Route::prefix('attendance')->name('attendance.')->group(function () {
 
 Route::prefix('leaves')->name('leaves.')->group(function () {
     Route::get('/', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'index'])->name('index');
+    Route::get('/export', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'export'])->name('export');
     Route::get('/quotas/{userId}', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'quotas'])->name('quotas');
     Route::post('/', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'store'])->name('store');
+    Route::put('/{leave}', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'update'])->name('update');
     Route::post('/{leave}/approve', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'approve'])->name('approve');
     Route::post('/{leave}/reject', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'reject'])->name('reject');
     Route::delete('/{leave}', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'destroy'])->name('destroy');

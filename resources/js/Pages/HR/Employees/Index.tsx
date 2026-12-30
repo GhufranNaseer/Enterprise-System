@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Eye, MoreHorizontal, Pencil, Plus, Search } from 'lucide-react';
+import { Download, Eye, FileText, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { PageHeader } from '@/components/erp/PageHeader';
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatInitials } from '@/lib/utils';
 import {
     DropdownMenu,
@@ -106,6 +107,26 @@ export default function EmployeesIndex({
     const [search, setSearch] = useState(filters.search);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [detailRow, setDetailRow] = useState<EmployeeRow | null>(null);
+    const [profileLoading, setProfileLoading] = useState(false);
+    const [profileData, setProfileData] = useState<{
+        documents: Array<{ id: number; name: string; filename: string; url: string | null; created_at: string | null }>;
+        contacts: Array<{ id: number; name: string; relationship: string | null; mobile: string | null; email: string | null }>;
+        quotas: Array<{ leave_type_id: number; name: string; color: string; show_counter_on_create: boolean; allocated: number | null; used: number | null; remaining: number | null }>;
+        recent_leaves: Array<{ id: number; type: string; color: string; date: string; duration: string; status: string }>;
+    } | null>(null);
+
+    const docForm = useForm({ name: '', file: null as File | null });
+    const contactForm = useForm({ name: '', relationship: '', mobile: '', email: '' });
+
+    const loadProfile = (row: EmployeeRow) => {
+        setDetailRow(row);
+        setProfileLoading(true);
+        fetch(`/employees/${row.id}/profile`)
+            .then((r) => r.json())
+            .then((d) => setProfileData(d))
+            .catch(() => setProfileData(null))
+            .finally(() => setProfileLoading(false));
+    };
     const [editingId, setEditingId] = useState<number | null>(null);
     const [editingUserId, setEditingUserId] = useState<number | null>(null);
     const [editingImageUrl, setEditingImageUrl] = useState<string | null>(null);
@@ -311,9 +332,16 @@ export default function EmployeesIndex({
                     { label: 'Employees' },
                 ]}
                 actions={
-                    <Button onClick={openCreate}>
-                        <Plus /> Add Employee
-                    </Button>
+                    <>
+                        <Button variant="outline" asChild>
+                            <a href="/employees/export" download>
+                                <Download /> Export CSV
+                            </a>
+                        </Button>
+                        <Button onClick={openCreate}>
+                            <Plus /> Add Employee
+                        </Button>
+                    </>
                 }
             />
 
@@ -405,7 +433,7 @@ export default function EmployeesIndex({
                                                     <div className="min-w-0">
                                                         <button
                                                             type="button"
-                                                            onClick={() => setDetailRow(row)}
+                                                            onClick={() => loadProfile(row)}
                                                             className="font-medium text-foreground hover:text-primary cursor-pointer truncate block"
                                                         >
                                                             {row.name}
@@ -475,7 +503,7 @@ export default function EmployeesIndex({
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onSelect={() => setDetailRow(row)}>
+                                                        <DropdownMenuItem onSelect={() => loadProfile(row)}>
                                                             <Eye /> View Profile
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem onSelect={() => openEdit(row)}>
@@ -983,46 +1011,223 @@ export default function EmployeesIndex({
                             </div>
                         </div>
 
-                        <Card className="divide-y divide-border">
-                            {[
-                                ['Employee ID', detailRow.employee_code],
-                                ['Email', detailRow.email || '—'],
-                                ['Mobile', detailRow.mobile ? `+${detailRow.country_phonecode ?? ''} ${detailRow.mobile}` : '—'],
-                                ['Country', detailRow.country],
-                                ['Department', detailRow.department],
-                                ['Designation', detailRow.designation],
-                                ['Reporting Manager', detailRow.reporting_manager],
-                                ['Role', detailRow.role],
-                                ['Gender', detailRow.gender],
-                                ['Joining Date', detailRow.joining_date || '—'],
-                                ['Date of Birth', detailRow.date_of_birth || '—'],
-                            ].map(([k, v]) => (
-                                <div key={k} className="flex justify-between gap-4 px-4 py-2 text-xs">
-                                    <span className="text-muted-foreground">{k}</span>
-                                    <span className="font-medium text-right">{v}</span>
-                                </div>
-                            ))}
-                        </Card>
+                        <Tabs defaultValue="profile" className="w-full">
+                            <TabsList className="w-full justify-start">
+                                <TabsTrigger value="profile">Profile</TabsTrigger>
+                                <TabsTrigger value="documents">
+                                    Documents{profileData ? ` (${profileData.documents.length})` : ''}
+                                </TabsTrigger>
+                                <TabsTrigger value="contacts">
+                                    Contacts{profileData ? ` (${profileData.contacts.length})` : ''}
+                                </TabsTrigger>
+                                <TabsTrigger value="leaves">Leaves</TabsTrigger>
+                            </TabsList>
 
-                        <Card className="divide-y divide-border">
-                            {[
-                                ['Extension No', detailRow.extension_no || '—'],
-                                ['CNIC / Passport', detailRow.cnic_passport || '—'],
-                                ["Father's / Husband's Name", detailRow.father_husband_name || '—'],
-                                ['Employment Type', detailRow.employment_type ? detailRow.employment_type.replace('_', ' ') : '—'],
-                                ['Marital Status', detailRow.marital_status === 'unmarried' ? 'Single' : detailRow.marital_status],
-                                ['Hourly Rate', detailRow.hourly_rate ? `Rs ${detailRow.hourly_rate}` : '—'],
-                                ['Slack Member ID', detailRow.slack_username ? `@${detailRow.slack_username}` : '—'],
-                                ['Skills', detailRow.skills || '—'],
-                                ['Login Allowed', detailRow.login_allowed ? 'Yes' : 'No'],
-                                ['Email Notifications', detailRow.email_notifications ? 'Yes' : 'No'],
-                            ].map(([k, v]) => (
-                                <div key={k} className="flex justify-between gap-4 px-4 py-2 text-xs">
-                                    <span className="text-muted-foreground">{k}</span>
-                                    <span className="font-medium text-right capitalize">{v}</span>
+                            <TabsContent value="profile" className="space-y-4">
+                                <Card className="divide-y divide-border">
+                                    {[
+                                        ['Employee ID', detailRow.employee_code],
+                                        ['Email', detailRow.email || '—'],
+                                        ['Mobile', detailRow.mobile ? `+${detailRow.country_phonecode ?? ''} ${detailRow.mobile}` : '—'],
+                                        ['Country', detailRow.country],
+                                        ['Department', detailRow.department],
+                                        ['Designation', detailRow.designation],
+                                        ['Reporting Manager', detailRow.reporting_manager],
+                                        ['Role', detailRow.role],
+                                        ['Gender', detailRow.gender],
+                                        ['Joining Date', detailRow.joining_date || '—'],
+                                        ['Date of Birth', detailRow.date_of_birth || '—'],
+                                    ].map(([k, v]) => (
+                                        <div key={k} className="flex justify-between gap-4 px-4 py-2 text-xs">
+                                            <span className="text-muted-foreground">{k}</span>
+                                            <span className="font-medium text-right">{v}</span>
+                                        </div>
+                                    ))}
+                                </Card>
+
+                                <Card className="divide-y divide-border">
+                                    {[
+                                        ['Extension No', detailRow.extension_no || '—'],
+                                        ['CNIC / Passport', detailRow.cnic_passport || '—'],
+                                        ["Father's / Husband's Name", detailRow.father_husband_name || '—'],
+                                        ['Employment Type', detailRow.employment_type ? detailRow.employment_type.replace('_', ' ') : '—'],
+                                        ['Marital Status', detailRow.marital_status === 'unmarried' ? 'Single' : detailRow.marital_status],
+                                        ['Hourly Rate', detailRow.hourly_rate ? `Rs ${detailRow.hourly_rate}` : '—'],
+                                        ['Slack Member ID', detailRow.slack_username ? `@${detailRow.slack_username}` : '—'],
+                                        ['Skills', detailRow.skills || '—'],
+                                        ['Login Allowed', detailRow.login_allowed ? 'Yes' : 'No'],
+                                        ['Email Notifications', detailRow.email_notifications ? 'Yes' : 'No'],
+                                    ].map(([k, v]) => (
+                                        <div key={k} className="flex justify-between gap-4 px-4 py-2 text-xs">
+                                            <span className="text-muted-foreground">{k}</span>
+                                            <span className="font-medium text-right capitalize">{v}</span>
+                                        </div>
+                                    ))}
+                                </Card>
+                            </TabsContent>
+
+                            <TabsContent value="documents" className="space-y-3">
+                                <form
+                                    className="rounded-md border border-border bg-card p-3 space-y-2.5"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        if (!detailRow) return;
+                                        docForm.post(`/employees/${detailRow.id}/documents`, {
+                                            forceFormData: true,
+                                            onSuccess: () => {
+                                                docForm.reset();
+                                                loadProfile(detailRow);
+                                                toast.success('Document uploaded.');
+                                            },
+                                            onError: (errs) => toast.error(Object.values(errs)[0] ?? 'Upload failed.'),
+                                        });
+                                    }}
+                                >
+                                    <Input
+                                        placeholder="Document title (e.g. CNIC Copy)"
+                                        value={docForm.data.name}
+                                        onChange={(e) => docForm.setData('name', e.target.value)}
+                                    />
+                                    <div className="flex gap-2 items-center">
+                                        <Input
+                                            type="file"
+                                            onChange={(e) => docForm.setData('file', e.target.files?.[0] ?? null)}
+                                        />
+                                        <Button type="submit" size="sm" disabled={docForm.processing}>Upload</Button>
+                                    </div>
+                                </form>
+
+                                {profileLoading ? (
+                                    <p className="text-xs text-muted-foreground">Loading documents...</p>
+                                ) : (profileData?.documents ?? []).length === 0 ? (
+                                    <p className="text-xs text-muted-foreground py-4 text-center">No documents uploaded.</p>
+                                ) : (
+                                    <Card className="divide-y divide-border">
+                                        {profileData?.documents.map((doc) => (
+                                            <div key={doc.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                                    <div className="min-w-0">
+                                                        <div className="font-medium truncate">{doc.name}</div>
+                                                        <div className="text-[11px] text-muted-foreground truncate">{doc.filename}</div>
+                                                    </div>
+                                                </div>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon-sm"
+                                                    className="text-destructive"
+                                                    onClick={() => {
+                                                        if (!detailRow) return;
+                                                        router.delete(`/employees/${detailRow.id}/documents/${doc.id}`, {
+                                                            onSuccess: () => {
+                                                                loadProfile(detailRow);
+                                                                toast.success('Document removed.');
+                                                            },
+                                                        });
+                                                    }}
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </Button>
+                                            </div>
+                                        ))}
+                                    </Card>
+                                )}
+                            </TabsContent>
+
+                            <TabsContent value="contacts" className="space-y-3">
+                                <form
+                                    className="rounded-md border border-border bg-card p-3 space-y-2"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        if (!detailRow) return;
+                                        contactForm.post(`/employees/${detailRow.id}/contacts`, {
+                                            onSuccess: () => {
+                                                contactForm.reset();
+                                                loadProfile(detailRow);
+                                                toast.success('Emergency contact added.');
+                                            },
+                                            onError: (errs) => toast.error(Object.values(errs)[0] ?? 'Failed to add contact.'),
+                                        });
+                                    }}
+                                >
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Input placeholder="Name *" value={contactForm.data.name} onChange={(e) => contactForm.setData('name', e.target.value)} />
+                                        <Input placeholder="Relationship *" value={contactForm.data.relationship} onChange={(e) => contactForm.setData('relationship', e.target.value)} />
+                                        <Input inputMode="numeric" placeholder="Mobile *" value={contactForm.data.mobile} onChange={(e) => contactForm.setData('mobile', e.target.value.replace(/\D/g, ''))} />
+                                        <Input placeholder="Email" value={contactForm.data.email} onChange={(e) => contactForm.setData('email', e.target.value)} />
+                                    </div>
+                                    <Button type="submit" size="sm" disabled={contactForm.processing}>Add Contact</Button>
+                                </form>
+
+                                {(profileData?.contacts ?? []).length === 0 ? (
+                                    <p className="text-xs text-muted-foreground py-4 text-center">No emergency contacts added.</p>
+                                ) : (
+                                    <Card className="divide-y divide-border">
+                                        {profileData?.contacts.map((c) => (
+                                            <div key={c.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
+                                                <div>
+                                                    <div className="font-medium">{c.name} <span className="text-muted-foreground font-normal">({c.relationship})</span></div>
+                                                    <div className="text-[11px] text-muted-foreground">{c.mobile}{c.email ? ` · ${c.email}` : ''}</div>
+                                                </div>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon-sm"
+                                                    className="text-destructive"
+                                                    onClick={() => {
+                                                        if (!detailRow) return;
+                                                        router.delete(`/employees/${detailRow.id}/contacts/${c.id}`, {
+                                                            onSuccess: () => {
+                                                                loadProfile(detailRow);
+                                                                toast.success('Contact removed.');
+                                                            },
+                                                        });
+                                                    }}
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </Button>
+                                            </div>
+                                        ))}
+                                    </Card>
+                                )}
+                            </TabsContent>
+
+                            <TabsContent value="leaves" className="space-y-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    {(profileData?.quotas ?? [])
+                                        .filter((q) => q.show_counter_on_create)
+                                        .map((q) => (
+                                            <Card key={q.leave_type_id} className="p-3">
+                                                <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+                                                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: q.color }} />
+                                                    <span className="truncate">{q.name}</span>
+                                                </div>
+                                                <div className="mt-1 flex items-baseline justify-between">
+                                                    <span className="text-base font-bold tabular-nums">{q.remaining}</span>
+                                                    <span className="text-[10px] text-muted-foreground">{q.used}/{q.allocated}</span>
+                                                </div>
+                                            </Card>
+                                        ))}
                                 </div>
-                            ))}
-                        </Card>
+
+                                {(profileData?.recent_leaves ?? []).length === 0 ? (
+                                    <p className="text-xs text-muted-foreground py-4 text-center">No leave history.</p>
+                                ) : (
+                                    <Card className="divide-y divide-border">
+                                        {profileData?.recent_leaves.map((l) => (
+                                            <div key={l.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                                                <div>
+                                                    <span className="font-medium">{l.type}</span>
+                                                    <span className="ml-2 text-[11px] text-muted-foreground">{l.date} · {l.duration}</span>
+                                                </div>
+                                                <Badge variant={l.status === 'approved' ? 'success' : l.status === 'rejected' ? 'danger' : 'warning'} className="capitalize">
+                                                    {l.status}
+                                                </Badge>
+                                            </div>
+                                        ))}
+                                    </Card>
+                                )}
+                            </TabsContent>
+                        </Tabs>
                     </div>
                 )}
             </ActionDrawer>

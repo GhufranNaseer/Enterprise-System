@@ -7,14 +7,21 @@ use App\Models\User;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Designation;
 use App\Modules\HR\Employees\Models\Employee;
+use App\Modules\HR\Employees\Models\EmployeeDocument;
+use App\Modules\HR\Employees\Models\EmployeeEmergencyContact;
+use App\Modules\HR\Leaves\Models\Leave;
+use App\Modules\HR\Leaves\Services\LeaveBalanceService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EmployeeController extends Controller
 {
@@ -323,6 +330,145 @@ class EmployeeController extends Controller
         $employee->user->syncRoles([$validated['role']]);
 
         return back()->with('success', "Role updated to {$validated['role']}.");
+    }
+
+    public function export(): StreamedResponse
+    {
+        $employees = Employee::query()
+            ->with(['user.roles:id,name', 'department:id,name', 'designation:id,name', 'reportingManager:id,name'])
+            ->orderBy('id')
+            ->get();
+
+        return response()->streamDownload(function () use ($employees) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'Employee ID', 'Name', 'Email', 'Mobile', 'Department', 'Designation',
+                'Role', 'Reporting To', 'Joining Date', 'Status', 'Employment Type',
+                'Extension No', 'CNIC / Passport', 'Father / Husband Name',
+            ]);
+            foreach ($employees as $e) {
+                fputcsv($out, [
+                    $e->employee_code,
+                    $e->user?->name,
+                    $e->user?->email,
+                    $e->user?->mobile,
+                    $e->department?->name,
+                    $e->designation?->name,
+                    $e->user?->roles->first()?->name,
+                    $e->reportingManager?->name,
+                    $e->joining_date?->format('Y-m-d'),
+                    $e->user?->status,
+                    $e->employment_type,
+                    $e->extension_no,
+                    $e->cnic_passport,
+                    $e->father_husband_name,
+                ]);
+            }
+            fclose($out);
+        }, 'employees-export-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function profileDetails(Employee $employee, LeaveBalanceService $balances): JsonResponse
+    {
+        $documents = EmployeeDocument::where('user_id', $employee->user_id)
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (EmployeeDocument $d) => [
+                'id' => $d->id,
+                'name' => $d->name,
+                'filename' => $d->filename,
+                'url' => $d->hashname ? asset('storage/' . $d->hashname) : null,
+                'created_at' => $d->created_at?->format('d M Y'),
+            ]);
+
+        $contacts = EmployeeEmergencyContact::where('user_id', $employee->user_id)
+            ->orderByDesc('id')
+            ->get(['id', 'name', 'relationship', 'mobile', 'email', 'address']);
+
+        $quotas = array_map(function (array $row) {
+            unset($row['_internal_allocated'], $row['_internal_used'], $row['_internal_remaining']);
+            return $row;
+        }, $balances->forUser($employee->user_id));
+
+        $recentLeaves = Leave::with('leaveType:id,name,color')
+            ->where('user_id', $employee->user_id)
+            ->orderByDesc('leave_date')
+            ->limit(10)
+            ->get()
+            ->map(fn (Leave $l) => [
+                'id' => $l->id,
+                'type' => $l->leaveType?->name ?? '—',
+                'color' => $l->leaveType?->color ?? '#2563eb',
+                'date' => $l->leave_date?->format('d M Y') ?? '—',
+                'duration' => $l->duration,
+                'status' => $l->status,
+            ]);
+
+        return response()->json([
+            'documents' => $documents,
+            'contacts' => $contacts,
+            'quotas' => $quotas,
+            'recent_leaves' => $recentLeaves,
+        ]);
+    }
+
+    public function storeDocument(Request $request, Employee $employee): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:150',
+            'file' => 'required|file|max:10240',
+        ]);
+
+        $uploaded = $request->file('file');
+        $storedPath = $uploaded->store('employee-documents/' . $employee->user_id, 'public');
+
+        EmployeeDocument::create([
+            'user_id' => $employee->user_id,
+            'name' => $validated['name'],
+            'filename' => $uploaded->getClientOriginalName(),
+            'hashname' => $storedPath,
+        ]);
+
+        return back()->with('success', 'Document uploaded.');
+    }
+
+    public function destroyDocument(Employee $employee, EmployeeDocument $document): RedirectResponse
+    {
+        if ((int) $document->user_id === (int) $employee->user_id) {
+            if ($document->hashname && Storage::disk('public')->exists($document->hashname)) {
+                Storage::disk('public')->delete($document->hashname);
+            }
+            $document->delete();
+        }
+
+        return back()->with('success', 'Document removed.');
+    }
+
+    public function storeContact(Request $request, Employee $employee): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:120',
+            'relationship' => 'required|string|max:60',
+            'mobile' => 'required|regex:/^[0-9]+$/|min:7|max:15',
+            'email' => 'nullable|email|max:150',
+            'address' => 'nullable|string|max:500',
+        ]);
+
+        EmployeeEmergencyContact::create([
+            'user_id' => $employee->user_id,
+            ...$validated,
+        ]);
+
+        return back()->with('success', 'Emergency contact added.');
+    }
+
+    public function destroyContact(Employee $employee, EmployeeEmergencyContact $contact): RedirectResponse
+    {
+        if ((int) $contact->user_id === (int) $employee->user_id) {
+            $contact->delete();
+        }
+
+        return back()->with('success', 'Emergency contact removed.');
     }
 
     /**

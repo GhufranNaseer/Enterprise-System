@@ -72,8 +72,10 @@ export const NAV_GROUPS: NavGroup[] = [
         defaultOpen: true,
         items: [
             { label: 'Employees', href: '/employees', icon: Users },
+            { label: 'Departments', href: '/departments', icon: Building2 },
+            { label: 'Designations', href: '/designations', icon: Briefcase },
             { label: 'Attendance', href: '/attendance', icon: Clock },
-            { label: 'Leaves', href: '/leaves', icon: CalendarOff, badge: '6' },
+            { label: 'Leaves', href: '/leaves', icon: CalendarOff, badge: '25' },
             { label: 'Shifts', href: '/shifts', icon: CalendarClock },
             { label: 'Holidays', href: '/holidays', icon: Calendar },
         ],

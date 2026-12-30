@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Check, MoreHorizontal, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, Download, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { PageHeader } from '@/components/erp/PageHeader';
@@ -75,7 +75,16 @@ interface Props {
         next_page_url: string | null;
     };
     stats: { total: number; approved: number; pending: number; rejected: number };
-    filters: { search: string; status: string; leave_type_id: string; employee_id: string; per_page: number };
+    filters: {
+        search: string;
+        status: string;
+        leave_type_id: string;
+        employee_id: string;
+        start_date: string;
+        end_date: string;
+        reporting_team: boolean;
+        per_page: number;
+    };
     employees: Array<{ id: number; name: string; code: string; image_url: string | null; initials: string }>;
     leaveTypes: Array<{ id: number; name: string; color: string; paid: boolean; show_counter_on_create: boolean }>;
 }
@@ -87,9 +96,29 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
     const [loadingQuotas, setLoadingQuotas] = useState(false);
 
     const [approveRow, setApproveRow] = useState<LeaveRow | null>(null);
+    const [editRow, setEditRow] = useState<LeaveRow | null>(null);
     const [rejectRow, setRejectRow] = useState<LeaveRow | null>(null);
     const [deleteRow, setDeleteRow] = useState<LeaveRow | null>(null);
     const [decisionNote, setDecisionNote] = useState('');
+
+    const editForm = useForm({
+        leave_type_id: '',
+        leave_date: '',
+        status: 'pending',
+        reason: '',
+        reject_reason: '',
+    });
+
+    const openEditLeave = (row: LeaveRow) => {
+        setEditRow(row);
+        editForm.setData({
+            leave_type_id: String(row.leave_type_id),
+            leave_date: row.leave_date,
+            status: row.status,
+            reason: row.reason,
+            reject_reason: row.reject_reason ?? '',
+        });
+    };
 
     const form = useForm({
         user_id: '',
@@ -160,14 +189,21 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
                     { label: 'Leaves' },
                 ]}
                 actions={
-                    <Button
-                        onClick={() => {
-                            form.clearErrors();
-                            setCreateOpen(true);
-                        }}
-                    >
-                        <Plus /> Apply Leave
-                    </Button>
+                    <>
+                        <Button variant="outline" asChild>
+                            <a href={`/leaves/export?status=${filters.status}&start_date=${filters.start_date}&end_date=${filters.end_date}`} download>
+                                <Download /> Export CSV
+                            </a>
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                form.clearErrors();
+                                setCreateOpen(true);
+                            }}
+                        >
+                            <Plus /> Apply Leave
+                        </Button>
+                    </>
                 }
             />
 
@@ -217,6 +253,24 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
                             ))}
                         </SelectContent>
                     </Select>
+
+                    <div className="w-36">
+                        <DatePicker
+                            value={filters.start_date}
+                            clearable
+                            placeholder="From date"
+                            onStringChange={(ymd) => applyFilter({ start_date: ymd })}
+                        />
+                    </div>
+
+                    <div className="w-36">
+                        <DatePicker
+                            value={filters.end_date}
+                            clearable
+                            placeholder="To date"
+                            onStringChange={(ymd) => applyFilter({ end_date: ymd })}
+                        />
+                    </div>
                 </div>
 
                 {leaves.data.length === 0 ? (
@@ -277,6 +331,9 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onSelect={() => openEditLeave(row)}>
+                                                            <Pencil /> Edit
+                                                        </DropdownMenuItem>
                                                         {row.status !== 'approved' && (
                                                             <DropdownMenuItem
                                                                 onSelect={() => {
@@ -503,6 +560,72 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
                         {form.errors.reason && <p className="text-[11px] text-destructive">{form.errors.reason}</p>}
                     </div>
                 </form>
+            </ActionDrawer>
+
+            {/* Edit Leave Drawer */}
+            <ActionDrawer
+                open={Boolean(editRow)}
+                onOpenChange={(o) => !o && setEditRow(null)}
+                title={`Edit Leave — ${editRow?.employee ?? ''}`}
+                footer={
+                    <>
+                        <Button variant="ghost" onClick={() => setEditRow(null)}>Cancel</Button>
+                        <Button
+                            disabled={editForm.processing}
+                            onClick={() => {
+                                if (!editRow) return;
+                                editForm.put(`/leaves/${editRow.id}`, {
+                                    onSuccess: () => {
+                                        setEditRow(null);
+                                        toast.success('Leave updated.');
+                                    },
+                                    onError: (errs) => toast.error(Object.values(errs)[0] ?? 'Failed to update leave.'),
+                                });
+                            }}
+                        >
+                            Save Changes
+                        </Button>
+                    </>
+                }
+            >
+                <div className="space-y-3.5">
+                    <div className="space-y-1.5">
+                        <Label required>Leave Type</Label>
+                        <Select value={editForm.data.leave_type_id} onValueChange={(v) => editForm.setData('leave_type_id', v)}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {leaveTypes.map((lt) => (
+                                    <SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label required>Date</Label>
+                        <DatePicker value={editForm.data.leave_date} onStringChange={(ymd) => editForm.setData('leave_date', ymd)} />
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label required>Status</Label>
+                        <Select value={editForm.data.status} onValueChange={(v) => editForm.setData('status', v)}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="pending">Pending</SelectItem>
+                                <SelectItem value="approved">Approved</SelectItem>
+                                <SelectItem value="rejected">Rejected</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label required>Reason</Label>
+                        <Textarea value={editForm.data.reason} onChange={(e) => editForm.setData('reason', e.target.value)} />
+                    </div>
+                    {editForm.data.status === 'rejected' && (
+                        <div className="space-y-1.5">
+                            <Label>Rejection Reason</Label>
+                            <Textarea value={editForm.data.reject_reason} onChange={(e) => editForm.setData('reject_reason', e.target.value)} />
+                        </div>
+                    )}
+                </div>
             </ActionDrawer>
 
             <ConfirmDialog

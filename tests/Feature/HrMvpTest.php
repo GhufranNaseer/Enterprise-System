@@ -13,9 +13,20 @@ class HrMvpTest extends TestCase
 {
     public function test_hr_routes_render_successfully(): void
     {
-        foreach (['/employees', '/attendance', '/leaves', '/shifts', '/holidays'] as $url) {
+        foreach (['/employees', '/departments', '/designations', '/attendance', '/leaves', '/shifts', '/holidays'] as $url) {
             $this->get($url)->assertOk();
         }
+    }
+
+    public function test_hr_exports_and_employee_profile_endpoint(): void
+    {
+        $this->get('/employees/export')->assertOk();
+        $this->get('/leaves/export')->assertOk();
+
+        $emp = Employee::firstOrFail();
+        $this->getJson("/employees/{$emp->id}/profile")
+            ->assertOk()
+            ->assertJsonStructure(['documents', 'contacts', 'quotas', 'recent_leaves']);
     }
 
     public function test_migrated_hr_counts_and_zero_orphans(): void
