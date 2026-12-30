@@ -143,6 +143,7 @@ export const NAV_GROUPS: NavGroup[] = [
         defaultOpen: false,
         items: [
             { label: 'Reports', href: '/reports', icon: BarChart3 },
+            { label: 'Components', href: '/components', icon: Package },
             { label: 'Settings', href: '/settings', icon: Settings },
             { label: 'Roles & Permissions', href: '/roles-permissions', icon: ShieldCheck },
         ],

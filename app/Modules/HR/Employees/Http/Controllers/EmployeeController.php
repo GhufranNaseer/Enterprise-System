@@ -4,13 +4,16 @@ namespace App\Modules\HR\Employees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\HR\Attendance\Models\Attendance;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Designation;
 use App\Modules\HR\Employees\Models\Employee;
 use App\Modules\HR\Employees\Models\EmployeeDocument;
 use App\Modules\HR\Employees\Models\EmployeeEmergencyContact;
+use App\Modules\HR\Leaves\Models\EmployeeLeaveQuota;
 use App\Modules\HR\Leaves\Models\Leave;
 use App\Modules\HR\Leaves\Services\LeaveBalanceService;
+use App\Modules\HR\Shifts\Models\ShiftSchedule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -140,6 +143,192 @@ class EmployeeController extends Controller
             'countries' => $countries,
             'roles' => Role::where('name', '!=', 'client')->orderBy('name')->get(['id', 'name']),
         ]);
+    }
+
+    public function show(Request $request, Employee $employee, LeaveBalanceService $balances): Response
+    {
+        $employee->load([
+            'user.roles:id,name',
+            'department:id,name',
+            'designation:id,name',
+            'reportingManager:id,name,image',
+        ]);
+
+        $user = $employee->user;
+        $countryName = $user?->country_id
+            ? DB::table('countries')->where('id', $user->country_id)->value('nicename')
+            : null;
+
+        $directReports = Employee::with(['user:id,name,image,status', 'designation:id,name'])
+            ->where('reporting_manager_id', $employee->user_id)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Employee $dr) => [
+                'id' => $dr->id,
+                'name' => $dr->user?->name ?? 'Unknown',
+                'designation' => $dr->designation?->name ?? '—',
+                'status' => $dr->user?->status ?? 'active',
+                'image_url' => $dr->user?->image_url,
+                'initials' => $dr->user?->initials ?? 'U',
+            ]);
+
+        $quotas = array_map(function (array $row) use ($employee) {
+            $quotaId = EmployeeLeaveQuota::where('user_id', $employee->user_id)
+                ->where('leave_type_id', $row['leave_type_id'])
+                ->value('id');
+
+            return [
+                'quota_id' => $quotaId,
+                'leave_type_id' => $row['leave_type_id'],
+                'name' => $row['name'],
+                'color' => $row['color'],
+                'paid' => $row['paid'],
+                'monthly_limit' => $row['monthly_limit'],
+                'show_counter_on_create' => $row['show_counter_on_create'],
+                'allocated' => $row['allocated'],
+                'used' => $row['used'],
+                'remaining' => $row['remaining'],
+            ];
+        }, $balances->forUser($employee->user_id));
+
+        $leaves = Leave::with(['leaveType:id,name,color', 'approver:id,name'])
+            ->where('user_id', $employee->user_id)
+            ->orderByDesc('leave_date')
+            ->limit(50)
+            ->get()
+            ->map(fn (Leave $l) => [
+                'id' => $l->id,
+                'type' => $l->leaveType?->name ?? '—',
+                'color' => $l->leaveType?->color ?? '#2563eb',
+                'date' => $l->leave_date?->format('d M Y') ?? '—',
+                'duration' => $l->duration,
+                'status' => $l->status,
+                'reason' => $l->reason ?? '',
+                'approver' => $l->approver?->name ?? '—',
+            ]);
+
+        $leaveStats = [
+            'total' => Leave::where('user_id', $employee->user_id)->count(),
+            'approved' => Leave::where('user_id', $employee->user_id)->where('status', 'approved')->count(),
+            'pending' => Leave::where('user_id', $employee->user_id)->where('status', 'pending')->count(),
+            'rejected' => Leave::where('user_id', $employee->user_id)->where('status', 'rejected')->count(),
+        ];
+
+        $attendances = Attendance::with('shift:id,name,color')
+            ->where('user_id', $employee->user_id)
+            ->orderByDesc('clock_in_time')
+            ->limit(40)
+            ->get()
+            ->map(fn (Attendance $a) => [
+                'id' => $a->id,
+                'date' => $a->clock_in_time?->format('d M Y') ?? '—',
+                'clock_in' => $a->clock_in_time?->format('H:i') ?? '—',
+                'clock_out' => $a->clock_out_time?->format('H:i') ?? '—',
+                'shift' => $a->shift?->name ?? '—',
+                'source' => $a->source ?: 'system',
+                'late' => (bool) $a->late,
+                'half_day' => (bool) $a->half_day,
+            ]);
+
+        $attendanceStats = [
+            'total' => Attendance::where('user_id', $employee->user_id)->count(),
+            'late' => Attendance::where('user_id', $employee->user_id)->where('late', true)->count(),
+            'half_day' => Attendance::where('user_id', $employee->user_id)->where('half_day', true)->count(),
+        ];
+
+        $shiftSchedules = ShiftSchedule::with('shift:id,name,short_code,color,office_start_time,office_end_time')
+            ->where('user_id', $employee->user_id)
+            ->orderByDesc('date')
+            ->limit(30)
+            ->get()
+            ->map(fn (ShiftSchedule $s) => [
+                'id' => $s->id,
+                'date' => $s->date?->format('d M Y') ?? '—',
+                'shift_name' => $s->shift?->name ?? '—',
+                'short_code' => $s->shift?->short_code ?? '',
+                'color' => $s->shift?->color ?? '#2563eb',
+                'window' => $s->shift ? "{$s->shift->office_start_time} – {$s->shift->office_end_time}" : '—',
+            ]);
+
+        $documents = EmployeeDocument::where('user_id', $employee->user_id)
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (EmployeeDocument $d) => [
+                'id' => $d->id,
+                'name' => $d->name,
+                'filename' => $d->filename,
+                'url' => $d->hashname ? asset('storage/' . $d->hashname) : null,
+                'created_at' => $d->created_at?->format('d M Y'),
+            ]);
+
+        $contacts = EmployeeEmergencyContact::where('user_id', $employee->user_id)
+            ->orderByDesc('id')
+            ->get(['id', 'name', 'relationship', 'mobile', 'email', 'address']);
+
+        $permissions = $user ? $user->getAllPermissions()->pluck('name')->values()->all() : [];
+
+        return Inertia::render('HR/Employees/Show', [
+            'activeTab' => (string) $request->query('tab', 'profile'),
+            'employee' => [
+                'id' => $employee->id,
+                'user_id' => $employee->user_id,
+                'employee_code' => $employee->employee_code ?: ('EMP-' . $employee->user_id),
+                'name' => $user?->name ?? 'Unknown',
+                'email' => $user?->email ?? '',
+                'mobile' => $user?->mobile ?? '',
+                'country_phonecode' => $user?->country_phonecode,
+                'country' => $countryName ?? '—',
+                'gender' => $user?->gender ?? '—',
+                'locale' => $user?->locale ?? 'en',
+                'image_url' => $user?->image_url,
+                'initials' => $user?->initials ?? 'U',
+                'status' => $user?->status ?? 'active',
+                'role' => $user?->roles->first()?->name ?? 'employee',
+                'login_allowed' => (bool) ($user?->login_allowed ?? true),
+                'email_notifications' => (bool) ($user?->email_notifications ?? true),
+                'department' => $employee->department?->name ?? '—',
+                'designation' => $employee->designation?->name ?? '—',
+                'reporting_manager' => $employee->reportingManager?->name,
+                'reporting_manager_image_url' => $employee->reportingManager?->image_url,
+                'reporting_manager_initials' => $employee->reportingManager?->initials ?? 'U',
+                'joining_date' => $employee->joining_date?->format('d M Y') ?? '—',
+                'date_of_birth' => $employee->date_of_birth?->format('d M Y') ?? '—',
+                'employment_type' => $employee->employment_type ?? '',
+                'marital_status' => $employee->marital_status ?? 'unmarried',
+                'hourly_rate' => $employee->hourly_rate !== null ? (string) $employee->hourly_rate : '',
+                'slack_username' => $employee->slack_username ?? '',
+                'skills' => is_array($employee->skills) ? $employee->skills : [],
+                'extension_no' => $employee->extension_no ?? '',
+                'cnic_passport' => $employee->cnic_passport ?? '',
+                'father_husband_name' => $employee->father_husband_name ?? '',
+                'address' => $employee->address ?? '',
+                'about_me' => $employee->about_me ?? '',
+            ],
+            'directReports' => $directReports,
+            'quotas' => $quotas,
+            'leaves' => $leaves,
+            'leaveStats' => $leaveStats,
+            'attendances' => $attendances,
+            'attendanceStats' => $attendanceStats,
+            'shiftSchedules' => $shiftSchedules,
+            'documents' => $documents,
+            'contacts' => $contacts,
+            'permissions' => $permissions,
+            'roles' => Role::where('name', '!=', 'client')->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function updateQuota(Request $request, Employee $employee, EmployeeLeaveQuota $quota): RedirectResponse
+    {
+        abort_unless((int) $quota->user_id === (int) $employee->user_id, 404);
+
+        $validated = $request->validate([
+            'allocated_days' => 'required|numeric|min:0|max:365',
+        ]);
+
+        $quota->update(['allocated_days' => $validated['allocated_days']]);
+
+        return back()->with('success', 'Leave quota updated.');
     }
 
     public function store(Request $request): RedirectResponse

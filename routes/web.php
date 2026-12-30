@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Http\Controllers\AuthController;
+use App\Modules\Core\Http\Controllers\DashboardController;
 use App\Modules\Core\Http\Controllers\RoleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -23,8 +24,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 */
 Route::middleware('auth')->group(function () {
 
-Route::get('/', fn () => Inertia::render('Dashboard/Index'))->name('dashboard');
-Route::get('/dashboard', fn () => Inertia::render('Dashboard/Index'))->name('dashboard.index');
+Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
 
 // CRM
 Route::get('/leads', fn () => Inertia::render('Modules/ModulePage', ['moduleKey' => 'leads']))->name('leads.index');
@@ -35,8 +36,10 @@ Route::prefix('employees')->name('employees.')->group(function () {
     Route::get('/', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'index'])->name('index');
     Route::get('/export', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'export'])->name('export');
     Route::post('/', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'store'])->name('store');
+    Route::get('/{employee}', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'show'])->name('show');
     Route::put('/{employee}', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'update'])->name('update');
     Route::patch('/{employee}/role', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'updateRole'])->name('update-role');
+    Route::put('/{employee}/quotas/{quota}', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'updateQuota'])->name('quotas.update');
     Route::get('/{employee}/profile', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'profileDetails'])->name('profile');
     Route::post('/{employee}/documents', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'storeDocument'])->name('documents.store');
     Route::delete('/{employee}/documents/{document}', [\App\Modules\HR\Employees\Http\Controllers\EmployeeController::class, 'destroyDocument'])->name('documents.destroy');
@@ -113,6 +116,7 @@ Route::get('/vendors', fn () => Inertia::render('Modules/ModulePage', ['moduleKe
 // Analytics & Administration
 Route::get('/reports', fn () => Inertia::render('Modules/ModulePage', ['moduleKey' => 'reports']))->name('reports.index');
 Route::get('/settings', fn () => Inertia::render('Modules/ModulePage', ['moduleKey' => 'settings']))->name('settings.index');
+Route::get('/components', fn () => Inertia::render('System/Components/Index'))->name('components.index');
 
 Route::prefix('roles-permissions')->name('roles.')->group(function () {
     Route::get('/', [RoleController::class, 'index'])->name('index');

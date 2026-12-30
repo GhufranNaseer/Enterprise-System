@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { CommandPalette } from '@/components/erp/CommandPalette';
+import { PageSkeleton } from '@/components/erp/PageSkeleton';
 import { Dialog, SheetContent } from '@/components/ui/dialog';
 
 interface AppLayoutProps {
@@ -81,10 +82,49 @@ export function AppLayout({ children }: AppLayoutProps) {
 
     const [mobileOpen, setMobileOpen] = useState(false);
     const [commandOpen, setCommandOpen] = useState(false);
+    const [isNavigating, setIsNavigating] = useState(false);
     const [isDark, setIsDark] = useState<boolean>(() => {
         if (typeof document === 'undefined') return false;
         return document.documentElement.classList.contains('dark');
     });
+
+    useEffect(() => {
+        let showTimer: ReturnType<typeof setTimeout> | null = null;
+
+        const clearTimer = () => {
+            if (showTimer) {
+                clearTimeout(showTimer);
+                showTimer = null;
+            }
+        };
+
+        const unbindStart = router.on('start', (event) => {
+            if (event.detail.visit.preserveState && event.detail.visit.only.length > 0) {
+                return;
+            }
+            clearTimer();
+            showTimer = setTimeout(() => setIsNavigating(true), 120);
+        });
+
+        const stop = () => {
+            clearTimer();
+            setIsNavigating(false);
+        };
+
+        const unbindFinish = router.on('finish', stop);
+        const unbindError = router.on('error', stop);
+        const unbindHttpException = router.on('httpException', stop);
+        const unbindNetworkError = router.on('networkError', stop);
+
+        return () => {
+            clearTimer();
+            unbindStart();
+            unbindFinish();
+            unbindError();
+            unbindHttpException();
+            unbindNetworkError();
+        };
+    }, []);
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
@@ -509,8 +549,10 @@ export function AppLayout({ children }: AppLayoutProps) {
                                     </div>
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onSelect={() => toast.info('Profile UI arrives in Phase 2.')}>
-                                    <User /> Profile
+                                <DropdownMenuItem asChild>
+                                    <Link href={user.id ? `/employees/${user.id}` : '/employees'}>
+                                        <User /> My Profile
+                                    </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>
                                     <Link href="/settings">
@@ -531,7 +573,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
                 {/* Page Content */}
                 <main className="flex-1 w-full min-w-0 px-3 sm:px-5 lg:px-6 py-4 sm:py-5">
-                    {children}
+                    {isNavigating ? <PageSkeleton /> : children}
                 </main>
             </div>
 

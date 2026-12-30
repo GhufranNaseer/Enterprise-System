@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Download, Eye, FileText, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
@@ -431,13 +431,12 @@ export default function EmployeesIndex({
                                                         <AvatarFallback>{formatInitials(row.name)}</AvatarFallback>
                                                     </Avatar>
                                                     <div className="min-w-0">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => loadProfile(row)}
+                                                        <Link
+                                                            href={`/employees/${row.id}`}
                                                             className="font-medium text-foreground hover:text-primary cursor-pointer truncate block"
                                                         >
                                                             {row.name}
-                                                        </button>
+                                                        </Link>
                                                         <div className="text-[11px] text-muted-foreground truncate">{row.email || '—'}</div>
                                                     </div>
                                                 </div>
@@ -503,8 +502,10 @@ export default function EmployeesIndex({
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onSelect={() => loadProfile(row)}>
-                                                            <Eye /> View Profile
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/employees/${row.id}`}>
+                                                                <Eye /> View Profile
+                                                            </Link>
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem onSelect={() => openEdit(row)}>
                                                             <Pencil /> Edit
@@ -524,13 +525,12 @@ export default function EmployeesIndex({
                                     <div className="flex items-start justify-between gap-2">
                                         <div>
                                             <span className="font-mono text-[10px] text-muted-foreground">{row.employee_code}</span>
-                                            <button
-                                                type="button"
-                                                onClick={() => setDetailRow(row)}
-                                                className="block text-left text-xs font-semibold text-foreground"
+                                            <Link
+                                                href={`/employees/${row.id}`}
+                                                className="block text-left text-xs font-semibold text-foreground hover:text-primary"
                                             >
                                                 {row.name}
-                                            </button>
+                                            </Link>
                                             <p className="text-[11px] text-muted-foreground">
                                                 {row.designation} · {row.department}
                                             </p>

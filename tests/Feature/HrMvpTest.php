@@ -26,6 +26,16 @@ class HrMvpTest extends TestCase
         }
     }
 
+    public function test_dashboard_tabs_and_ranges_render_live_data(): void
+    {
+        $this->actingAsAdmin();
+        foreach (['overview', 'hr', 'my-space'] as $tab) {
+            foreach (['7d', '30d', '90d', '6m'] as $range) {
+                $this->get("/dashboard?tab={$tab}&range={$range}")->assertOk();
+            }
+        }
+    }
+
     public function test_hr_exports_and_employee_profile_endpoint(): void
     {
         $this->actingAsAdmin();
@@ -33,6 +43,7 @@ class HrMvpTest extends TestCase
         $this->get('/leaves/export')->assertOk();
 
         $emp = Employee::firstOrFail();
+        $this->get("/employees/{$emp->id}")->assertOk();
         $this->getJson("/employees/{$emp->id}/profile")
             ->assertOk()
             ->assertJsonStructure(['documents', 'contacts', 'quotas', 'recent_leaves']);
