@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Check, Download, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, Download, MoreHorizontal, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { PageHeader } from '@/components/erp/PageHeader';
@@ -271,6 +271,16 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
                             onStringChange={(ymd) => applyFilter({ end_date: ymd })}
                         />
                     </div>
+
+                    <Button
+                        type="button"
+                        variant={filters.reporting_team ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => applyFilter({ reporting_team: !filters.reporting_team })}
+                    >
+                        <Users className="h-3.5 w-3.5" />
+                        Reporting Team
+                    </Button>
                 </div>
 
                 {leaves.data.length === 0 ? (

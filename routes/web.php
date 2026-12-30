@@ -1,15 +1,27 @@
 <?php
 
+use App\Modules\Core\Http\Controllers\AuthController;
+use App\Modules\Core\Http\Controllers\RoleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 /*
 |--------------------------------------------------------------------------
-| PMS Revamp — Phase 1 UI Foundation Routes
+| Authentication Routes
 |--------------------------------------------------------------------------
-| All routes render Inertia + React pages with clearly separated demo data.
-| No live business rules or database mutations are executed in Phase 1.
 */
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+});
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+/*
+|--------------------------------------------------------------------------
+| Protected ERP Routes
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
 
 Route::get('/', fn () => Inertia::render('Dashboard/Index'))->name('dashboard');
 Route::get('/dashboard', fn () => Inertia::render('Dashboard/Index'))->name('dashboard.index');
@@ -101,4 +113,12 @@ Route::get('/vendors', fn () => Inertia::render('Modules/ModulePage', ['moduleKe
 // Analytics & Administration
 Route::get('/reports', fn () => Inertia::render('Modules/ModulePage', ['moduleKey' => 'reports']))->name('reports.index');
 Route::get('/settings', fn () => Inertia::render('Modules/ModulePage', ['moduleKey' => 'settings']))->name('settings.index');
-Route::get('/roles-permissions', fn () => Inertia::render('Modules/ModulePage', ['moduleKey' => 'roles-permissions']))->name('roles-permissions.index');
+
+Route::prefix('roles-permissions')->name('roles.')->group(function () {
+    Route::get('/', [RoleController::class, 'index'])->name('index');
+    Route::post('/', [RoleController::class, 'store'])->name('store');
+    Route::put('/{role}/permissions', [RoleController::class, 'syncPermissions'])->name('permissions.sync');
+    Route::delete('/{role}', [RoleController::class, 'destroy'])->name('destroy');
+});
+
+}); // end auth middleware group

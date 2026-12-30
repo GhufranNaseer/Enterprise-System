@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
     ChevronDown,
@@ -20,7 +20,7 @@ import { NAV_GROUPS, PRIMARY_NAV_ITEMS } from '@/config/navigation';
 import type { SharedProps } from '@/types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -47,7 +47,17 @@ const DEMO_NOTIFICATIONS = [
 export function AppLayout({ children }: AppLayoutProps) {
     const page = usePage<SharedProps>();
     const currentUrl = page.url.split('?')[0];
-    const user = page.props.auth.user;
+    const user = page.props.auth.user ?? {
+        id: 0,
+        name: 'Guest User',
+        email: '',
+        role: 'guest',
+        roles: [],
+        permissions: [],
+        initials: 'G',
+        image_url: null,
+        department: '',
+    };
 
     const [collapsed, setCollapsed] = useState<boolean>(() => {
         if (typeof window === 'undefined') return false;
@@ -475,6 +485,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                                     className="flex items-center gap-2 rounded-md pl-1 pr-2 py-1 hover:bg-accent transition-colors cursor-pointer"
                                 >
                                     <Avatar className="h-6 w-6">
+                                        {user.image_url && <AvatarImage src={user.image_url} alt={user.name} />}
                                         <AvatarFallback>{user.initials}</AvatarFallback>
                                     </Avatar>
                                     <span className="hidden sm:inline text-xs font-medium max-w-[130px] truncate">
@@ -508,7 +519,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
-                                    onSelect={() => toast.info('Authentication connects in Phase 2.')}
+                                    onSelect={() => router.post('/logout')}
                                     className="text-destructive focus:text-destructive"
                                 >
                                     <LogOut /> Sign out

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Modules\HR\Employees\Models\Employee;
 use App\Modules\HR\Holidays\Models\Holiday;
 use App\Modules\HR\Leaves\Models\Leave;
@@ -11,15 +12,23 @@ use Tests\TestCase;
 
 class HrMvpTest extends TestCase
 {
+    private function actingAsAdmin(): self
+    {
+        $user = User::where('status', 'active')->where('is_employee', true)->firstOrFail();
+        return $this->actingAs($user);
+    }
+
     public function test_hr_routes_render_successfully(): void
     {
-        foreach (['/employees', '/departments', '/designations', '/attendance', '/leaves', '/shifts', '/holidays'] as $url) {
+        $this->actingAsAdmin();
+        foreach (['/employees', '/departments', '/designations', '/attendance', '/leaves', '/shifts', '/holidays', '/roles-permissions'] as $url) {
             $this->get($url)->assertOk();
         }
     }
 
     public function test_hr_exports_and_employee_profile_endpoint(): void
     {
+        $this->actingAsAdmin();
         $this->get('/employees/export')->assertOk();
         $this->get('/leaves/export')->assertOk();
 
@@ -56,6 +65,7 @@ class HrMvpTest extends TestCase
         $emp = Employee::first();
         $this->assertNotNull($emp);
 
+        $this->actingAsAdmin();
         $response = $this->getJson("/leaves/quotas/{$emp->user_id}")->assertOk();
         $quotas = collect($response->json('quotas'));
 
@@ -73,6 +83,7 @@ class HrMvpTest extends TestCase
         $emp = Employee::firstOrFail();
         $holiday = Holiday::firstOrFail();
 
+        $this->actingAsAdmin();
         $this->post('/leaves', [
             'user_id' => $emp->user_id,
             'leave_type_id' => 3,
@@ -97,6 +108,7 @@ class HrMvpTest extends TestCase
             'paid' => true,
         ]);
 
+        $this->actingAsAdmin();
         try {
             $this->post("/leaves/{$leave->id}/approve", ['reason' => 'Looks good'])->assertRedirect();
             $this->assertSame('approved', $leave->refresh()->status);

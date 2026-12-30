@@ -5,18 +5,19 @@ export interface AuthUser {
     name: string;
     email: string;
     role: string;
+    roles: string[];
+    permissions: string[];
     initials: string;
+    image_url?: string | null;
     department: string;
 }
 
 export interface SharedProps {
     app: {
         name: string;
-        environment: string;
-        isDemoMode: boolean;
     };
     auth: {
-        user: AuthUser;
+        user: AuthUser | null;
     };
     flash: {
         success?: string | null;
