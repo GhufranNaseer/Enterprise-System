@@ -34,9 +34,12 @@ interface Props {
         half_day_count_deduction: number;
         default_shift_id: number | null;
     } | null;
+    can?: {
+        manage: boolean;
+    };
 }
 
-export default function ShiftsIndex({ shifts, attendanceSetting }: Props) {
+export default function ShiftsIndex({ shifts, attendanceSetting, can }: Props) {
     const [open, setOpen] = useState(false);
     const form = useForm({
         name: '',
@@ -71,9 +74,11 @@ export default function ShiftsIndex({ shifts, attendanceSetting }: Props) {
                     { label: 'Shifts' },
                 ]}
                 actions={
-                    <Button onClick={() => setOpen(true)}>
-                        <Plus /> New Shift
-                    </Button>
+                    (!can || can.manage) ? (
+                        <Button onClick={() => setOpen(true)}>
+                            <Plus /> New Shift
+                        </Button>
+                    ) : undefined
                 }
             />
 

@@ -1,8 +1,19 @@
-import { useState } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, Eye, FileText, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { AlertTriangle, Download, ExternalLink, Eye, FileText, KeyRound, MoreHorizontal, Pencil, Plus, RotateCcw, Search, ShieldAlert, Trash2 } from 'lucide-react';
+import type { SharedProps } from '@/types';
+import {
+    PermissionMatrixTable,
+    type PermissionModuleRow,
+    type PermissionSlotItem,
+    type ScopeValue,
+} from '@/components/erp/PermissionMatrixTable';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
+import {
+    EmployeeLeaveQuotasPanel,
+    type EmployeeQuotaItem,
+} from '@/components/erp/EmployeeLeaveQuotasPanel';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { KpiStrip } from '@/components/erp/KpiStrip';
 import { ActionDrawer } from '@/components/erp/ActionDrawer';
@@ -48,6 +59,8 @@ interface EmployeeRow {
     locale: string;
     image_url: string | null;
     role: string;
+    role_label?: string;
+    customised_permissions?: boolean;
     status: string;
     login_allowed: boolean;
     email_notifications: boolean;
@@ -88,7 +101,16 @@ interface Props {
     designations: Array<{ id: number; name: string }>;
     managers: Array<{ id: number; name: string; image_url: string | null; initials: string }>;
     countries: Array<{ id: number; iso: string; nicename: string; phonecode: number }>;
-    roles: Array<{ id: number; name: string }>;
+    roles: Array<{ id: number; name: string; display_name?: string | null }>;
+    can?: {
+        view_scope: string;
+        add: boolean;
+        edit_scope: string;
+        delete_scope: string;
+        change_role: boolean;
+        manage_permissions: boolean;
+        update_leaves_quota?: boolean;
+    };
 }
 
 const DEFAULT_COUNTRY_ID = '162'; // Pakistan (fallback handled if missing)
@@ -103,7 +125,9 @@ export default function EmployeesIndex({
     managers,
     countries,
     roles,
+    can,
 }: Props) {
+    const authUser = usePage<SharedProps>().props.auth.user;
     const [search, setSearch] = useState(filters.search);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [detailRow, setDetailRow] = useState<EmployeeRow | null>(null);
@@ -111,8 +135,9 @@ export default function EmployeesIndex({
     const [profileData, setProfileData] = useState<{
         documents: Array<{ id: number; name: string; filename: string; url: string | null; created_at: string | null }>;
         contacts: Array<{ id: number; name: string; relationship: string | null; mobile: string | null; email: string | null }>;
-        quotas: Array<{ leave_type_id: number; name: string; color: string; show_counter_on_create: boolean; allocated: number | null; used: number | null; remaining: number | null }>;
+        quotas: EmployeeQuotaItem[];
         recent_leaves: Array<{ id: number; type: string; color: string; date: string; duration: string; status: string }>;
+        can_update_quotas?: boolean;
     } | null>(null);
 
     const docForm = useForm({ name: '', file: null as File | null });
@@ -338,9 +363,11 @@ export default function EmployeesIndex({
                                 <Download /> Export CSV
                             </a>
                         </Button>
-                        <Button onClick={openCreate}>
-                            <Plus /> Add Employee
-                        </Button>
+                        {(!can || can.add) && (
+                            <Button onClick={openCreate}>
+                                <Plus /> Add Employee
+                            </Button>
+                        )}
                     </>
                 }
             />
@@ -444,33 +471,39 @@ export default function EmployeesIndex({
                                             <td className="px-4 py-2.5 text-muted-foreground">{row.department}</td>
                                             <td className="px-4 py-2.5 text-muted-foreground">{row.designation}</td>
                                             <td className="px-4 py-2.5">
-                                                <Select
-                                                    value={row.role}
-                                                    onValueChange={(newRole) => {
-                                                        if (newRole === row.role) return;
-                                                        router.patch(
-                                                            `/employees/${row.id}/role`,
-                                                            { role: newRole },
-                                                            {
-                                                                preserveScroll: true,
-                                                                preserveState: true,
-                                                                onSuccess: () => toast.success(`${row.name}'s role updated to ${newRole}.`),
-                                                                onError: () => toast.error('Failed to update role.'),
-                                                            },
-                                                        );
-                                                    }}
-                                                >
-                                                    <SelectTrigger className="h-7 w-[140px] text-[11px] capitalize">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {roles.map((r) => (
-                                                            <SelectItem key={r.id} value={r.name} className="capitalize text-[11px]">
-                                                                {r.name}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                {(!can || can.change_role) ? (
+                                                    <Select
+                                                        value={row.role}
+                                                        onValueChange={(newRole) => {
+                                                            if (newRole === row.role) return;
+                                                            router.patch(
+                                                                `/employees/${row.id}/role`,
+                                                                { role: newRole },
+                                                                {
+                                                                    preserveScroll: true,
+                                                                    preserveState: true,
+                                                                    onSuccess: () => toast.success(`${row.name}'s role updated.`),
+                                                                    onError: () => toast.error('Failed to update role.'),
+                                                                },
+                                                            );
+                                                        }}
+                                                    >
+                                                        <SelectTrigger className="h-7 w-[155px] text-[11px]">
+                                                            <SelectValue>{row.role_label || row.role}</SelectValue>
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {roles.map((r) => (
+                                                                <SelectItem key={r.id} value={r.name} className="text-[11px]">
+                                                                    {r.display_name || r.name}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                ) : (
+                                                    <Badge variant="outline" className="text-[11px]">
+                                                        {row.role_label || row.role}
+                                                    </Badge>
+                                                )}
                                             </td>
                                             <td className="px-4 py-2.5 text-muted-foreground">
                                                 {row.reporting_manager && row.reporting_manager !== '—' ? (
@@ -504,12 +537,26 @@ export default function EmployeesIndex({
                                                     <DropdownMenuContent align="end">
                                                         <DropdownMenuItem asChild>
                                                             <Link href={`/employees/${row.id}`}>
-                                                                <Eye /> View Profile
+                                                                <ExternalLink /> Full Profile Page
                                                             </Link>
                                                         </DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => openEdit(row)}>
-                                                            <Pencil /> Edit
+                                                        <DropdownMenuItem onSelect={() => loadProfile(row)}>
+                                                            <Eye /> Quick View
                                                         </DropdownMenuItem>
+                                                        {(!can || can.manage_permissions) && (
+                                                            <DropdownMenuItem asChild>
+                                                                <Link href={`/employees/${row.id}?tab=permissions`}>
+                                                                    <KeyRound /> Manage Permissions
+                                                                </Link>
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        {(!can ||
+                                                            can.edit_scope === 'all' ||
+                                                            (can.edit_scope !== 'none' && row.user_id === authUser?.id)) && (
+                                                            <DropdownMenuItem onSelect={() => openEdit(row)}>
+                                                                <Pencil /> Edit
+                                                            </DropdownMenuItem>
+                                                        )}
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </td>
@@ -1011,8 +1058,8 @@ export default function EmployeesIndex({
                             </div>
                         </div>
 
-                        <Tabs defaultValue="profile" className="w-full">
-                            <TabsList className="w-full justify-start">
+                        <Tabs defaultValue="profile" className="w-full min-w-0">
+                            <TabsList aria-label="Employee profile sections" className="w-full justify-start">
                                 <TabsTrigger value="profile">Profile</TabsTrigger>
                                 <TabsTrigger value="documents">
                                     Documents{profileData ? ` (${profileData.documents.length})` : ''}
@@ -1021,6 +1068,12 @@ export default function EmployeesIndex({
                                     Contacts{profileData ? ` (${profileData.contacts.length})` : ''}
                                 </TabsTrigger>
                                 <TabsTrigger value="leaves">Leaves</TabsTrigger>
+                                <TabsTrigger value="quotas">
+                                    Leaves Quota{profileData ? ` (${profileData.quotas.length})` : ''}
+                                </TabsTrigger>
+                                {(!can || can.manage_permissions) && (
+                                    <TabsTrigger value="permissions">Permissions</TabsTrigger>
+                                )}
                             </TabsList>
 
                             <TabsContent value="profile" className="space-y-4">
@@ -1227,10 +1280,131 @@ export default function EmployeesIndex({
                                     </Card>
                                 )}
                             </TabsContent>
+
+                            <TabsContent value="quotas" className="space-y-3">
+                                <EmployeeLeaveQuotasPanel
+                                    employeeId={detailRow.id}
+                                    quotas={profileData?.quotas ?? []}
+                                    canUpdate={Boolean(profileData?.can_update_quotas ?? can?.update_leaves_quota)}
+                                    compact
+                                    onUpdated={() => loadProfile(detailRow)}
+                                />
+                            </TabsContent>
+
+                            <TabsContent value="permissions" className="space-y-3">
+                                <EmployeePermissionsPanel employeeId={detailRow.id} />
+                            </TabsContent>
                         </Tabs>
                     </div>
                 )}
             </ActionDrawer>
         </AppLayout>
+    );
+}
+
+function EmployeePermissionsPanel({ employeeId }: { employeeId: number }) {
+    const [modules, setModules] = useState<PermissionModuleRow[]>([]);
+    const [isAdmin, setIsAdmin] = useState(false);
+    const [customised, setCustomised] = useState(false);
+    const [roleLabel, setRoleLabel] = useState('Employee');
+    const [loading, setLoading] = useState(true);
+    const [savingPermId, setSavingPermId] = useState<number | null>(null);
+    const [resetting, setResetting] = useState(false);
+
+    const fetchPermissions = () => {
+        setLoading(true);
+        fetch(`/employees/${employeeId}/permissions`, { headers: { Accept: 'application/json' } })
+            .then((r) => r.json())
+            .then((d) => {
+                setModules(d.modules ?? []);
+                setIsAdmin(Boolean(d.is_admin));
+                setCustomised(Boolean(d.customised_permissions));
+                setRoleLabel(d.role_label ?? 'Employee');
+            })
+            .finally(() => setLoading(false));
+    };
+
+    useEffect(() => {
+        fetchPermissions();
+    }, [employeeId]);
+
+    const handleScopeChange = (perm: PermissionSlotItem, newScope: ScopeValue) => {
+        setSavingPermId(perm.id);
+        router.post(
+            `/employees/${employeeId}/permissions`,
+            { permission_id: perm.id, scope: newScope },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success(`Updated "${perm.display_name}" to ${newScope.toUpperCase()}.`);
+                    fetchPermissions();
+                },
+                onError: () => toast.error('Failed to update permission.'),
+                onFinish: () => setSavingPermId(null),
+            },
+        );
+    };
+
+    const handleReset = () => {
+        setResetting(true);
+        router.post(
+            `/employees/${employeeId}/permissions/reset`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Permissions reset to role defaults.');
+                    fetchPermissions();
+                },
+                onFinish: () => setResetting(false),
+            },
+        );
+    };
+
+    if (loading) {
+        return <p className="text-xs text-muted-foreground">Loading permissions...</p>;
+    }
+
+    return (
+        <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-muted-foreground">
+                    Role: <strong className="text-foreground">{roleLabel}</strong>
+                </span>
+                <Button variant="outline" size="sm" className="h-7 text-xs" asChild>
+                    <Link href={`/employees/${employeeId}?tab=permissions`}>
+                        <ExternalLink className="mr-1.5 h-3 w-3" />
+                        Open Full-Page Matrix
+                    </Link>
+                </Button>
+            </div>
+
+            {customised && !isAdmin && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                    <span className="inline-flex items-center gap-1.5">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                        Custom overrides active
+                    </span>
+                    <Button variant="outline" size="sm" className="h-7 text-xs bg-background" disabled={resetting} onClick={handleReset}>
+                        <RotateCcw className="mr-1 h-3 w-3" />
+                        Reset Permissions
+                    </Button>
+                </div>
+            )}
+
+            {isAdmin ? (
+                <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                    <span>Admin permissions cannot be changed.</span>
+                </div>
+            ) : (
+                <PermissionMatrixTable
+                    modules={modules}
+                    savingPermId={savingPermId}
+                    compact
+                    onChangeScope={handleScopeChange}
+                />
+            )}
+        </div>
     );
 }

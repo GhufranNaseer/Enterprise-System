@@ -21,9 +21,11 @@ interface DesignationRow {
 export default function DesignationsIndex({
     designations,
     filters,
+    can,
 }: {
     designations: DesignationRow[];
     filters: { search: string };
+    can?: { add: boolean; edit: boolean; delete: boolean };
 }) {
     const [search, setSearch] = useState(filters.search);
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -79,9 +81,11 @@ export default function DesignationsIndex({
                     { label: 'Designations' },
                 ]}
                 actions={
-                    <Button onClick={openCreate}>
-                        <Plus /> Add Designation
-                    </Button>
+                    (!can || can.add) ? (
+                        <Button onClick={openCreate}>
+                            <Plus /> Add Designation
+                        </Button>
+                    ) : undefined
                 }
             />
 
@@ -119,17 +123,21 @@ export default function DesignationsIndex({
                                         <Badge variant="secondary">{d.employees_count}</Badge>
                                     </td>
                                     <td className="px-4 py-2.5 text-right space-x-1">
-                                        <Button variant="ghost" size="icon-sm" onClick={() => openEdit(d)}>
-                                            <Pencil className="h-3.5 w-3.5" />
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            className="text-destructive hover:text-destructive"
-                                            onClick={() => setDeleting(d)}
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                        </Button>
+                                        {(!can || can.edit) && (
+                                            <Button variant="ghost" size="icon-sm" onClick={() => openEdit(d)}>
+                                                <Pencil className="h-3.5 w-3.5" />
+                                            </Button>
+                                        )}
+                                        {(!can || can.delete) && (
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="text-destructive hover:text-destructive"
+                                                onClick={() => setDeleting(d)}
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                            </Button>
+                                        )}
                                     </td>
                                 </tr>
                             ))}

@@ -21,7 +21,13 @@ interface HolidayRow {
     holiday_type: string;
 }
 
-export default function HolidaysIndex({ holidays }: { holidays: HolidayRow[] }) {
+export default function HolidaysIndex({
+    holidays,
+    can,
+}: {
+    holidays: HolidayRow[];
+    can?: { add: boolean; delete: boolean };
+}) {
     const [open, setOpen] = useState(false);
     const form = useForm({ date: '', occasion: '', holiday_type: 'General' });
 
@@ -49,9 +55,11 @@ export default function HolidaysIndex({ holidays }: { holidays: HolidayRow[] }) 
                     { label: 'Holidays' },
                 ]}
                 actions={
-                    <Button onClick={() => setOpen(true)}>
-                        <Plus /> Add Holiday
-                    </Button>
+                    (!can || can.add) ? (
+                        <Button onClick={() => setOpen(true)}>
+                            <Plus /> Add Holiday
+                        </Button>
+                    ) : undefined
                 }
             />
 
@@ -75,14 +83,16 @@ export default function HolidaysIndex({ holidays }: { holidays: HolidayRow[] }) 
                                     <td className="px-4 py-2.5 font-medium text-foreground">{h.occasion}</td>
                                     <td className="px-4 py-2.5"><Badge variant="outline">{h.holiday_type}</Badge></td>
                                     <td className="px-4 py-2.5 text-right">
-                                        <Button
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            className="text-destructive hover:text-destructive"
-                                            onClick={() => router.delete(`/holidays/${h.id}`, { onSuccess: () => toast.info('Holiday removed.') })}
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                        </Button>
+                                        {(!can || can.delete) && (
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="text-destructive hover:text-destructive"
+                                                onClick={() => router.delete(`/holidays/${h.id}`, { onSuccess: () => toast.info('Holiday removed.') })}
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                            </Button>
+                                        )}
                                     </td>
                                 </tr>
                             ))}

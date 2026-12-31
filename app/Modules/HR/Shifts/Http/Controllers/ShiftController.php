@@ -3,6 +3,7 @@
 namespace App\Modules\HR\Shifts\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Core\Models\PermissionScope;
 use App\Modules\HR\Attendance\Models\AttendanceSetting;
 use App\Modules\HR\Shifts\Models\Shift;
 use Illuminate\Http\RedirectResponse;
@@ -12,8 +13,15 @@ use Inertia\Response;
 
 class ShiftController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $actor = $request->user();
+        $canManage = PermissionScope::permission($actor, 'manage_employee_shifts') === 'all';
+        $canViewRoster = PermissionScope::permission($actor, 'view_shift_roster') !== 'none';
+        if (!$canManage && !$canViewRoster) {
+            abort(403, 'You do not have permission to view shifts.');
+        }
+
         $shifts = Shift::orderBy('id')->get()->map(fn (Shift $s) => [
             'id' => $s->id,
             'name' => $s->name,
@@ -39,11 +47,18 @@ class ShiftController extends Controller
                 'half_day_count_deduction' => $setting->half_day_count_deduction,
                 'default_shift_id' => $setting->default_shift_id,
             ] : null,
+            'can' => [
+                'manage' => $canManage,
+            ],
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        if (PermissionScope::permission($request->user(), 'manage_employee_shifts') !== 'all') {
+            abort(403, 'You do not have permission to create shifts.');
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:100',
             'short_code' => 'nullable|string|max:10',

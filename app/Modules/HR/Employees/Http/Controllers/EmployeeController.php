@@ -4,6 +4,7 @@ namespace App\Modules\HR\Employees\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Core\Models\PermissionScope;
 use App\Modules\HR\Attendance\Models\Attendance;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Designation;
@@ -12,6 +13,7 @@ use App\Modules\HR\Employees\Models\EmployeeDocument;
 use App\Modules\HR\Employees\Models\EmployeeEmergencyContact;
 use App\Modules\HR\Leaves\Models\EmployeeLeaveQuota;
 use App\Modules\HR\Leaves\Models\Leave;
+use App\Modules\HR\Leaves\Models\LeaveType;
 use App\Modules\HR\Leaves\Services\LeaveBalanceService;
 use App\Modules\HR\Shifts\Models\ShiftSchedule;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -38,13 +41,26 @@ class EmployeeController extends Controller
             $perPage = 15;
         }
 
+        $actor = $request->user();
+        $viewScope = PermissionScope::permission($actor, 'view_employees');
+
         $query = Employee::query()->with([
-            'user:id,name,email,status,mobile,gender,salutation,image,locale,country_id,country_phonecode,login_allowed,email_notifications',
-            'user.roles:id,name',
+            'user:id,name,email,status,mobile,gender,salutation,image,locale,country_id,country_phonecode,login_allowed,email_notifications,customised_permissions',
+            'user.roles:id,name,display_name',
             'department:id,name',
             'designation:id,name',
             'reportingManager:id,name,image',
         ]);
+
+        if ($viewScope === 'none') {
+            $query->whereRaw('1 = 0');
+        } elseif ($viewScope === 'owned' && $actor) {
+            $query->where('user_id', $actor->id);
+        } elseif ($viewScope === 'added' && $actor) {
+            $query->where('added_by', $actor->id);
+        } elseif ($viewScope === 'both' && $actor) {
+            $query->where(fn ($q) => $q->where('user_id', $actor->id)->orWhere('added_by', $actor->id));
+        }
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -72,6 +88,7 @@ class EmployeeController extends Controller
 
         $employees = $query->orderByDesc('id')->paginate($perPage)->withQueryString()->through(function (Employee $e) use ($countryNames) {
             $user = $e->user;
+            $effectiveRole = $user ? PermissionScope::effectiveRole($user) : null;
             return [
                 'id' => $e->id,
                 'user_id' => $e->user_id,
@@ -86,7 +103,9 @@ class EmployeeController extends Controller
                 'locale' => $user?->locale ?? 'en',
                 'image' => $user?->image,
                 'image_url' => $user?->image_url,
-                'role' => $user?->roles->first()?->name ?? 'employee',
+                'role' => $effectiveRole?->name ?? 'employee',
+                'role_label' => $effectiveRole?->display_name ?? ucwords(str_replace(['_', '-'], ' ', $effectiveRole?->name ?? 'Employee')),
+                'customised_permissions' => (bool) ($user?->customised_permissions ?? false),
                 'status' => $user?->status ?? 'active',
                 'login_allowed' => (bool) ($user?->login_allowed ?? true),
                 'email_notifications' => (bool) ($user?->email_notifications ?? true),
@@ -141,20 +160,47 @@ class EmployeeController extends Controller
                     'initials' => $u->initials,
                 ]),
             'countries' => $countries,
-            'roles' => Role::where('name', '!=', 'client')->orderBy('name')->get(['id', 'name']),
+            'roles' => Role::where('name', '!=', 'client')->orderBy('id')->get(['id', 'name', 'display_name']),
+            'can' => [
+                'view_scope' => $viewScope,
+                'add' => PermissionScope::permission($actor, 'add_employees') !== 'none',
+                'edit_scope' => PermissionScope::permission($actor, 'edit_employees'),
+                'delete_scope' => PermissionScope::permission($actor, 'delete_employees'),
+                'change_role' => PermissionScope::permission($actor, 'change_employee_role') === 'all',
+                'manage_permissions' => PermissionScope::permission($actor, 'manage_role_permission_setting') === 'all' || PermissionScope::isSuperAdmin($actor),
+                'update_leaves_quota' => PermissionScope::permission($actor, 'update_leaves_quota') === 'all'
+                    || PermissionScope::permission($actor, 'manage_leave_setting') === 'all'
+                    || PermissionScope::isSuperAdmin($actor),
+            ],
         ]);
     }
 
     public function show(Request $request, Employee $employee, LeaveBalanceService $balances): Response
     {
+        $actor = $request->user();
+        $viewScope = PermissionScope::permission($actor, 'view_employees');
+        if ($viewScope === 'none') {
+            abort(403);
+        }
+        if ($viewScope === 'owned' && (int) $employee->user_id !== (int) $actor?->id) {
+            abort(403);
+        }
+        if ($viewScope === 'added' && (int) $employee->added_by !== (int) $actor?->id) {
+            abort(403);
+        }
+        if ($viewScope === 'both' && (int) $employee->user_id !== (int) $actor?->id && (int) $employee->added_by !== (int) $actor?->id) {
+            abort(403);
+        }
+
         $employee->load([
-            'user.roles:id,name',
+            'user.roles:id,name,display_name',
             'department:id,name',
             'designation:id,name',
             'reportingManager:id,name,image',
         ]);
 
         $user = $employee->user;
+        $effectiveRole = $user ? PermissionScope::effectiveRole($user) : null;
         $countryName = $user?->country_id
             ? DB::table('countries')->where('id', $user->country_id)->value('nicename')
             : null;
@@ -172,24 +218,29 @@ class EmployeeController extends Controller
                 'initials' => $dr->user?->initials ?? 'U',
             ]);
 
-        $quotas = array_map(function (array $row) use ($employee) {
-            $quotaId = EmployeeLeaveQuota::where('user_id', $employee->user_id)
-                ->where('leave_type_id', $row['leave_type_id'])
-                ->value('id');
+        $documents = EmployeeDocument::where('user_id', $employee->user_id)
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (EmployeeDocument $d) => [
+                'id' => $d->id,
+                'name' => $d->name,
+                'filename' => $d->filename,
+                'url' => $d->hashname ? asset('storage/' . $d->hashname) : null,
+                'created_at' => $d->created_at?->format('d M Y'),
+            ]);
 
-            return [
-                'quota_id' => $quotaId,
-                'leave_type_id' => $row['leave_type_id'],
-                'name' => $row['name'],
-                'color' => $row['color'],
-                'paid' => $row['paid'],
-                'monthly_limit' => $row['monthly_limit'],
-                'show_counter_on_create' => $row['show_counter_on_create'],
-                'allocated' => $row['allocated'],
-                'used' => $row['used'],
-                'remaining' => $row['remaining'],
-            ];
-        }, $balances->forUser($employee->user_id));
+        $contacts = EmployeeEmergencyContact::where('user_id', $employee->user_id)
+            ->orderByDesc('id')
+            ->get(['id', 'name', 'relationship', 'mobile', 'email', 'address']);
+
+        $canUpdateLeaveQuota = PermissionScope::permission($actor, 'update_leaves_quota') === 'all'
+            || PermissionScope::permission($actor, 'manage_leave_setting') === 'all'
+            || PermissionScope::isSuperAdmin($actor);
+
+        $quotas = array_map(function (array $row) {
+            unset($row['_internal_allocated'], $row['_internal_used'], $row['_internal_remaining']);
+            return $row;
+        }, $balances->forUser($employee->user_id, null, null, $canUpdateLeaveQuota));
 
         $leaves = Leave::with(['leaveType:id,name,color', 'approver:id,name'])
             ->where('user_id', $employee->user_id)
@@ -202,8 +253,8 @@ class EmployeeController extends Controller
                 'color' => $l->leaveType?->color ?? '#2563eb',
                 'date' => $l->leave_date?->format('d M Y') ?? '—',
                 'duration' => $l->duration,
-                'status' => $l->status,
                 'reason' => $l->reason ?? '',
+                'status' => $l->status,
                 'approver' => $l->approver?->name ?? '—',
             ]);
 
@@ -236,39 +287,26 @@ class EmployeeController extends Controller
             'half_day' => Attendance::where('user_id', $employee->user_id)->where('half_day', true)->count(),
         ];
 
-        $shiftSchedules = ShiftSchedule::with('shift:id,name,short_code,color,office_start_time,office_end_time')
+        $shifts = ShiftSchedule::with('shift:id,name,office_start_time,office_end_time,color')
             ->where('user_id', $employee->user_id)
             ->orderByDesc('date')
-            ->limit(30)
+            ->limit(31)
             ->get()
             ->map(fn (ShiftSchedule $s) => [
                 'id' => $s->id,
-                'date' => $s->date?->format('d M Y') ?? '—',
-                'shift_name' => $s->shift?->name ?? '—',
-                'short_code' => $s->shift?->short_code ?? '',
-                'color' => $s->shift?->color ?? '#2563eb',
-                'window' => $s->shift ? "{$s->shift->office_start_time} – {$s->shift->office_end_time}" : '—',
+                'date' => $s->date ? \Carbon\Carbon::parse($s->date)->format('D, d M Y') : '—',
+                'shift' => $s->shift?->name ?? 'Default',
+                'timing' => $s->shift ? "{$s->shift->office_start_time} - {$s->shift->office_end_time}" : '—',
             ]);
 
-        $documents = EmployeeDocument::where('user_id', $employee->user_id)
-            ->orderByDesc('id')
-            ->get()
-            ->map(fn (EmployeeDocument $d) => [
-                'id' => $d->id,
-                'name' => $d->name,
-                'filename' => $d->filename,
-                'url' => $d->hashname ? asset('storage/' . $d->hashname) : null,
-                'created_at' => $d->created_at?->format('d M Y'),
-            ]);
+        $canManagePermissions = PermissionScope::permission($actor, 'manage_role_permission_setting') === 'all'
+            || PermissionScope::isSuperAdmin($actor);
 
-        $contacts = EmployeeEmergencyContact::where('user_id', $employee->user_id)
-            ->orderByDesc('id')
-            ->get(['id', 'name', 'relationship', 'mobile', 'email', 'address']);
-
-        $permissions = $user ? $user->getAllPermissions()->pluck('name')->values()->all() : [];
+        $currentScopes = $user ? PermissionScope::allScopesFor($user) : [];
+        $permissionModules = $canManagePermissions ? PermissionScope::buildMatrix($currentScopes) : [];
 
         return Inertia::render('HR/Employees/Show', [
-            'activeTab' => (string) $request->query('tab', 'profile'),
+            'tab' => (string) $request->query('tab', 'profile'),
             'employee' => [
                 'id' => $employee->id,
                 'user_id' => $employee->user_id,
@@ -276,59 +314,52 @@ class EmployeeController extends Controller
                 'name' => $user?->name ?? 'Unknown',
                 'email' => $user?->email ?? '',
                 'mobile' => $user?->mobile ?? '',
-                'country_phonecode' => $user?->country_phonecode,
-                'country' => $countryName ?? '—',
-                'gender' => $user?->gender ?? '—',
-                'locale' => $user?->locale ?? 'en',
+                'gender' => $user?->gender ?? 'male',
+                'status' => $user?->status ?? 'active',
                 'image_url' => $user?->image_url,
                 'initials' => $user?->initials ?? 'U',
-                'status' => $user?->status ?? 'active',
-                'role' => $user?->roles->first()?->name ?? 'employee',
-                'login_allowed' => (bool) ($user?->login_allowed ?? true),
-                'email_notifications' => (bool) ($user?->email_notifications ?? true),
+                'country' => $countryName ?: '—',
+                'role' => $effectiveRole?->name ?? 'employee',
+                'role_label' => $effectiveRole?->display_name ?? 'Employee',
+                'is_admin' => $user ? PermissionScope::isSuperAdmin($user) : false,
+                'customised_permissions' => (bool) ($user?->customised_permissions ?? false),
                 'department' => $employee->department?->name ?? '—',
                 'designation' => $employee->designation?->name ?? '—',
-                'reporting_manager' => $employee->reportingManager?->name,
-                'reporting_manager_image_url' => $employee->reportingManager?->image_url,
-                'reporting_manager_initials' => $employee->reportingManager?->initials ?? 'U',
+                'reporting_manager' => $employee->reportingManager?->name ?? '—',
                 'joining_date' => $employee->joining_date?->format('d M Y') ?? '—',
                 'date_of_birth' => $employee->date_of_birth?->format('d M Y') ?? '—',
-                'employment_type' => $employee->employment_type ?? '',
-                'marital_status' => $employee->marital_status ?? 'unmarried',
-                'hourly_rate' => $employee->hourly_rate !== null ? (string) $employee->hourly_rate : '',
-                'slack_username' => $employee->slack_username ?? '',
+                'employment_type' => $employee->employment_type ?: 'full_time',
+                'marital_status' => $employee->marital_status ?: '—',
+                'hourly_rate' => $employee->hourly_rate !== null ? (string) $employee->hourly_rate : '—',
+                'extension_no' => $employee->extension_no ?: '—',
+                'cnic_passport' => $employee->cnic_passport ?: '—',
+                'father_husband_name' => $employee->father_husband_name ?: '—',
+                'address' => $employee->address ?: '—',
+                'about_me' => $employee->about_me ?: '—',
                 'skills' => is_array($employee->skills) ? $employee->skills : [],
-                'extension_no' => $employee->extension_no ?? '',
-                'cnic_passport' => $employee->cnic_passport ?? '',
-                'father_husband_name' => $employee->father_husband_name ?? '',
-                'address' => $employee->address ?? '',
-                'about_me' => $employee->about_me ?? '',
             ],
             'directReports' => $directReports,
+            'documents' => $documents,
+            'contacts' => $contacts,
             'quotas' => $quotas,
             'leaves' => $leaves,
             'leaveStats' => $leaveStats,
             'attendances' => $attendances,
             'attendanceStats' => $attendanceStats,
-            'shiftSchedules' => $shiftSchedules,
-            'documents' => $documents,
-            'contacts' => $contacts,
-            'permissions' => $permissions,
-            'roles' => Role::where('name', '!=', 'client')->orderBy('name')->get(['id', 'name']),
+            'shifts' => $shifts,
+            'permissionModules' => $permissionModules,
+            'roles' => Role::where('name', '!=', 'client')->orderBy('id')->get(['id', 'name', 'display_name']),
+            'can' => [
+                'edit_profile' => PermissionScope::permission($actor, 'edit_employees') === 'all'
+                    || (in_array(PermissionScope::permission($actor, 'edit_employees'), ['owned', 'both'], true) && (int) $employee->user_id === (int) $actor?->id),
+                'change_role' => PermissionScope::permission($actor, 'change_employee_role') === 'all',
+                'manage_permissions' => $canManagePermissions,
+                'manage_documents' => PermissionScope::permission($actor, 'add_documents') !== 'none',
+                'manage_contacts' => PermissionScope::permission($actor, 'manage_emergency_contact') !== 'none',
+                'view_leaves_quota' => PermissionScope::permission($actor, 'view_leaves_taken') !== 'none' || $canUpdateLeaveQuota || (int) $employee->user_id === (int) $actor?->id,
+                'update_leaves_quota' => $canUpdateLeaveQuota,
+            ],
         ]);
-    }
-
-    public function updateQuota(Request $request, Employee $employee, EmployeeLeaveQuota $quota): RedirectResponse
-    {
-        abort_unless((int) $quota->user_id === (int) $employee->user_id, 404);
-
-        $validated = $request->validate([
-            'allocated_days' => 'required|numeric|min:0|max:365',
-        ]);
-
-        $quota->update(['allocated_days' => $validated['allocated_days']]);
-
-        return back()->with('success', 'Leave quota updated.');
     }
 
     public function store(Request $request): RedirectResponse
@@ -421,6 +452,21 @@ class EmployeeController extends Controller
 
     public function update(Request $request, Employee $employee): RedirectResponse
     {
+        $actor = $request->user();
+        $editScope = PermissionScope::permission($actor, 'edit_employees');
+        if ($editScope === 'none') {
+            abort(403, 'You do not have permission to edit employees.');
+        }
+        if ($editScope === 'owned' && (int) $employee->user_id !== (int) $actor?->id) {
+            abort(403, 'You can only edit your own profile.');
+        }
+        if ($editScope === 'added' && (int) $employee->added_by !== (int) $actor?->id) {
+            abort(403, 'You can only edit employees added by you.');
+        }
+        if ($editScope === 'both' && (int) $employee->user_id !== (int) $actor?->id && (int) $employee->added_by !== (int) $actor?->id) {
+            abort(403, 'You do not have permission to edit this employee.');
+        }
+
         $validated = $request->validate([
             'employee_code' => 'required|string|max:60',
             'name' => 'required|string|max:150',
@@ -512,11 +558,34 @@ class EmployeeController extends Controller
 
     public function updateRole(Request $request, Employee $employee): RedirectResponse
     {
+        if (PermissionScope::permission($request->user(), 'change_employee_role') !== 'all' && !PermissionScope::isSuperAdmin($request->user())) {
+            abort(403, 'You do not have permission to change employee roles.');
+        }
+
         $validated = $request->validate([
             'role' => 'required|exists:roles,name',
         ]);
 
-        $employee->user->syncRoles([$validated['role']]);
+        $user = $employee->user;
+        if ($user) {
+            // Keep base 'employee' role alongside specialized role (Worksuite/Badarexpo convention)
+            $rolesToAssign = strtolower($validated['role']) === 'employee'
+                ? ['employee']
+                : array_values(array_unique(['employee', $validated['role']]));
+
+            if (!Role::where('name', 'employee')->exists()) {
+                $rolesToAssign = [$validated['role']];
+            }
+
+            $user->syncRoles($rolesToAssign);
+            $user->unsetRelation('roles');
+
+            if (!$user->customised_permissions) {
+                PermissionScope::resetUserToRoleDefaults($user);
+            } else {
+                PermissionScope::flushCache($user->id);
+            }
+        }
 
         return back()->with('success', "Role updated to {$validated['role']}.");
     }
@@ -557,8 +626,13 @@ class EmployeeController extends Controller
         }, 'employees-export-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv']);
     }
 
-    public function profileDetails(Employee $employee, LeaveBalanceService $balances): JsonResponse
+    public function profileDetails(Request $request, Employee $employee, LeaveBalanceService $balances): JsonResponse
     {
+        $actor = $request->user();
+        $canUpdateLeaveQuota = PermissionScope::permission($actor, 'update_leaves_quota') === 'all'
+            || PermissionScope::permission($actor, 'manage_leave_setting') === 'all'
+            || PermissionScope::isSuperAdmin($actor);
+
         $documents = EmployeeDocument::where('user_id', $employee->user_id)
             ->orderByDesc('id')
             ->get()
@@ -577,7 +651,7 @@ class EmployeeController extends Controller
         $quotas = array_map(function (array $row) {
             unset($row['_internal_allocated'], $row['_internal_used'], $row['_internal_remaining']);
             return $row;
-        }, $balances->forUser($employee->user_id));
+        }, $balances->forUser($employee->user_id, null, null, $canUpdateLeaveQuota));
 
         $recentLeaves = Leave::with('leaveType:id,name,color')
             ->where('user_id', $employee->user_id)
@@ -598,7 +672,82 @@ class EmployeeController extends Controller
             'contacts' => $contacts,
             'quotas' => $quotas,
             'recent_leaves' => $recentLeaves,
+            'can_update_quotas' => $canUpdateLeaveQuota,
         ]);
+    }
+
+    public function updateQuota(Request $request, Employee $employee, EmployeeLeaveQuota $quota): RedirectResponse
+    {
+        $actor = $request->user();
+        $canUpdate = PermissionScope::permission($actor, 'update_leaves_quota') === 'all'
+            || PermissionScope::permission($actor, 'manage_leave_setting') === 'all'
+            || PermissionScope::isSuperAdmin($actor);
+        if (!$canUpdate) {
+            abort(403, 'You do not have permission to update employee leave quotas.');
+        }
+
+        abort_unless((int) $quota->user_id === (int) $employee->user_id, 404);
+
+        $validated = $request->validate([
+            'allocated_days' => ['required', 'numeric', 'min:0', 'max:365'],
+        ]);
+
+        $quota->update(['allocated_days' => (float) $validated['allocated_days']]);
+
+        return back()->with('success', 'Leave quota updated.');
+    }
+
+    public function updateLeaveQuota(Request $request, Employee $employee, LeaveType $leaveType): RedirectResponse
+    {
+        $actor = $request->user();
+        $canUpdate = PermissionScope::permission($actor, 'update_leaves_quota') === 'all'
+            || PermissionScope::permission($actor, 'manage_leave_setting') === 'all'
+            || PermissionScope::isSuperAdmin($actor);
+        if (!$canUpdate) {
+            abort(403, 'You do not have permission to update employee leave quotas.');
+        }
+
+        $validated = $request->validate([
+            'allocated_days' => ['required', 'numeric', 'min:0', 'max:365'],
+        ]);
+
+        EmployeeLeaveQuota::updateOrCreate(
+            [
+                'user_id' => $employee->user_id,
+                'leave_type_id' => $leaveType->id,
+            ],
+            [
+                'allocated_days' => (float) $validated['allocated_days'],
+            ]
+        );
+
+        return back()->with('success', "Updated {$leaveType->name} quota to {$validated['allocated_days']} days.");
+    }
+
+    public function resetLeaveQuotas(Request $request, Employee $employee): RedirectResponse
+    {
+        $actor = $request->user();
+        $canUpdate = PermissionScope::permission($actor, 'update_leaves_quota') === 'all'
+            || PermissionScope::permission($actor, 'manage_leave_setting') === 'all'
+            || PermissionScope::isSuperAdmin($actor);
+        if (!$canUpdate) {
+            abort(403, 'You do not have permission to reset employee leave quotas.');
+        }
+
+        $leaveTypes = LeaveType::all();
+        foreach ($leaveTypes as $lt) {
+            EmployeeLeaveQuota::updateOrCreate(
+                [
+                    'user_id' => $employee->user_id,
+                    'leave_type_id' => $lt->id,
+                ],
+                [
+                    'allocated_days' => (float) $lt->annual_quota,
+                ]
+            );
+        }
+
+        return back()->with('success', 'Employee leave quotas reset to global company defaults.');
     }
 
     public function storeDocument(Request $request, Employee $employee): RedirectResponse
@@ -658,6 +807,112 @@ class EmployeeController extends Controller
         }
 
         return back()->with('success', 'Emergency contact removed.');
+    }
+
+    public function permissions(Request $request, Employee $employee): JsonResponse
+    {
+        $actor = $request->user();
+        if (PermissionScope::permission($actor, 'manage_role_permission_setting') !== 'all' && !PermissionScope::isSuperAdmin($actor)) {
+            abort(403);
+        }
+
+        $user = $employee->user;
+        $effectiveRole = $user ? PermissionScope::effectiveRole($user) : null;
+        $currentScopes = $user ? PermissionScope::allScopesFor($user) : [];
+
+        return response()->json([
+            'is_admin' => $user ? PermissionScope::isSuperAdmin($user) : false,
+            'customised_permissions' => (bool) ($user?->customised_permissions ?? false),
+            'role' => $effectiveRole?->name ?? 'employee',
+            'role_label' => $effectiveRole?->display_name ?? 'Employee',
+            'modules' => PermissionScope::buildMatrix($currentScopes),
+        ]);
+    }
+
+    public function updatePermissions(Request $request, Employee $employee): RedirectResponse
+    {
+        $actor = $request->user();
+        if (PermissionScope::permission($actor, 'manage_role_permission_setting') !== 'all' && !PermissionScope::isSuperAdmin($actor)) {
+            abort(403);
+        }
+
+        $user = $employee->user;
+        if (!$user) {
+            return back()->withErrors(['user' => 'Employee has no linked user account.']);
+        }
+
+        if (PermissionScope::isSuperAdmin($user)) {
+            return back()->withErrors(['role' => 'Admin permissions cannot be modified.']);
+        }
+
+        // Single permission live update (Badarexpo style)
+        if ($request->filled('permission_id') && $request->filled('scope')) {
+            $validated = $request->validate([
+                'permission_id' => ['required', 'integer', 'exists:permissions,id'],
+                'scope' => ['required', 'in:all,added,owned,both,none'],
+            ]);
+
+            $perm = Permission::findOrFail($validated['permission_id']);
+            PermissionScope::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'permission_name' => $perm->name,
+                ],
+                [
+                    'permission_id' => $perm->id,
+                    'scope' => $validated['scope'],
+                ]
+            );
+
+            $user->forceFill(['customised_permissions' => true])->save();
+            PermissionScope::flushCache($user->id);
+
+            return back()->with('success', "Updated '{$perm->display_name}' for {$user->name}.");
+        }
+
+        // Bulk scopes map { scopes: { perm_name: scope } }
+        $validated = $request->validate([
+            'scopes' => ['required', 'array'],
+            'scopes.*' => ['required', 'in:all,added,owned,both,none'],
+        ]);
+
+        $permsByName = Permission::whereIn('name', array_keys($validated['scopes']))->get()->keyBy('name');
+
+        DB::transaction(function () use ($user, $validated, $permsByName) {
+            foreach ($validated['scopes'] as $permName => $scope) {
+                $perm = $permsByName->get($permName);
+                PermissionScope::updateOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'permission_name' => $permName,
+                    ],
+                    [
+                        'permission_id' => $perm?->id,
+                        'scope' => $scope,
+                    ]
+                );
+            }
+
+            $user->forceFill(['customised_permissions' => true])->save();
+        });
+
+        PermissionScope::flushCache($user->id);
+
+        return back()->with('success', 'Employee permissions updated.');
+    }
+
+    public function resetPermissions(Request $request, Employee $employee): RedirectResponse
+    {
+        $actor = $request->user();
+        if (PermissionScope::permission($actor, 'manage_role_permission_setting') !== 'all' && !PermissionScope::isSuperAdmin($actor)) {
+            abort(403);
+        }
+
+        if ($employee->user && !PermissionScope::isSuperAdmin($employee->user)) {
+            PermissionScope::resetUserToRoleDefaults($employee->user);
+        }
+
+        return back()->with('success', 'Permissions reset to role defaults.');
     }
 
     /**
