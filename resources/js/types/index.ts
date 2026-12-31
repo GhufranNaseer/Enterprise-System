@@ -5,11 +5,16 @@ export interface AuthUser {
     name: string;
     email: string;
     role: string;
+    role_label?: string;
     roles: string[];
+    is_super_admin?: boolean;
+    customised_permissions?: boolean;
     permissions: string[];
+    permission_scopes?: Record<string, string>;
     initials: string;
     image_url?: string | null;
     department: string;
+    employee_id?: number | null;
 }
 
 export interface SharedProps {

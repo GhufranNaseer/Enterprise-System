@@ -1,69 +1,142 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { KeyRound, Plus, RotateCcw, ShieldAlert, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { ActionDrawer } from '@/components/erp/ActionDrawer';
 import { ConfirmDialog } from '@/components/erp/ConfirmDialog';
+import {
+    PermissionMatrixTable,
+    type PermissionModuleRow,
+    type PermissionSlotItem,
+    type ScopeValue,
+} from '@/components/erp/PermissionMatrixTable';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 interface RoleRow {
     id: number;
     name: string;
+    display_name: string;
     users_count: number;
+    total_assigned_users: number;
     permissions: string[];
+    scopes: Record<string, ScopeValue>;
     is_protected: boolean;
+    is_system: boolean;
 }
 
 interface Props {
     roles: RoleRow[];
-    catalog: Record<string, string[]>;
+    modules: PermissionModuleRow[];
 }
 
-export default function RolesIndex({ roles, catalog }: Props) {
-    const [selectedRoleId, setSelectedRoleId] = useState<number>(roles[0]?.id ?? 0);
-    const [draftPerms, setDraftPerms] = useState<Record<number, string[]>>(() => {
-        const init: Record<number, string[]> = {};
+export default function RolesIndex({ roles, modules }: Props) {
+    // Default to 'employee' role first (just like Badarexpo Roles & Permissions), else first role
+    const defaultRole = roles.find((r) => r.name === 'employee') ?? roles[0];
+    const [selectedRoleId, setSelectedRoleId] = useState<number>(defaultRole?.id ?? 0);
+    const [draftScopes, setDraftScopes] = useState<Record<number, Record<string, ScopeValue>>>(() => {
+        const init: Record<number, Record<string, ScopeValue>> = {};
         roles.forEach((r) => {
-            init[r.id] = r.permissions;
+            init[r.id] = { ...r.scopes };
         });
         return init;
     });
+
+    useEffect(() => {
+        const next: Record<number, Record<string, ScopeValue>> = {};
+        roles.forEach((r) => {
+            next[r.id] = { ...r.scopes };
+        });
+        setDraftScopes(next);
+    }, [roles]);
+
     const [createOpen, setCreateOpen] = useState(false);
     const [deleteRole, setDeleteRole] = useState<RoleRow | null>(null);
-    const [saving, setSaving] = useState(false);
+    const [savingPermId, setSavingPermId] = useState<number | null>(null);
+    const [syncingMembers, setSyncingMembers] = useState(false);
 
-    const form = useForm({ name: '' });
+    const form = useForm({
+        name: '',
+        display_name: '',
+        import_from_role_id: 'none',
+    });
 
-    const activeRole = roles.find((r) => r.id === selectedRoleId) ?? roles[0];
-    const currentPerms = activeRole ? (draftPerms[activeRole.id] ?? activeRole.permissions) : [];
+    const activeRole = roles.find((r) => r.id === selectedRoleId) ?? defaultRole;
+    const currentScopes = activeRole ? (draftScopes[activeRole.id] ?? activeRole.scopes) : {};
 
-    const togglePerm = (perm: string) => {
+    const handleScopeChange = (perm: PermissionSlotItem, newScope: ScopeValue) => {
         if (!activeRole || activeRole.is_protected) return;
-        const next = currentPerms.includes(perm)
-            ? currentPerms.filter((p) => p !== perm)
-            : [...currentPerms, perm];
-        setDraftPerms((prev) => ({ ...prev, [activeRole.id]: next }));
-    };
 
-    const savePermissions = () => {
-        if (!activeRole) return;
-        setSaving(true);
+        // Optimistic UI update
+        setDraftScopes((prev) => ({
+            ...prev,
+            [activeRole.id]: {
+                ...(prev[activeRole.id] ?? activeRole.scopes),
+                [perm.name]: newScope,
+            },
+        }));
+
+        setSavingPermId(perm.id);
         router.put(
             `/roles-permissions/${activeRole.id}/permissions`,
-            { permissions: currentPerms },
+            {
+                permission_id: perm.id,
+                scope: newScope,
+            },
             {
                 preserveScroll: true,
-                onSuccess: () => toast.success(`Permissions saved for ${activeRole.name}.`),
-                onError: () => toast.error('Failed to update permissions.'),
-                onFinish: () => setSaving(false),
+                preserveState: true,
+                onSuccess: () => {
+                    toast.success(`${perm.display_name} set to ${newScope.toUpperCase()} for ${activeRole.display_name}.`);
+                },
+                onError: () => {
+                    toast.error('Failed to update role permission.');
+                },
+                onFinish: () => setSavingPermId(null),
             },
         );
+    };
+
+    const handleSyncRoleToMembers = () => {
+        if (!activeRole || activeRole.is_protected) return;
+        setSyncingMembers(true);
+        router.post(
+            `/roles-permissions/${activeRole.id}/reset`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => toast.success(`Role defaults synced to non-customised ${activeRole.display_name} members.`),
+                onFinish: () => setSyncingMembers(false),
+            },
+        );
+    };
+
+    const submitCreateRole = () => {
+        form.transform((d) => ({
+            name: d.name,
+            display_name: d.display_name || d.name,
+            import_from_role_id: d.import_from_role_id === 'none' ? null : Number(d.import_from_role_id),
+        }));
+        form.post('/roles-permissions', {
+            preserveScroll: true,
+            onSuccess: () => {
+                setCreateOpen(false);
+                form.reset();
+                toast.success('Role created.');
+            },
+        });
     };
 
     return (
@@ -72,7 +145,7 @@ export default function RolesIndex({ roles, catalog }: Props) {
 
             <PageHeader
                 title="Roles & Permissions"
-                description="Manage system roles and module-level access control."
+                description="Manage all ERP roles, module-level CRUD scopes (All, Added, Owned, Added & Owned, None), and granular More sub-permissions."
                 breadcrumbs={[
                     { label: 'Home', href: '/dashboard' },
                     { label: 'System' },
@@ -85,105 +158,116 @@ export default function RolesIndex({ roles, catalog }: Props) {
                             setCreateOpen(true);
                         }}
                     >
-                        <Plus /> New Role
+                        <Plus /> Manage / Add Role
                     </Button>
                 }
             />
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {/* Roles List */}
-                <Card className="divide-y divide-border overflow-hidden self-start">
-                    <div className="px-4 py-3 bg-muted/40 border-b border-border text-xs font-semibold">
-                        Roles ({roles.length})
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                {/* Roles Sidebar */}
+                <Card className="xl:col-span-3 divide-y divide-border overflow-hidden self-start">
+                    <div className="px-4 py-3 bg-muted/40 border-b border-border flex items-center justify-between">
+                        <span className="text-xs font-semibold">System Roles ({roles.length})</span>
                     </div>
                     {roles.map((r) => {
                         const isSelected = r.id === activeRole?.id;
+                        const activeCount = Object.values(draftScopes[r.id] ?? r.scopes).filter((s) => s !== 'none').length;
                         return (
                             <div
                                 key={r.id}
                                 className={`flex items-center justify-between gap-2 px-4 py-3 transition-colors cursor-pointer ${
-                                    isSelected ? 'bg-primary/8' : 'hover:bg-muted/40'
+                                    isSelected ? 'bg-primary/10 border-l-2 border-l-primary' : 'hover:bg-muted/40'
                                 }`}
                                 onClick={() => setSelectedRoleId(r.id)}
                             >
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-1.5">
-                                        <ShieldCheck className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                                        <span className="text-xs font-semibold capitalize truncate">{r.name}</span>
+                                        <ShieldCheck
+                                            className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}
+                                        />
+                                        <span className="text-xs font-semibold truncate">{r.display_name}</span>
                                     </div>
-                                    <span className="text-[11px] text-muted-foreground">
-                                        {r.users_count} user{r.users_count === 1 ? '' : 's'} · {(draftPerms[r.id] ?? r.permissions).length} permissions
-                                    </span>
+                                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+                                        <span className="inline-flex items-center gap-1">
+                                            <Users className="h-3 w-3" />
+                                            {r.users_count} Member{r.users_count === 1 ? '' : 's'}
+                                        </span>
+                                        <span>·</span>
+                                        <span>{activeCount} active</span>
+                                    </div>
                                 </div>
-                                {!r.is_protected && r.name !== 'employee' && r.name !== 'client' && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        className="text-destructive"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setDeleteRole(r);
-                                        }}
-                                    >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                    </Button>
-                                )}
+                                <div className="flex items-center gap-1">
+                                    {r.is_protected && (
+                                        <Badge variant="outline" className="text-[10px]">
+                                            Locked
+                                        </Badge>
+                                    )}
+                                    {!r.is_system && !r.is_protected && r.users_count === 0 && (
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            className="text-destructive"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setDeleteRole(r);
+                                            }}
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         );
                     })}
                 </Card>
 
-                {/* Permission Matrix */}
-                <Card className="lg:col-span-2">
-                    <CardHeader className="flex-row items-center justify-between space-y-0">
+                {/* Scoped Permission Matrix */}
+                <Card className="xl:col-span-9">
+                    <CardHeader className="flex-col sm:flex-row sm:items-center justify-between gap-3 space-y-0 border-b border-border pb-4">
                         <div>
-                            <CardTitle className="capitalize">{activeRole?.name ?? 'Select Role'}</CardTitle>
-                            <CardDescription>
+                            <div className="flex items-center gap-2">
+                                <KeyRound className="h-4 w-4 text-primary" />
+                                <CardTitle>{activeRole?.display_name ?? 'Select Role'}</CardTitle>
+                                {activeRole && (
+                                    <Badge variant="secondary">
+                                        {activeRole.users_count} Member{activeRole.users_count === 1 ? '' : 's'}
+                                    </Badge>
+                                )}
+                            </div>
+                            <CardDescription className="mt-1">
                                 {activeRole?.is_protected
-                                    ? 'Protected administrator role retains full system access.'
-                                    : 'Toggle module permissions and save changes.'}
+                                    ? 'App Administrator role has unrestricted All access across every module and cannot be modified.'
+                                    : 'Changes save automatically and propagate to members who do not have customised overrides.'}
                             </CardDescription>
                         </div>
                         {activeRole && !activeRole.is_protected && (
-                            <Button size="sm" onClick={savePermissions} disabled={saving}>
-                                {saving ? 'Saving...' : 'Save Permissions'}
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={syncingMembers}
+                                onClick={handleSyncRoleToMembers}
+                            >
+                                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                                {syncingMembers ? 'Syncing...' : 'Sync Role to Members'}
                             </Button>
                         )}
                     </CardHeader>
-                    <CardContent className="divide-y divide-border p-0">
-                        {Object.entries(catalog).map(([moduleName, actions]) => (
-                            <div
-                                key={moduleName}
-                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3"
-                            >
-                                <div className="min-w-[140px]">
-                                    <span className="text-xs font-semibold capitalize text-foreground">
-                                        {moduleName}
-                                    </span>
-                                </div>
-                                <div className="flex flex-wrap gap-3">
-                                    {actions.map((action) => {
-                                        const perm = `${moduleName}.${action}`;
-                                        const checked = currentPerms.includes(perm);
-                                        return (
-                                            <label
-                                                key={perm}
-                                                className={`inline-flex items-center gap-1.5 text-xs ${
-                                                    activeRole?.is_protected ? 'opacity-70' : 'cursor-pointer'
-                                                }`}
-                                            >
-                                                <Checkbox
-                                                    checked={checked}
-                                                    disabled={activeRole?.is_protected}
-                                                    onCheckedChange={() => togglePerm(perm)}
-                                                />
-                                                <span className="capitalize">{action.replace('_', ' ')}</span>
-                                            </label>
-                                        );
-                                    })}
-                                </div>
+
+                    <CardContent className="pt-4">
+                        {activeRole?.is_protected && (
+                            <div className="mb-4 flex items-center gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                                <ShieldAlert className="h-4 w-4 shrink-0" />
+                                <span>Admin permissions cannot be changed. Assign another role to restrict access.</span>
                             </div>
-                        ))}
+                        )}
+
+                        <PermissionMatrixTable
+                            modules={modules}
+                            scopesMap={currentScopes}
+                            disabled={Boolean(activeRole?.is_protected)}
+                            savingPermId={savingPermId}
+                            onChangeScope={handleScopeChange}
+                        />
                     </CardContent>
                 </Card>
             </div>
@@ -192,48 +276,67 @@ export default function RolesIndex({ roles, catalog }: Props) {
                 open={createOpen}
                 onOpenChange={setCreateOpen}
                 size="sm"
-                title="Create Role"
+                title="Create New Role"
+                description="Define a role and optionally copy default permissions from an existing role."
                 footer={
                     <>
-                        <Button variant="ghost" onClick={() => setCreateOpen(false)}>Cancel</Button>
-                        <Button
-                            disabled={form.processing}
-                            onClick={() => {
-                                form.post('/roles-permissions', {
-                                    onSuccess: () => {
-                                        setCreateOpen(false);
-                                        toast.success('Role created.');
-                                    },
-                                    onError: (errs) => toast.error(Object.values(errs)[0] ?? 'Failed to create role.'),
-                                });
-                            }}
-                        >
-                            Create Role
+                        <Button variant="ghost" onClick={() => setCreateOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button disabled={form.processing} onClick={submitCreateRole}>
+                            {form.processing ? 'Creating...' : 'Create Role'}
                         </Button>
                     </>
                 }
             >
-                <div className="space-y-1.5">
-                    <Label required>Role Name</Label>
-                    <Input
-                        placeholder="e.g. Site Supervisor"
-                        value={form.data.name}
-                        onChange={(e) => form.setData('name', e.target.value)}
-                    />
+                <div className="space-y-4">
+                    <div className="space-y-1.5">
+                        <Label required>Role Name</Label>
+                        <Input
+                            placeholder="e.g. Department Lead"
+                            value={form.data.name}
+                            onChange={(e) => form.setData('name', e.target.value)}
+                        />
+                        {form.errors.name && <p className="text-[11px] text-destructive">{form.errors.name}</p>}
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <Label>Import Permissions From Role</Label>
+                        <Select
+                            value={form.data.import_from_role_id}
+                            onValueChange={(v) => form.setData('import_from_role_id', v)}
+                        >
+                            <SelectTrigger className="h-9 text-xs">
+                                <SelectValue placeholder="Start with None" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">Start Clean (All None)</SelectItem>
+                                {roles.map((r) => (
+                                    <SelectItem key={r.id} value={String(r.id)} className="text-xs">
+                                        {r.display_name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
             </ActionDrawer>
 
             <ConfirmDialog
                 open={Boolean(deleteRole)}
-                onOpenChange={(o) => !o && setDeleteRole(null)}
-                title={`Delete role "${deleteRole?.name ?? ''}"?`}
-                description="Roles with assigned users cannot be deleted."
+                onOpenChange={(open) => !open && setDeleteRole(null)}
+                title="Delete Role?"
+                description={deleteRole ? `Delete role "${deleteRole.display_name}"?` : ''}
                 confirmLabel="Delete"
                 variant="destructive"
                 onConfirm={() => {
                     if (!deleteRole) return;
                     router.delete(`/roles-permissions/${deleteRole.id}`, {
-                        onSuccess: () => toast.success('Role deleted.'),
+                        preserveScroll: true,
+                        onSuccess: () => {
+                            toast.success('Role deleted.');
+                            setDeleteRole(null);
+                        },
                         onError: (errs) => toast.error(Object.values(errs)[0] ?? 'Cannot delete role.'),
                     });
                 }}

@@ -88,6 +88,13 @@ export function AppLayout({ children }: AppLayoutProps) {
         return document.documentElement.classList.contains('dark');
     });
 
+    const flashError = page.props.flash?.error;
+    useEffect(() => {
+        if (flashError) {
+            toast.error(flashError);
+        }
+    }, [flashError]);
+
     useEffect(() => {
         let showTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -173,6 +180,23 @@ export function AppLayout({ children }: AppLayoutProps) {
             return next;
         });
     };
+
+    const canSeeItem = (perm?: string | string[]) => {
+        if (!perm) return true;
+        if (user.is_super_admin) return true;
+        const scopes = user.permission_scopes;
+        // Fallback when scopes haven't been hydrated (e.g. test fixtures)
+        if (!scopes || Object.keys(scopes).length === 0) {
+            return user.role === 'admin' || user.permissions.length === 0;
+        }
+        const list = Array.isArray(perm) ? perm : [perm];
+        return list.some((p) => Boolean(scopes[p] && scopes[p] !== 'none'));
+    };
+
+    const visibleNavGroups = NAV_GROUPS.map((g) => ({
+        ...g,
+        items: g.items.filter((it) => canSeeItem(it.permission)),
+    })).filter((g) => g.items.length > 0);
 
     const isItemActive = (href: string) => {
         if (href === '/dashboard') {
@@ -271,7 +295,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 </div>
 
                 <div className="space-y-1">
-                    {NAV_GROUPS.map((group) => {
+                    {visibleNavGroups.map((group) => {
                         const isOpen = openGroups[group.id] ?? false;
 
                         if (isCompact) {
@@ -550,7 +574,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem asChild>
-                                    <Link href={user.id ? `/employees/${user.id}` : '/employees'}>
+                                    <Link href={user.employee_id ? `/employees/${user.employee_id}` : '/employees'}>
                                         <User /> My Profile
                                     </Link>
                                 </DropdownMenuItem>

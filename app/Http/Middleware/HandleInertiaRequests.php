@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Core\Models\PermissionScope;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -21,8 +22,13 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         if ($user) {
-            $user->loadMissing(['employee.department:id,name', 'roles:id,name']);
+            $user->loadMissing(['employee.department:id,name', 'roles:id,name,display_name']);
         }
+
+        $effectiveRole = $user ? PermissionScope::effectiveRole($user) : null;
+        $activeScopes = $user
+            ? array_filter(PermissionScope::allScopesFor($user), fn (string $s) => $s !== 'none')
+            : [];
 
         return [
             ...parent::share($request),
@@ -34,12 +40,17 @@ class HandleInertiaRequests extends Middleware
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email ?? '',
-                    'role' => $user->roles->first()?->name ?? 'employee',
+                    'role' => $effectiveRole?->name ?? 'employee',
+                    'role_label' => $effectiveRole?->display_name ?? ucwords(str_replace(['_', '-'], ' ', $effectiveRole?->name ?? 'Employee')),
                     'roles' => $user->roles->pluck('name')->values()->all(),
-                    'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
+                    'is_super_admin' => PermissionScope::isSuperAdmin($user),
+                    'customised_permissions' => (bool) $user->customised_permissions,
+                    'permissions' => array_keys($activeScopes),
+                    'permission_scopes' => $activeScopes,
                     'initials' => $user->initials,
                     'image_url' => $user->image_url,
                     'department' => $user->employee?->department?->name ?? 'General',
+                    'employee_id' => $user->employee?->id,
                 ] : null,
             ],
             'flash' => [

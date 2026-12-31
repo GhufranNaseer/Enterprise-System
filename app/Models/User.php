@@ -28,6 +28,7 @@ class User extends Authenticatable
         'country_phonecode',
         'login_allowed',
         'email_notifications',
+        'customised_permissions',
     ];
 
     protected $hidden = [
@@ -43,7 +44,13 @@ class User extends Authenticatable
             'is_employee' => 'boolean',
             'login_allowed' => 'boolean',
             'email_notifications' => 'boolean',
+            'customised_permissions' => 'boolean',
         ];
+    }
+
+    public function permission(string $permissionName): string
+    {
+        return \App\Modules\Core\Models\PermissionScope::permission($this, $permissionName);
     }
 
     public function employee(): HasOne
