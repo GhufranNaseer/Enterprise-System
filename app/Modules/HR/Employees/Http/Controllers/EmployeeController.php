@@ -49,7 +49,7 @@ class EmployeeController extends Controller
             'user.roles:id,name,display_name',
             'department:id,name',
             'designation:id,name',
-            'reportingManager:id,name,image',
+            'reportingManager:id,name,email,image',
         ]);
 
         if ($viewScope === 'none') {
@@ -152,7 +152,7 @@ class EmployeeController extends Controller
             'designations' => Designation::orderBy('name')->get(['id', 'name']),
             'managers' => User::where('is_employee', true)
                 ->orderBy('name')
-                ->get(['id', 'name', 'image'])
+                ->get(['id', 'name', 'email', 'image'])
                 ->map(fn (User $u) => [
                     'id' => $u->id,
                     'name' => $u->name,
@@ -196,7 +196,7 @@ class EmployeeController extends Controller
             'user.roles:id,name,display_name',
             'department:id,name',
             'designation:id,name',
-            'reportingManager:id,name,image',
+            'reportingManager:id,name,email,image',
         ]);
 
         $user = $employee->user;
@@ -205,7 +205,7 @@ class EmployeeController extends Controller
             ? DB::table('countries')->where('id', $user->country_id)->value('nicename')
             : null;
 
-        $directReports = Employee::with(['user:id,name,image,status', 'designation:id,name'])
+        $directReports = Employee::with(['user:id,name,email,image,status', 'designation:id,name'])
             ->where('reporting_manager_id', $employee->user_id)
             ->orderBy('id')
             ->get()

@@ -109,7 +109,7 @@ class DashboardController extends Controller
 
         // Pending leaves queue for managers/admins
         $pendingLeaves = Leave::query()
-            ->with(['user:id,name,image', 'leaveType:id,name,color'])
+            ->with(['user:id,name,email,image', 'leaveType:id,name,color'])
             ->where('status', 'pending')
             ->orderByDesc('created_at')
             ->limit(8)
@@ -129,7 +129,7 @@ class DashboardController extends Controller
 
         // Recent leaves in selected range
         $recentLeaves = Leave::query()
-            ->with(['user:id,name,image', 'leaveType:id,name,color'])
+            ->with(['user:id,name,email,image', 'leaveType:id,name,color'])
             ->whereBetween('leave_date', [$startDate->toDateString(), $endDate->toDateString()])
             ->orderByDesc('leave_date')
             ->limit(8)
@@ -148,7 +148,7 @@ class DashboardController extends Controller
 
         // HR milestones (next 30 days)
         $activeEmployees = Employee::query()
-            ->with(['user:id,name,image,status', 'department:id,name'])
+            ->with(['user:id,name,email,image,status', 'department:id,name'])
             ->whereHas('user', fn ($q) => $q->where('status', 'active'))
             ->get();
 

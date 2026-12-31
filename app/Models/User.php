@@ -70,17 +70,30 @@ class User extends Authenticatable
 
     public function getImageUrlAttribute(): ?string
     {
-        if (!$this->image) {
-            return null;
+        if ($this->image) {
+            if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+                return $this->image;
+            }
+            if (str_starts_with($this->image, 'avatars/')) {
+                return asset('storage/' . $this->image);
+            }
+            // Legacy Worksuite avatars live in the reference app's public/user-uploads/avatar/
+            $legacyBase = rtrim((string) config('app.legacy_avatar_url', ''), '/');
+            if ($legacyBase !== '') {
+                return $legacyBase . '/' . ltrim($this->image, '/');
+            }
+            if (file_exists(public_path('user-uploads/avatar/' . $this->image))) {
+                return asset('user-uploads/avatar/' . $this->image);
+            }
         }
-        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
-            return $this->image;
+
+        // Automatic email-based Gravatar lookup (falls back cleanly via 404 to initials when no public Gravatar exists)
+        $email = strtolower(trim((string) ($this->email ?? '')));
+        if ($email !== '') {
+            $hash = md5($email);
+            return "https://www.gravatar.com/avatar/{$hash}?s=200&d=404";
         }
-        if (str_starts_with($this->image, 'avatars/')) {
-            return asset('storage/' . $this->image);
-        }
-        // Legacy Worksuite avatars live in the reference app's public/user-uploads/avatar/
-        $legacyBase = rtrim((string) config('app.legacy_avatar_url', ''), '/');
-        return $legacyBase !== '' ? $legacyBase . '/' . ltrim($this->image, '/') : null;
+
+        return null;
     }
 }

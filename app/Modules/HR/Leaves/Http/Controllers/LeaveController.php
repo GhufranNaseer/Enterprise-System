@@ -57,7 +57,7 @@ class LeaveController extends Controller
 
         $query = Leave::query()
             ->with([
-                'user:id,name,image',
+                'user:id,name,email,image',
                 'user.employee:id,user_id,employee_code,department_id,designation_id,reporting_manager_id',
                 'user.employee.department:id,name',
                 'leaveType:id,name,color,paid,show_counter_on_create',
@@ -203,7 +203,7 @@ class LeaveController extends Controller
             'employees' => $empListQuery
                 ->with('employee:id,user_id,employee_code')
                 ->orderBy('name')
-                ->get(['id', 'name', 'image'])
+                ->get(['id', 'name', 'email', 'image'])
                 ->map(fn (User $u) => [
                     'id' => $u->id,
                     'name' => $u->name,

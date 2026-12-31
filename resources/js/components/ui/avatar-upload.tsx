@@ -21,6 +21,7 @@ export function AvatarUpload({
 }: AvatarUploadProps) {
     const inputRef = React.useRef<HTMLInputElement>(null);
     const [dragging, setDragging] = React.useState(false);
+    const [imgFailed, setImgFailed] = React.useState(false);
 
     const previewUrl = React.useMemo(() => {
         if (file) {
@@ -28,6 +29,10 @@ export function AvatarUpload({
         }
         return existingUrl || null;
     }, [file, existingUrl]);
+
+    React.useEffect(() => {
+        setImgFailed(false);
+    }, [previewUrl]);
 
     React.useEffect(() => {
         return () => {
@@ -76,10 +81,11 @@ export function AvatarUpload({
                 className="group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-sm font-semibold text-secondary-foreground cursor-pointer"
                 aria-label="Upload profile picture"
             >
-                {previewUrl ? (
+                {previewUrl && !imgFailed ? (
                     <img
                         src={previewUrl}
                         alt={name || 'Profile preview'}
+                        onError={() => setImgFailed(true)}
                         className="h-full w-full object-cover"
                     />
                 ) : (
