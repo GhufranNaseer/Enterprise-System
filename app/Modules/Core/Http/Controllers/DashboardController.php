@@ -36,9 +36,12 @@ class DashboardController extends Controller
             '6m' => 180,
         };
 
-        $today = Carbon::today();
-        $startDate = $today->copy()->subDays($days - 1)->startOfDay();
-        $endDate = $today->copy()->endOfDay();
+        $todayPkt = Carbon::now('Asia/Karachi')->startOfDay();
+        $today = $todayPkt->copy();
+        $startDate = $todayPkt->copy()->subDays($days - 1)->startOfDay()->setTimezone('UTC');
+        $endDate = $todayPkt->copy()->endOfDay()->setTimezone('UTC');
+        $todayStartUtc = $todayPkt->copy()->startOfDay()->setTimezone('UTC');
+        $todayEndUtc = $todayPkt->copy()->endOfDay()->setTimezone('UTC');
 
         // Core live counts
         $totalEmployees = Employee::query()
@@ -55,11 +58,11 @@ class DashboardController extends Controller
         $halfDayCount = (clone $attendanceBase)->where('half_day', true)->count();
 
         $todayAttendance = Attendance::query()
-            ->whereDate('clock_in_time', $today)
+            ->whereBetween('clock_in_time', [$todayStartUtc, $todayEndUtc])
             ->count();
 
         $todayLate = Attendance::query()
-            ->whereDate('clock_in_time', $today)
+            ->whereBetween('clock_in_time', [$todayStartUtc, $todayEndUtc])
             ->where('late', true)
             ->count();
 

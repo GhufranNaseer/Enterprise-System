@@ -273,16 +273,20 @@ class EmployeeController extends Controller
             ->orderByDesc('clock_in_time')
             ->limit(40)
             ->get()
-            ->map(fn (Attendance $a) => [
-                'id' => $a->id,
-                'date' => $a->clock_in_time?->format('d M Y') ?? '—',
-                'clock_in' => $a->clock_in_time?->format('H:i') ?? '—',
-                'clock_out' => $a->clock_out_time?->format('H:i') ?? '—',
-                'shift' => $a->shift?->name ?? '—',
-                'source' => $a->source ?: 'system',
-                'late' => (bool) $a->late,
-                'half_day' => (bool) $a->half_day,
-            ]);
+            ->map(function (Attendance $a) {
+                $inPkt = $a->clock_in_time?->copy()->setTimezone('Asia/Karachi');
+                $outPkt = $a->clock_out_time?->copy()->setTimezone('Asia/Karachi');
+                return [
+                    'id' => $a->id,
+                    'date' => $inPkt?->format('d M Y') ?? '—',
+                    'clock_in' => $inPkt?->format('H:i') ?? '—',
+                    'clock_out' => $outPkt?->format('H:i') ?? '—',
+                    'shift' => $a->shift?->name ?? '—',
+                    'source' => $a->source ?: 'system',
+                    'late' => (bool) $a->late,
+                    'half_day' => (bool) $a->half_day,
+                ];
+            });
 
         $attendanceStats = [
             'total' => Attendance::where('user_id', $employee->user_id)->count(),

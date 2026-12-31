@@ -12,6 +12,7 @@ class Attendance extends Model
 {
     protected $fillable = [
         'user_id',
+        'added_by',
         'shift_id',
         'clock_in_time',
         'clock_out_time',

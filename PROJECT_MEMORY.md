@@ -67,6 +67,37 @@
   - Combined `EmployeeController@show` & `Employees/Show.tsx` so Employee Profiles now include Uzair's `Direct Reports` card and `Attendance` tab (`attendanceStats` + `attendances`) alongside our horizontally scrollable tabs, `EmployeeLeaveQuotasPanel`, and 35-module Badarexpo Scoped RBAC `PermissionMatrixTable`.
   - Fixed `AppLayout.tsx` `My Profile` link to use `user.employee_id` (preventing ID mismatch when `users.id != employees.id`) and `DashboardController.php` half-day duration calculation (`'half day'` / `'half_day'`).
   - Pushed 5 clean module-wise commits (`b5f24fd`..`b19a12d`) to `origin/main` (`https://github.com/GhufranNaseer/Enterprise-System.git`).
-- **2026-12-31 — Automatic Gravatar Email Avatar Lookup (Local Branch `feat/gravatar-avatars`)**:
-  - Created local checkpoint branch `feat/gravatar-avatars` off `main` (`b19a12d`) so reverting is instant (`git checkout main && npm run build`).
+- **2026-12-31 — Automatic Gravatar Email Avatar Lookup (Merged & Pushed to `origin/main` as `49aab04`)**:
   - Upgraded `User::getImageUrlAttribute()` (`app/Models/User.php`) to resolve Gravatar (`https://www.gravatar.com/avatar/{md5(email)}?s=200&d=404`) automatically when no uploaded local image exists, and ensured `email` is eager-loaded in `EmployeeController`, `LeaveController`, and `DashboardController` + graceful `onError` initials fallback in `AvatarUpload.tsx`.
+  - Merged `feat/gravatar-avatars` into `main` and pushed commit `49aab04` to `origin/main` on GitHub (`https://github.com/GhufranNaseer/Enterprise-System.git`).
+- **2026-12-31 — Employees Default `Active` Status Filter & Full `Pms-badarexpo` Leaves Module Parity (SQL + Backend + UI)**:
+  - **Employees Page Default `Active` Filter**:
+    - Updated `EmployeeController@index` (`app/Modules/HR/Employees/Http/Controllers/EmployeeController.php`) so `/employees` defaults `$status` to `'active'` instead of `'all'` (accepting `['active', 'inactive', 'all']`).
+    - Updated `resources/js/Pages/HR/Employees/Index.tsx` status dropdown (`Active`, `Inactive`, `All Status`) and added `Clear Filters` whenever filters diverge from default `Active`.
+  - **SQL & Data Sync (`pms_badar` -> `pms_revemp`)**:
+    - Upgraded `php artisan hr:sync-badarexpo-leaves` (`app/Console/Commands/SyncBadarexpoLeaves.php`) to sync all `1,500` leave rows from `pms_badar.leaves`, mapping `unique_id -> group_token` (`937` multi-day rows linked), `leave_types.paid -> leaves.paid`, and `manager_status_permission`.
+  - **Full `Pms-badarexpo` Leaves Backend & Frontend Parity (`/leaves`)**:
+    - Rewrote `LeaveController.php`, added attachment download/delete & `pre-approve` routes in `routes/web.php`, and updated `EnforceModulePermissions.php` so direct Reporting Managers can approve/pre-approve/reject direct reports according to `LeaveSetting.manager_permission` (`approved` | `pre-approve` | `cannot-approve`).
+    - Rebuilt `resources/js/Pages/HR/Leaves/Index.tsx` with:
+      1. Interactive clickable KPI status cards (`All Requests`, `Pending Review`, `Approved`, `Rejected`) counting grouped requests.
+      2. `All Leaves` | `My Leaves` (with personal quota balance progress cards) | `Calendar View` + `Reporting Team (N)` toggle + full filter command bar (`Search`, `Employee` combobox, `Leave Type`, `Status`, `From/To Date`, `Today/Week/Month/Year` presets, active filter chips & `Clear Filters`).
+      3. Semantic accessible sortable 9-column table (`Checkbox`, `Employee` with avatar/profile link/`It's You`/`Team` pills, `Leave Date` with multi-day range/Today-Tomorrow tag/attachments count, `Duration` with `X leaves` & half-day slot pills, `Leave Status` with `Pre-Approved` & `View Status`, `Approved By` with avatar/designation, `Leave Type`, `Paid`, and inline `Approve`/`Pre-Approve`/`Reject` + overflow menu).
+      4. Upgraded **Apply / Assign Leave Drawer** (live employee quota cards, `Single`/`Multiple`/`First Half`/`Second Half`, live working-days & skipped-holidays counter, `Initial Status` for approvers, `2000`-char counter, multi-file attachments, `Save & Add Another` + `Submit Leave`), **Edit Leave Drawer** (with duration & attachment upload/removal), and **View Details & Related Multi-Day Leaves Drawer** (day-by-day single vs batch `group` approve/pre-approve/reject/delete).
+    - Verified with `LeavesModuleParityTest`, `LeaveQuotaSettingsTest`, `ScopedPermissionsTest`, and `AttendanceTest` (`11 passed, 175 assertions`) and clean `npm run build`.
+    - Committed and pushed cleanly to `origin/main` (`https://github.com/GhufranNaseer/Enterprise-System.git`):
+      - `194fdf4` — `feat(employees): default status filter to Active with quick Clear Filters reset`
+      - `32b46be` — `feat(leaves): full Badarexpo SQL & UI parity with multi-day grouping, manager pre-approval & attachments`
+- **2026-12-31 — Full `Pms-badarexpo` Attendance Module Parity (SQL Sync + Asia/Karachi Timezone + RBAC + Deductions + 22,772 Audit Logs)**:
+  - **SQL Audit & Live Sync (`php artisan hr:sync-badarexpo-attendance`)**:
+    - Created migration `2026_12_31_123000_add_badarexpo_fields_to_attendance_audit_logs.php` (`device_sn`, `ip_address`, `changed_fields` JSON) and command `app/Console/Commands/SyncBadarexpoAttendance.php`.
+    - Fixed critical historical data gaps between `pms_badar` and `pms_revemp`:
+      1. Synced `2` Shifts (`Day Off`, `General Shift` `09:00`–`17:30`, half-day mark `12:00`, late grace `31m`, Mon–Sat `[1..6]`, `short_code = GS`), `attendance_settings` (`default_shift_id = 2`, `late_mark_count_deduction = 3`, `half_day_count_deduction = 2`), `1` Shift Schedule, and `40` Holidays.
+      2. Re-synced all **`10,085` Attendances** restoring `2,505` `late = 1` flags, `603` `half_day = 1` flags, `shift_id`, `added_by`, `source` (`biometric` / `manual_admin` / `employee_self`), and biometric device serials (`SYZ8241200977` / `SYZ8241200890`).
+      3. Synced all **`22,772` Attendance Audit Logs** with `device_sn`, `ip_address`, and `changed_fields` JSON diffs.
+      4. Fixed validation bug in `SettingsController@updateAttendance` (`exists:shifts,id` instead of `exists:employee_shifts,id`).
+  - **Timezone (`Asia/Karachi` PKT ↔ UTC), Deductions & Scoped RBAC Parity**:
+    - Aligned `AttendanceController`, `EmployeeController@show`, and `DashboardController` to convert UTC-stored `clock_in_time` / `clock_out_time` to `Asia/Karachi` (`UTC+5`) for display and convert local `HH:mm` inputs to UTC on save.
+    - Implemented Badarexpo's exact **Net Payable Days & Deduction formula** (`floor(lateCount / lateRatio)` + `floor(halfDayCount / halfDayRatio)`) in Summary & By-Member views.
+    - Enforced full Scoped RBAC (`view_attendance`, `add_attendance`, `edit_attendance`, `delete_attendance`, `view_attendance_logs`) including **Reporting Manager (`reporting_manager_id`) visibility & edit access** for direct reports + `Reporting Team (N)` filter toggle + optional Employee Self `Clock In / Clock Out` endpoints (`/attendance/clock-in`, `/attendance/clock-out`).
+  - **Revamped Dark/Light Theme Attendance UI (`resources/js/Pages/HR/Attendance/Index.tsx`)**:
+    - Upgraded all 7 views (`Summary` with sticky employee/header matrix, weekday subheaders & payable column; `By Member`; `By Hour`; `List View` with biometric fingerprint & device SN; `Map Location`; `Today Overview`; and `Audit Logs` with `old → new` field diff pills & source/action filters) + searchable Employee Combobox, auto-detect Late/Half-Day toggle, and Bulk Mark by Date Range or Entire Month.

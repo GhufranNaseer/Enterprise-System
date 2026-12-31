@@ -135,7 +135,7 @@ class SettingsController extends Controller
             'clockin_in_day' => ['required', 'integer', 'min:1', 'max:10'],
             'employee_clock_in_out' => ['boolean'],
             'show_clock_in_button' => ['boolean'],
-            'default_shift_id' => ['nullable', 'integer', 'exists:employee_shifts,id'],
+            'default_shift_id' => ['nullable', 'integer', 'exists:shifts,id'],
             'office_open_days' => ['required', 'array', 'min:1'],
             'office_open_days.*' => ['integer', 'min:0', 'max:6'],
         ]);

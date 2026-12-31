@@ -72,6 +72,8 @@ Route::prefix('attendance')->name('attendance.')->group(function () {
     Route::get('/import-template', [\App\Modules\HR\Attendance\Http\Controllers\AttendanceController::class, 'importTemplate'])->name('import-template');
     Route::post('/import', [\App\Modules\HR\Attendance\Http\Controllers\AttendanceController::class, 'importStore'])->name('import');
     Route::get('/show-day', [\App\Modules\HR\Attendance\Http\Controllers\AttendanceController::class, 'showDay'])->name('show-day');
+    Route::post('/clock-in', [\App\Modules\HR\Attendance\Http\Controllers\AttendanceController::class, 'selfClockIn'])->name('clock-in');
+    Route::post('/clock-out', [\App\Modules\HR\Attendance\Http\Controllers\AttendanceController::class, 'selfClockOut'])->name('clock-out');
     Route::post('/', [\App\Modules\HR\Attendance\Http\Controllers\AttendanceController::class, 'store'])->name('store');
     Route::post('/bulk-mark', [\App\Modules\HR\Attendance\Http\Controllers\AttendanceController::class, 'bulkMark'])->name('bulk-mark');
     Route::put('/{attendance}', [\App\Modules\HR\Attendance\Http\Controllers\AttendanceController::class, 'update'])->name('update');

@@ -12,11 +12,14 @@ class AttendanceAuditLog extends Model
         'attendance_id',
         'user_id',
         'performed_by',
+        'ip_address',
         'action',
         'source',
+        'device_sn',
         'reason',
         'old_values',
         'new_values',
+        'changed_fields',
     ];
 
     protected function casts(): array
@@ -24,6 +27,7 @@ class AttendanceAuditLog extends Model
         return [
             'old_values' => 'array',
             'new_values' => 'array',
+            'changed_fields' => 'array',
         ];
     }
 
