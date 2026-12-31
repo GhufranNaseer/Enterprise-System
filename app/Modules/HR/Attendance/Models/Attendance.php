@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\HR\Shifts\Models\Shift;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Attendance extends Model
 {
@@ -26,6 +27,7 @@ class Attendance extends Model
         'overwrite_attendance',
         'latitude',
         'longitude',
+        'edit_reason',
     ];
 
     protected function casts(): array
