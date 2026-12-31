@@ -210,7 +210,7 @@ class DashboardController extends Controller
             ->whereYear('leave_date', $today->year)
             ->get(['leave_type_id', 'duration'])
             ->groupBy('leave_type_id')
-            ->map(fn ($items) => $items->sum(fn (Leave $l) => $l->duration === 'half_day' ? 0.5 : 1.0));
+            ->map(fn ($items) => $items->sum(fn (Leave $l) => in_array($l->duration, ['half day', 'half_day'], true) ? 0.5 : 1.0));
 
         $myQuotas = EmployeeLeaveQuota::query()
             ->with('leaveType:id,name,color,show_counter_on_create')

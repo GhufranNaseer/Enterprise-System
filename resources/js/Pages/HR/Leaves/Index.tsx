@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Check, Download, MoreHorizontal, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { Calendar, Check, Download, List, MoreHorizontal, Pencil, Plus, Search, Trash2, UserCheck, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { PageHeader } from '@/components/erp/PageHeader';
@@ -51,6 +51,19 @@ interface LeaveRow {
     approve_reason: string | null;
     reject_reason: string | null;
     approver: string;
+    group_token?: string | null;
+}
+
+interface CalendarLeave {
+    id: number;
+    user_id: number;
+    employee: string;
+    leave_type: string;
+    leave_color: string;
+    leave_date: string;
+    duration: string;
+    status: 'pending' | 'approved' | 'rejected';
+    reason: string;
 }
 
 interface QuotaCard {
@@ -66,6 +79,10 @@ interface QuotaCard {
 }
 
 interface Props {
+    view?: 'list' | 'personal' | 'calendar';
+    month?: number;
+    year?: number;
+    calendarLeaves?: CalendarLeave[];
     leaves: {
         data: LeaveRow[];
         current_page: number;
@@ -87,13 +104,33 @@ interface Props {
     };
     employees: Array<{ id: number; name: string; code: string; image_url: string | null; initials: string }>;
     leaveTypes: Array<{ id: number; name: string; color: string; paid: boolean; show_counter_on_create: boolean }>;
+    can?: {
+        view_scope: string;
+        add: boolean;
+        edit_scope: string;
+        delete_scope: string;
+        approve: boolean;
+        delete_approved: boolean;
+    };
 }
 
-export default function LeavesIndex({ leaves, stats, filters, employees, leaveTypes }: Props) {
+export default function LeavesIndex({
+    view = 'list',
+    month = new Date().getMonth() + 1,
+    year = new Date().getFullYear(),
+    calendarLeaves = [],
+    leaves,
+    stats,
+    filters,
+    employees,
+    leaveTypes,
+    can,
+}: Props) {
     const [search, setSearch] = useState(filters.search);
     const [createOpen, setCreateOpen] = useState(false);
     const [quotas, setQuotas] = useState<QuotaCard[]>([]);
     const [loadingQuotas, setLoadingQuotas] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
     const [approveRow, setApproveRow] = useState<LeaveRow | null>(null);
     const [editRow, setEditRow] = useState<LeaveRow | null>(null);
@@ -145,11 +182,30 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
             .finally(() => setLoadingQuotas(false));
     }, [createOpen, form.data.user_id, form.data.leave_date]);
 
-    const applyFilter = (patch: Partial<typeof filters>) => {
+    const applyFilter = (patch: Partial<typeof filters> & { view?: string; month?: number; year?: number }) => {
         router.get(
             '/leaves',
-            { ...filters, search, ...patch },
+            { view, month, year, ...filters, search, ...patch },
             { preserveState: true, preserveScroll: true, replace: true },
+        );
+    };
+
+    const toggleSelect = (id: number) => {
+        setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    };
+
+    const runBulkAction = (action: 'approve' | 'reject' | 'delete') => {
+        if (selectedIds.length === 0) return;
+        router.post(
+            '/leaves/bulk-action',
+            { ids: selectedIds, action },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSelectedIds([]);
+                    toast.success(`Bulk ${action} completed.`);
+                },
+            },
         );
     };
 
@@ -216,6 +272,122 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
                         { label: 'Rejected', value: stats.rejected.toLocaleString(), tone: 'danger' },
                     ]}
                 />
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-1 rounded-lg bg-muted p-1">
+                        <button
+                            type="button"
+                            onClick={() => applyFilter({ view: 'list' })}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                                view === 'list' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <List className="h-3.5 w-3.5" />
+                            All Leaves
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => applyFilter({ view: 'personal' })}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                                view === 'personal' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <UserCheck className="h-3.5 w-3.5" />
+                            My Leaves
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => applyFilter({ view: 'calendar' })}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                                view === 'calendar' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <Calendar className="h-3.5 w-3.5" />
+                            Calendar View
+                        </button>
+                    </div>
+
+                    {selectedIds.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-xs">
+                            <span className="font-medium">{selectedIds.length} selected</span>
+                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => runBulkAction('approve')}>
+                                <Check className="mr-1 h-3 w-3" /> Approve
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => runBulkAction('reject')}>
+                                <X className="mr-1 h-3 w-3" /> Reject
+                            </Button>
+                            <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => runBulkAction('delete')}>
+                                <Trash2 className="mr-1 h-3 w-3" /> Delete
+                            </Button>
+                        </div>
+                    )}
+                </div>
+
+                {view === 'calendar' && (
+                    <Card className="p-4">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h3 className="text-sm font-semibold">
+                                {new Date(year, month - 1, 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
+                            </h3>
+                            <div className="flex gap-1.5">
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                        const prev = month === 1 ? { month: 12, year: year - 1 } : { month: month - 1, year };
+                                        applyFilter({ view: 'calendar', ...prev });
+                                    }}
+                                >
+                                    Prev
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                        const next = month === 12 ? { month: 1, year: year + 1 } : { month: month + 1, year };
+                                        applyFilter({ view: 'calendar', ...next });
+                                    }}
+                                >
+                                    Next
+                                </Button>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-7 gap-1.5 text-xs">
+                            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                                <div key={d} className="py-1 text-center font-semibold text-muted-foreground">
+                                    {d}
+                                </div>
+                            ))}
+                            {Array.from({ length: new Date(year, month - 1, 1).getDay() }).map((_, i) => (
+                                <div key={`empty-${i}`} className="min-h-[72px] rounded bg-muted/30 p-1" />
+                            ))}
+                            {Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => i + 1).map((day) => {
+                                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                                const dayItems = calendarLeaves.filter((l) => l.leave_date === dateStr);
+                                return (
+                                    <div key={day} className="min-h-[72px] rounded border border-border bg-background p-1.5">
+                                        <div className="mb-1 text-[11px] font-semibold text-muted-foreground">{day}</div>
+                                        <div className="space-y-1">
+                                            {dayItems.slice(0, 3).map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    title={`${item.employee} — ${item.leave_type} (${item.status})`}
+                                                    className="truncate rounded px-1.5 py-0.5 text-[10px] font-medium text-white"
+                                                    style={{ backgroundColor: item.leave_color || '#2563eb' }}
+                                                >
+                                                    {item.employee}
+                                                </div>
+                                            ))}
+                                            {dayItems.length > 3 && (
+                                                <div className="text-[10px] text-muted-foreground">+{dayItems.length - 3} more</div>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </Card>
+                )}
 
                 <div className="flex flex-wrap items-center gap-2">
                     <form
@@ -341,38 +513,48 @@ export default function LeavesIndex({ leaves, stats, filters, employees, leaveTy
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onSelect={() => openEditLeave(row)}>
-                                                            <Pencil /> Edit
-                                                        </DropdownMenuItem>
-                                                        {row.status !== 'approved' && (
+                                                        {row.status === 'pending' && (
+                                                            <>
+                                                                {(!can || can.edit_scope !== 'none') && (
+                                                                    <DropdownMenuItem onSelect={() => openEditLeave(row)}>
+                                                                        <Pencil /> Edit
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {(!can || can.approve) && (
+                                                                    <>
+                                                                        <DropdownMenuItem
+                                                                            onSelect={() => {
+                                                                                setDecisionNote('');
+                                                                                setApproveRow(row);
+                                                                            }}
+                                                                            className="text-emerald-600 focus:text-emerald-600"
+                                                                        >
+                                                                            <Check /> Approve
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem
+                                                                            onSelect={() => {
+                                                                                setDecisionNote('');
+                                                                                setRejectRow(row);
+                                                                            }}
+                                                                            className="text-amber-600 focus:text-amber-600"
+                                                                        >
+                                                                            <X /> Reject
+                                                                        </DropdownMenuItem>
+                                                                    </>
+                                                                )}
+                                                                <DropdownMenuSeparator />
+                                                            </>
+                                                        )}
+                                                        {(row.status === 'pending'
+                                                            ? (!can || can.delete_scope !== 'none')
+                                                            : (!can || can.delete_approved)) && (
                                                             <DropdownMenuItem
-                                                                onSelect={() => {
-                                                                    setDecisionNote('');
-                                                                    setApproveRow(row);
-                                                                }}
-                                                                className="text-emerald-600 focus:text-emerald-600"
+                                                                onSelect={() => setDeleteRow(row)}
+                                                                className="text-destructive focus:text-destructive"
                                                             >
-                                                                <Check /> Approve
+                                                                <Trash2 /> Delete
                                                             </DropdownMenuItem>
                                                         )}
-                                                        {row.status !== 'rejected' && (
-                                                            <DropdownMenuItem
-                                                                onSelect={() => {
-                                                                    setDecisionNote('');
-                                                                    setRejectRow(row);
-                                                                }}
-                                                                className="text-amber-600 focus:text-amber-600"
-                                                            >
-                                                                <X /> Reject
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem
-                                                            onSelect={() => setDeleteRow(row)}
-                                                            className="text-destructive focus:text-destructive"
-                                                        >
-                                                            <Trash2 /> Delete
-                                                        </DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </td>
