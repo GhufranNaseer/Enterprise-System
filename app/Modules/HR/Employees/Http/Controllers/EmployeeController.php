@@ -35,7 +35,10 @@ class EmployeeController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
         $departmentId = (string) $request->query('department_id', 'all');
-        $status = (string) $request->query('status', 'all');
+        $status = (string) $request->query('status', 'active');
+        if (!in_array($status, ['all', 'active', 'inactive'], true)) {
+            $status = 'active';
+        }
         $perPage = (int) $request->query('per_page', 15);
         if (!in_array($perPage, [10, 15, 25, 50, 100], true)) {
             $perPage = 15;

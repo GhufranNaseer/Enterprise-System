@@ -412,11 +412,25 @@ export default function EmployeesIndex({
                     <Select value={filters.status} onValueChange={(v) => applyFilter({ status: v })}>
                         <SelectTrigger className="w-32"><SelectValue placeholder="Status" /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">All Status</SelectItem>
                             <SelectItem value="active">Active</SelectItem>
                             <SelectItem value="inactive">Inactive</SelectItem>
+                            <SelectItem value="all">All Status</SelectItem>
                         </SelectContent>
                     </Select>
+
+                    {(filters.search !== '' || filters.department_id !== 'all' || filters.status !== 'active') && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                                setSearch('');
+                                router.get('/employees', { status: 'active' }, { preserveScroll: true });
+                            }}
+                        >
+                            Clear Filters
+                        </Button>
+                    )}
                 </div>
 
                 {employees.data.length === 0 ? (
