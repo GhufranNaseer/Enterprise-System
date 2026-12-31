@@ -83,9 +83,12 @@ Route::prefix('leaves')->name('leaves.')->group(function () {
     Route::get('/export', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'export'])->name('export');
     Route::get('/quotas/{userId}', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'quotas'])->name('quotas');
     Route::get('/related/{groupToken}', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'related'])->name('related');
+    Route::get('/attachments/{attachment}/download', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'downloadAttachment'])->name('attachments.download');
+    Route::delete('/{leave}/attachments/{attachment}', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'destroyAttachment'])->name('attachments.destroy');
     Route::post('/', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'store'])->name('store');
     Route::post('/bulk-action', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'bulkAction'])->name('bulk-action');
     Route::put('/{leave}', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'update'])->name('update');
+    Route::post('/{leave}/pre-approve', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'preApprove'])->name('pre-approve');
     Route::post('/{leave}/approve', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'approve'])->name('approve');
     Route::post('/{leave}/reject', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'reject'])->name('reject');
     Route::delete('/{leave}', [\App\Modules\HR\Leaves\Http\Controllers\LeaveController::class, 'destroy'])->name('destroy');

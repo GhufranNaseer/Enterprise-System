@@ -144,6 +144,58 @@ class SyncBadarexpoLeaves extends Command
 
         $this->info("Synced {$syncedQuotas} employee_leave_quotas ({$customCount} custom individual overrides preserved, {$backfilled} missing rows backfilled).");
 
+        // 4. Sync Leaves group_token (from pms_badar.leaves.unique_id), paid status, manager pre-approvals, and metadata
+        $paidByTypeId = LeaveType::pluck('paid', 'id')->map(fn ($v) => (bool) $v)->all();
+        $sourceLeaves = $pdo->query('SELECT id, user_id, leave_type_id, unique_id, duration, half_day_type, leave_date, reason, status, reject_reason, approve_reason, manager_status_permission, added_by, approved_by, approved_at, created_at, updated_at FROM leaves ORDER BY id ASC')->fetchAll(PDO::FETCH_ASSOC);
+
+        $syncedLeaves = 0;
+        $groupedMultiRows = 0;
+        DB::transaction(function () use ($sourceLeaves, $validUserIds, $leaveTypesById, $paidByTypeId, &$syncedLeaves, &$groupedMultiRows) {
+            foreach ($sourceLeaves as $row) {
+                $uid = (int) $row['user_id'];
+                $ltId = (int) $row['leave_type_id'];
+                if (!isset($validUserIds[$uid]) || !$leaveTypesById->has($ltId)) {
+                    continue;
+                }
+
+                $uniqueId = isset($row['unique_id']) && trim((string) $row['unique_id']) !== ''
+                    ? trim((string) $row['unique_id'])
+                    : null;
+                if ($uniqueId !== null && ($row['duration'] ?? '') === 'multiple') {
+                    $groupedMultiRows++;
+                }
+
+                $addedBy = !empty($row['added_by']) && isset($validUserIds[(int) $row['added_by']]) ? (int) $row['added_by'] : null;
+                $approvedBy = !empty($row['approved_by']) && isset($validUserIds[(int) $row['approved_by']]) ? (int) $row['approved_by'] : null;
+
+                DB::table('leaves')->updateOrInsert(
+                    ['id' => (int) $row['id']],
+                    [
+                        'user_id' => $uid,
+                        'leave_type_id' => $ltId,
+                        'group_token' => $uniqueId,
+                        'duration' => $row['duration'] ?: 'single',
+                        'half_day_type' => $row['half_day_type'] ?: null,
+                        'leave_date' => $row['leave_date'],
+                        'reason' => $row['reason'],
+                        'status' => $row['status'] ?: 'pending',
+                        'paid' => $paidByTypeId[$ltId] ?? true,
+                        'approve_reason' => $row['approve_reason'] ?: null,
+                        'reject_reason' => $row['reject_reason'] ?: null,
+                        'manager_status_permission' => $row['manager_status_permission'] ?: null,
+                        'approved_by' => $approvedBy,
+                        'approved_at' => $row['approved_at'] ?: null,
+                        'added_by' => $addedBy,
+                        'created_at' => $row['created_at'] ?: now(),
+                        'updated_at' => $row['updated_at'] ?: now(),
+                    ]
+                );
+                $syncedLeaves++;
+            }
+        });
+
+        $this->info("Synced {$syncedLeaves} leaves records ({$groupedMultiRows} multi-day rows linked via group_token).");
+
         return self::SUCCESS;
     }
 }

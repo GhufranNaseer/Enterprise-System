@@ -64,10 +64,11 @@ class EnforceModulePermissions
         'leaves.export' => ['view_leave'],
         'leaves.quotas' => ['view_leave', 'add_leave'],
         'leaves.related' => ['view_leave'],
+        'leaves.attachments.download' => ['view_leave'],
+        'leaves.attachments.destroy' => ['edit_leave', 'delete_leave'],
         'leaves.store' => ['add_leave'],
         'leaves.update' => ['edit_leave'],
-        'leaves.approve' => ['approve_or_reject_leaves'],
-        'leaves.reject' => ['approve_or_reject_leaves'],
+        // Note: reporting managers can also approve/pre-approve/reject direct reports even when global approve_or_reject_leaves is 'none'; controller enforces exact manager vs global rule
         'leaves.destroy' => ['delete_leave', 'delete_approve_leaves'],
         'leaves.bulk-action' => ['approve_or_reject_leaves', 'delete_leave', 'delete_approve_leaves'],
 
