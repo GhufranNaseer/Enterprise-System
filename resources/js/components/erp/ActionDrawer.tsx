@@ -50,7 +50,7 @@ export function ActionDrawer({
                     </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto px-5 py-4 bg-background/40">
+                <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-5 py-4 bg-background/40">
                     {children}
                 </div>
 

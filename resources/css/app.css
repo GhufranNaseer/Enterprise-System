@@ -184,6 +184,100 @@
     animation: fade-in 0.16s ease-out;
 }
 
+/* Horizontally scrollable tablist with scroll-driven edge fades & accessible thin scrollbar */
+@property --fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+.erp-tablist-scroller {
+    --fade-size: 1.5rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    --scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 65%, var(--background));
+    --scrollbar-track: transparent;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: inline proximity;
+    scroll-padding-inline: var(--fade-size);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+        linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: erp-tablist-fade-start linear both, erp-tablist-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+}
+
+.erp-tablist-scroller:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+}
+
+@keyframes erp-tablist-fade-start {
+    to {
+        --fade-start: var(--fade-size);
+    }
+}
+
+@keyframes erp-tablist-fade-end {
+    from {
+        --fade-end: var(--fade-size);
+    }
+}
+
+@supports not (animation-timeline: scroll()) {
+    .erp-tablist-scroller {
+        animation: none;
+        transition: --fade-start 0.2s, --fade-end 0.2s;
+    }
+
+    .erp-tablist-scroller.more-start {
+        --fade-start: var(--fade-size);
+    }
+
+    .erp-tablist-scroller.more-end {
+        --fade-end: var(--fade-size);
+    }
+}
+
+@supports not (scrollbar-color: auto) {
+    .erp-tablist-scroller {
+        scrollbar-width: auto;
+    }
+
+    .erp-tablist-scroller::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    .erp-tablist-scroller::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: 999px;
+    }
+
+    .erp-tablist-scroller::-webkit-scrollbar-track {
+        background: var(--scrollbar-track);
+    }
+}
+
+.erp-tab-trigger {
+    scroll-snap-align: start;
+}
+
 /* TipTap Rich Text Editor Styling (Tables, Mentions, Lists, Links) */
 .tiptap-content {
     outline: none;
