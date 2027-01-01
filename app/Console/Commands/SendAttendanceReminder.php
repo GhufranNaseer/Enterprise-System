@@ -11,6 +11,7 @@ use App\Modules\HR\Holidays\Models\Holiday;
 use App\Modules\HR\Leaves\Models\Leave;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class SendAttendanceReminder extends Command
 {
@@ -54,6 +55,7 @@ class SendAttendanceReminder extends Command
             ->whereHas('user', fn ($u) => $u->where('status', 'active'))
             ->get()
             ->filter(fn (Employee $e) => $e->user && !isset($skipIds[$e->user_id]))
+            ->filter(fn (Employee $e) => Cache::add("att_reminder:{$e->user_id}:{$todayStr}", true, $nowLocal->copy()->endOfDay()))
             ->map(fn (Employee $e) => $e->user);
 
         $notifications->notifyUsers(

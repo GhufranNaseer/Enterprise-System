@@ -60,6 +60,8 @@ export interface AttendanceSettingData {
     allow_shift_change: boolean;
     alert_after_status: boolean;
     alert_after: number;
+    monthly_report?: boolean;
+    monthly_report_roles?: string[];
     default_shift_id: number | null;
     office_open_days: number[];
 }
