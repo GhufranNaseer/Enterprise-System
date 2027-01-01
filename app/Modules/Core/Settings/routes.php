@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Core\Settings\Http\Controllers\BusinessAddressController;
 use App\Modules\Core\Settings\Http\Controllers\LeaveSettingController;
 use App\Modules\Core\Settings\Http\Controllers\SettingsPageController;
 use Illuminate\Support\Facades\Route;
@@ -12,4 +13,9 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::post('/leave-types/sync-quotas', [LeaveSettingController::class, 'syncQuotas'])->name('leave-types.sync-quotas');
     Route::put('/leave-types/{leaveType}', [LeaveSettingController::class, 'updateType'])->name('leave-types.update');
     Route::delete('/leave-types/{leaveType}', [LeaveSettingController::class, 'destroyType'])->name('leave-types.destroy');
+
+    Route::post('/business-addresses', [BusinessAddressController::class, 'store'])->name('business-addresses.store');
+    Route::put('/business-addresses/{address}', [BusinessAddressController::class, 'update'])->whereNumber('address')->name('business-addresses.update');
+    Route::post('/business-addresses/{address}/default', [BusinessAddressController::class, 'setDefault'])->whereNumber('address')->name('business-addresses.default');
+    Route::delete('/business-addresses/{address}', [BusinessAddressController::class, 'destroy'])->whereNumber('address')->name('business-addresses.destroy');
 });

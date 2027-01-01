@@ -70,11 +70,23 @@ export interface LeaveSettingData {
     manager_permission: 'pre-approve' | 'approved' | 'cannot-approve';
 }
 
+export interface BusinessAddressItem {
+    id: number;
+    location: string;
+    address: string;
+    tax_name: string | null;
+    tax_number: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    is_default: boolean;
+}
+
 export interface SettingsPageProps {
-    tab: 'attendance' | 'leaves' | 'leave_types';
+    tab: 'attendance' | 'leaves' | 'leave_types' | 'business_addresses';
     attendanceSetting: AttendanceSettingData;
     leaveSetting: LeaveSettingData;
     leaveTypes: LeaveTypeItem[];
+    businessAddresses?: BusinessAddressItem[];
     shifts: ShiftOption[];
     departments: OptionItem[];
     designations: OptionItem[];

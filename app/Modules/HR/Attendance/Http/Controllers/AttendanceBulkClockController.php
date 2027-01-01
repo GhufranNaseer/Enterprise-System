@@ -4,6 +4,7 @@ namespace App\Modules\HR\Attendance\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\PermissionScope;
+use App\Modules\Core\Settings\Models\CompanyAddress;
 use App\Modules\HR\Attendance\Models\Attendance;
 use App\Modules\HR\Attendance\Models\AttendanceSetting;
 use App\Modules\HR\Attendance\Services\AttendancePolicyService;
@@ -218,12 +219,26 @@ class AttendanceBulkClockController extends Controller
 
         $validated = $request->validate([
             'working_from' => ['nullable', 'string', 'max:100'],
-            'latitude' => ['nullable', 'numeric'],
-            'longitude' => ['nullable', 'numeric'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
-        if ($setting->save_current_location && (!isset($validated['latitude']) || !isset($validated['longitude']))) {
-            // Optional soft location capture; store if provided
+        if ($setting->radius_check && (int) $setting->radius > 0) {
+            $officeAddresses = CompanyAddress::whereNotNull('latitude')->whereNotNull('longitude')->get();
+            if ($officeAddresses->isNotEmpty()) {
+                if (!isset($validated['latitude']) || !isset($validated['longitude'])) {
+                    return back()->withErrors(['clock_in' => 'Clock-in denied: GPS location is required for geo-fence radius verification.']);
+                }
+
+                $lat = (float) $validated['latitude'];
+                $lng = (float) $validated['longitude'];
+                $minDistance = $officeAddresses->min(fn (CompanyAddress $addr) => $this->haversineMeters($lat, $lng, (float) $addr->latitude, (float) $addr->longitude));
+
+                if ($minDistance > (int) $setting->radius) {
+                    $rounded = (int) round($minDistance);
+                    return back()->withErrors(['clock_in' => "Clock-in denied: you are {$rounded}m away from the nearest office (allowed radius: {$setting->radius}m)."]);
+                }
+            }
         }
 
         $tz = AttendancePolicyService::COMPANY_TIMEZONE;
@@ -313,5 +328,17 @@ class AttendanceBulkClockController extends Controller
         );
 
         return back()->with('success', 'Clocked out at ' . $nowLocal->format('h:i A') . '.');
+    }
+
+    private function haversineMeters(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $earthRadius = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) * sin($dLon / 2);
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return $earthRadius * $c;
     }
 }

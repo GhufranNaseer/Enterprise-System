@@ -1,10 +1,11 @@
 import { Head, router } from '@inertiajs/react';
-import { Calendar, Clock, Settings as SettingsIcon } from 'lucide-react';
+import { Calendar, Clock, MapPin, Settings as SettingsIcon } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { AttendanceSettingsPanel } from './components/AttendanceSettingsPanel';
+import { BusinessAddressesPanel } from './components/BusinessAddressesPanel';
 import { LeaveGeneralSettingsPanel } from './components/LeaveGeneralSettingsPanel';
 import { LeaveTypeFormDrawer } from './components/LeaveTypeFormDrawer';
 import { LeaveTypesPanel } from './components/LeaveTypesPanel';
@@ -15,6 +16,7 @@ export default function SettingsIndex({
     attendanceSetting,
     leaveSetting,
     leaveTypes,
+    businessAddresses = [],
     shifts,
     departments = [],
     designations = [],
@@ -23,13 +25,14 @@ export default function SettingsIndex({
 }: SettingsPageProps) {
     const canManageAttendance = can?.manage_attendance ?? true;
     const canManageLeaves = can?.manage_leaves ?? true;
+    const canManageCompany = (can as Record<string, boolean> | undefined)?.manage_company ?? canManageAttendance;
 
-    const [activeTab, setActiveTab] = useState<'attendance' | 'leaves' | 'leave_types'>(tab);
+    const [activeTab, setActiveTab] = useState<'attendance' | 'leaves' | 'leave_types' | 'business_addresses'>(tab);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editingType, setEditingType] = useState<LeaveTypeItem | null>(null);
 
     const switchTab = (next: string) => {
-        const valid = next as 'attendance' | 'leaves' | 'leave_types';
+        const valid = next as 'attendance' | 'leaves' | 'leave_types' | 'business_addresses';
         setActiveTab(valid);
         router.get('/settings', { tab: valid }, { preserveState: true, replace: true });
     };
@@ -74,6 +77,12 @@ export default function SettingsIndex({
                                 Leaves General Settings
                             </TabsTrigger>
                         )}
+                        {canManageCompany && (
+                            <TabsTrigger value="business_addresses">
+                                <MapPin className="h-3.5 w-3.5" />
+                                Business Addresses ({businessAddresses.length})
+                            </TabsTrigger>
+                        )}
                     </TabsList>
 
                     {canManageAttendance && (
@@ -98,6 +107,12 @@ export default function SettingsIndex({
                     {canManageLeaves && (
                         <TabsContent value="leaves">
                             <LeaveGeneralSettingsPanel leaveSetting={leaveSetting} />
+                        </TabsContent>
+                    )}
+
+                    {canManageCompany && (
+                        <TabsContent value="business_addresses">
+                            <BusinessAddressesPanel addresses={businessAddresses} />
                         </TabsContent>
                     )}
                 </Tabs>

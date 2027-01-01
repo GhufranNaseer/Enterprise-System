@@ -5,6 +5,7 @@ namespace App\Modules\Core\Settings\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\PermissionScope;
 use App\Modules\Core\Settings\Http\Requests\UpdateAttendanceSettingRequest;
+use App\Modules\Core\Settings\Models\CompanyAddress;
 use App\Modules\HR\Attendance\Models\AttendanceSetting;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Designation;
@@ -27,13 +28,15 @@ class SettingsPageController extends Controller
         $canAtt = $isSuper || PermissionScope::permission($actor, 'manage_attendance_setting') === 'all';
         $canLeave = $isSuper || PermissionScope::permission($actor, 'manage_leave_setting') === 'all';
 
-        if (!$canAtt && !$canLeave) {
+        $canCompany = $isSuper || PermissionScope::permission($actor, 'manage_company_setting') === 'all';
+
+        if (!$canAtt && !$canLeave && !$canCompany) {
             abort(403, 'You do not have permission to access system settings.');
         }
 
         $defaultTab = $canLeave && !$canAtt ? 'leave_types' : 'attendance';
         $tab = (string) $request->query('tab', $defaultTab);
-        if (!in_array($tab, ['attendance', 'leaves', 'leave_types'], true)) {
+        if (!in_array($tab, ['attendance', 'leaves', 'leave_types', 'business_addresses'], true)) {
             $tab = $defaultTab;
         }
 
@@ -124,6 +127,7 @@ class SettingsPageController extends Controller
                 'role' => $normalizeStrings($lt->role),
                 'custom_overrides_count' => (int) ($customCountsByType[$lt->id] ?? 0),
             ])->values()->all(),
+            'businessAddresses' => CompanyAddress::orderByDesc('is_default')->orderBy('id')->get(),
             'shifts' => Shift::orderBy('id')->get(['id', 'name', 'short_code', 'color', 'office_start_time', 'office_end_time']),
             'departments' => Department::orderBy('name')->get(['id', 'name']),
             'designations' => Designation::orderBy('name')->get(['id', 'name']),
@@ -131,6 +135,7 @@ class SettingsPageController extends Controller
             'can' => [
                 'manage_attendance' => $canAtt,
                 'manage_leaves' => $canLeave,
+                'manage_company' => $canCompany || $canAtt,
             ],
         ]);
     }
