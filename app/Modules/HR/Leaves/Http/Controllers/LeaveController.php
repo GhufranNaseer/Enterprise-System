@@ -5,38 +5,37 @@ namespace App\Modules\HR\Leaves\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Core\Models\PermissionScope;
-use App\Modules\HR\Employees\Models\Employee;
 use App\Modules\HR\Holidays\Models\Holiday;
+use App\Modules\HR\Leaves\Http\Requests\StoreLeaveRequest;
+use App\Modules\HR\Leaves\Http\Requests\UpdateLeaveRequest;
 use App\Modules\HR\Leaves\Models\Leave;
 use App\Modules\HR\Leaves\Models\LeaveAttachment;
 use App\Modules\HR\Leaves\Models\LeaveSetting;
 use App\Modules\HR\Leaves\Models\LeaveType;
 use App\Modules\HR\Leaves\Services\LeaveBalanceService;
+use App\Modules\HR\Leaves\Services\LeaveQueryService;
 use App\Modules\HR\Leaves\Services\LeaveWorkflowService;
 use Carbon\Carbon;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LeaveController extends Controller
 {
     public function __construct(
         private readonly LeaveBalanceService $balances,
         private readonly LeaveWorkflowService $workflow,
+        private readonly LeaveQueryService $queryService,
     ) {}
 
     public function index(Request $request): Response
     {
-        $view = (string) $request->query('view', 'list'); // list | personal | calendar
+        $view = (string) $request->query('view', 'list');
         if (!in_array($view, ['list', 'personal', 'calendar'], true)) {
             $view = 'list';
         }
@@ -83,11 +82,8 @@ class LeaveController extends Controller
         $canDeleteApproved = $isSuper || PermissionScope::permission($actor, 'delete_approve_leaves') === 'all';
         $reportingPermission = (string) (LeaveSetting::value('manager_permission') ?: 'approved');
 
-        $managedUserIds = $actor
-            ? Employee::where('reporting_manager_id', $actor->id)->pluck('user_id')->map(fn ($id) => (int) $id)->all()
-            : [];
+        $managedUserIds = PermissionScope::managedUserIds($actor);
         $managedLookup = array_flip($managedUserIds);
-
         $reportingTeamCount = !empty($managedUserIds)
             ? User::whereIn('id', $managedUserIds)->where('status', 'active')->count()
             : 0;
@@ -103,15 +99,14 @@ class LeaveController extends Controller
             'reporting_team' => $reportingTeam,
         ];
 
-        // 1. Grouped request KPI counts (excludes status filter so clicking status KPI cards toggles status filter)
-        $statsBase = $this->buildBaseQuery($actor, $viewScope, $reportingPermission, $managedUserIds, $filtersBag, false);
-        $statsRows = $statsBase->select(['leaves.id', 'leaves.group_token', 'leaves.duration', 'leaves.status'])->get();
+        $statsRows = $this->queryService
+            ->buildBaseQuery($actor, $viewScope, $reportingPermission, $managedUserIds, $filtersBag, false)
+            ->select(['leaves.id', 'leaves.group_token', 'leaves.duration', 'leaves.status'])
+            ->get();
 
         $seenGroups = ['total' => [], 'pending' => [], 'approved' => [], 'rejected' => []];
         foreach ($statsRows as $sr) {
-            $key = ($sr->duration === 'multiple' && !empty($sr->group_token))
-                ? 'g_' . $sr->group_token
-                : 's_' . $sr->id;
+            $key = ($sr->duration === 'multiple' && !empty($sr->group_token)) ? 'g_' . $sr->group_token : 's_' . $sr->id;
             $seenGroups['total'][$key] = true;
             if (isset($seenGroups[$sr->status])) {
                 $seenGroups[$sr->status][$key] = true;
@@ -124,12 +119,12 @@ class LeaveController extends Controller
             'rejected' => count($seenGroups['rejected']),
         ];
 
-        // 2. Calendar View data (day-by-day individual leave rows for the selected month)
         $calendarLeaves = [];
         if ($view === 'calendar') {
             $startOfMonth = Carbon::createFromDate($year, $month, 1)->startOfDay();
             $endOfMonth = $startOfMonth->copy()->endOfMonth()->endOfDay();
-            $calIds = $this->buildBaseQuery($actor, $viewScope, $reportingPermission, $managedUserIds, $filtersBag, true)
+            $calIds = $this->queryService
+                ->buildBaseQuery($actor, $viewScope, $reportingPermission, $managedUserIds, $filtersBag, true)
                 ->whereBetween('leaves.leave_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
                 ->orderBy('leaves.leave_date')
                 ->pluck('leaves.id')
@@ -157,11 +152,11 @@ class LeaveController extends Controller
             }
         }
 
-        // 3. Grouped & Sorted Paginated Table Query (100% compatible with MySQL ONLY_FULL_GROUP_BY & SQLite)
         $groupExpr = "CASE WHEN leaves.duration = 'multiple' AND leaves.group_token IS NOT NULL AND leaves.group_token != '' THEN leaves.group_token ELSE NULL END";
         $singleExpr = "CASE WHEN leaves.duration = 'multiple' AND leaves.group_token IS NOT NULL AND leaves.group_token != '' THEN 0 ELSE leaves.id END";
 
-        $groupedQuery = $this->buildBaseQuery($actor, $viewScope, $reportingPermission, $managedUserIds, $filtersBag, true)
+        $groupedQuery = $this->queryService
+            ->buildBaseQuery($actor, $viewScope, $reportingPermission, $managedUserIds, $filtersBag, true)
             ->selectRaw("
                 MIN(leaves.id) as rep_id,
                 COUNT(*) as group_count,
@@ -241,8 +236,8 @@ class LeaveController extends Controller
             $canRejectRow = ($l->status === 'pending' || ($isMultiple && $pendingInGroup > 0))
                 && ($canGlobalApprove || ($canManagerAct && $reportingPermission !== 'cannot-approve' && empty($l->manager_status_permission)));
 
-            $canEditRow = $l->status === 'pending' && !$isMultiple && $this->matchesRecordScope($editScope, $actor?->id, $l->user_id, $l->added_by);
-            $hasDeletePerm = $isSuper || $this->matchesRecordScope($deleteScope, $actor?->id, $l->user_id, $l->added_by);
+            $canEditRow = $l->status === 'pending' && !$isMultiple && ($isSuper || PermissionScope::matchesRecord($editScope, $actor?->id, $l->user_id, $l->added_by));
+            $hasDeletePerm = $isSuper || PermissionScope::matchesRecord($deleteScope, $actor?->id, $l->user_id, $l->added_by);
             $canDeleteRow = $hasDeletePerm && ($l->status === 'pending' || $canDeleteApproved);
 
             $mappedRows[] = [
@@ -284,7 +279,7 @@ class LeaveController extends Controller
                 'approver_designation' => $l->approver?->employee?->designation?->name,
                 'approved_at_label' => $l->approved_at?->format('d M Y, h:i A'),
                 'group_token' => $l->group_token,
-                'attachments' => $l->attachments->map(fn (LeaveAttachment $att) => $this->formatAttachment($att))->values()->all(),
+                'attachments' => $l->attachments->map(fn (LeaveAttachment $att) => $this->queryService->formatAttachment($att))->values()->all(),
                 'can_approve' => $canApproveRow,
                 'can_pre_approve' => $canPreApproveRow,
                 'can_reject' => $canRejectRow,
@@ -298,18 +293,13 @@ class LeaveController extends Controller
             $totalFiltered,
             $perPage,
             $currentPage,
-            [
-                'path' => Paginator::resolveCurrentPath(),
-                'pageName' => 'page',
-            ]
+            ['path' => Paginator::resolveCurrentPath(), 'pageName' => 'page']
         );
         $paginator->appends($request->query());
 
-        // Employee filter & drawer options
         $empListQuery = User::where('is_employee', true)->where('status', 'active');
-        if ($viewScope !== 'all' && $addScope !== 'all' && $actor) {
-            $allowedEmpIds = array_values(array_unique([$actor->id, ...$managedUserIds]));
-            $empListQuery->whereIn('id', $allowedEmpIds);
+        if ($viewScope !== 'all' && $addScope !== 'all' && !$isSuper && $actor) {
+            $empListQuery->whereIn('id', array_values(array_unique([$actor->id, ...$managedUserIds])));
         }
 
         $personalQuotas = $actor
@@ -319,12 +309,6 @@ class LeaveController extends Controller
             }, $this->balances->forUser($actor->id))
             : [];
 
-        $holidayDates = Holiday::orderBy('date')
-            ->pluck('date')
-            ->map(fn ($d) => Carbon::parse($d)->format('Y-m-d'))
-            ->values()
-            ->all();
-
         return Inertia::render('HR/Leaves/Index', [
             'view' => $view,
             'month' => $month,
@@ -333,12 +317,12 @@ class LeaveController extends Controller
             'leaves' => $paginator,
             'stats' => $stats,
             'personalQuotas' => $personalQuotas,
-            'holidayDates' => $holidayDates,
+            'holidayDates' => Holiday::orderBy('date')->pluck('date')->map(fn ($d) => Carbon::parse($d)->format('Y-m-d'))->values()->all(),
             'reportingTeamCount' => $reportingTeamCount,
             'reportingPermission' => $reportingPermission,
             'can' => [
                 'view_scope' => $viewScope,
-                'add' => $addScope !== 'none',
+                'add' => $isSuper || $addScope !== 'none',
                 'can_assign_others' => $addScope === 'all' || $isSuper,
                 'edit_scope' => $editScope,
                 'delete_scope' => $deleteScope,
@@ -387,27 +371,12 @@ class LeaveController extends Controller
         return response()->json(['quotas' => $items]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreLeaveRequest $request): RedirectResponse
     {
         $actor = $request->user();
         $isSuper = PermissionScope::isSuperAdmin($actor);
         $addScope = PermissionScope::permission($actor, 'add_leave');
-        if ($addScope === 'none' && !$isSuper) {
-            abort(403, 'You do not have permission to apply for leave.');
-        }
-
-        $validated = $request->validate([
-            'user_id' => ['required', 'exists:users,id'],
-            'leave_type_id' => ['required', 'exists:leave_types,id'],
-            'duration' => ['required', 'in:single,multiple,first_half,second_half'],
-            'leave_date' => ['required_unless:duration,multiple', 'nullable', 'date'],
-            'multi_start_date' => ['required_if:duration,multiple', 'nullable', 'date'],
-            'multi_end_date' => ['required_if:duration,multiple', 'nullable', 'date'],
-            'status' => ['nullable', 'in:pending,approved'],
-            'reason' => ['required', 'string', 'max:2000'],
-            'uploads' => ['nullable', 'array'],
-            'uploads.*' => ['file', 'max:10240'],
-        ]);
+        $validated = $request->validated();
 
         if ($addScope !== 'all' && !$isSuper && $actor) {
             $validated['user_id'] = $actor->id;
@@ -417,104 +386,21 @@ class LeaveController extends Controller
         }
 
         $created = $this->workflow->create($validated, $actor?->id);
-
-        // Attach uploaded files to the representative (MIN id) leave row of the batch
         $targetLeave = ($created->duration === 'multiple' && !empty($created->group_token))
             ? (Leave::where('group_token', $created->group_token)->orderBy('id')->first() ?? $created)
             : $created;
 
-        $this->saveAttachments($request, $targetLeave, $actor?->id);
+        $this->queryService->saveAttachments($request, $targetLeave, $actor?->id);
 
         return back()->with('success', 'Leave request created successfully.');
     }
 
-    public function preApprove(Request $request, Leave $leave): RedirectResponse
-    {
-        $actor = $request->user();
-        $this->assertCanManagerOrGlobalAct($actor, $leave, 'pre-approve');
-
-        $scope = (string) $request->input('scope', 'group');
-        if ($scope === 'group' && $leave->duration === 'multiple' && !empty($leave->group_token)) {
-            Leave::where('group_token', $leave->group_token)
-                ->where('status', 'pending')
-                ->update(['manager_status_permission' => 'pre-approve']);
-        } else {
-            $leave->update(['manager_status_permission' => 'pre-approve']);
-        }
-
-        return back()->with('success', 'Leave request pre-approved by reporting manager.');
-    }
-
-    public function approve(Request $request, Leave $leave): RedirectResponse
-    {
-        $actor = $request->user();
-        $this->assertCanManagerOrGlobalAct($actor, $leave, 'approve');
-
-        $validated = $request->validate([
-            'reason' => ['nullable', 'string', 'max:1000'],
-            'scope' => ['nullable', 'in:single,group'],
-        ]);
-
-        $scope = $validated['scope'] ?? 'group';
-        if ($scope === 'group' && $leave->duration === 'multiple' && !empty($leave->group_token)) {
-            $batch = Leave::where('group_token', $leave->group_token)->where('status', 'pending')->get();
-            foreach ($batch as $item) {
-                $this->workflow->approve($item, $actor?->id, $validated['reason'] ?? null);
-            }
-        } else {
-            $this->workflow->approve($leave, $actor?->id, $validated['reason'] ?? null);
-        }
-
-        return back()->with('success', 'Leave request approved.');
-    }
-
-    public function reject(Request $request, Leave $leave): RedirectResponse
-    {
-        $actor = $request->user();
-        $this->assertCanManagerOrGlobalAct($actor, $leave, 'reject');
-
-        $validated = $request->validate([
-            'reason' => ['nullable', 'string', 'max:1000'],
-            'scope' => ['nullable', 'in:single,group'],
-        ]);
-
-        $scope = $validated['scope'] ?? 'group';
-        if ($scope === 'group' && $leave->duration === 'multiple' && !empty($leave->group_token)) {
-            $batch = Leave::where('group_token', $leave->group_token)->where('status', 'pending')->get();
-            foreach ($batch as $item) {
-                $this->workflow->reject($item, $actor?->id, $validated['reason'] ?? null);
-            }
-        } else {
-            $this->workflow->reject($leave, $actor?->id, $validated['reason'] ?? null);
-        }
-
-        return back()->with('success', 'Leave request rejected.');
-    }
-
-    public function update(Request $request, Leave $leave): RedirectResponse
+    public function update(UpdateLeaveRequest $request, Leave $leave): RedirectResponse
     {
         $actor = $request->user();
         $isSuper = PermissionScope::isSuperAdmin($actor);
-        $editScope = PermissionScope::permission($actor, 'edit_leave');
         $canGlobalApprove = $isSuper || PermissionScope::permission($actor, 'approve_or_reject_leaves') === 'all';
-
-        if ((!$isSuper && $editScope === 'none') || $leave->status !== 'pending') {
-            abort(403, 'This leave request cannot be edited.');
-        }
-        if (!$isSuper && !$this->matchesRecordScope($editScope, $actor?->id, $leave->user_id, $leave->added_by)) {
-            abort(403);
-        }
-
-        $validated = $request->validate([
-            'leave_type_id' => ['required', 'exists:leave_types,id'],
-            'leave_date' => ['required', 'date'],
-            'duration' => ['nullable', 'in:single,first_half,second_half'],
-            'status' => ['required', 'in:pending,approved,rejected'],
-            'reason' => ['required', 'string', 'max:2000'],
-            'reject_reason' => ['nullable', 'string', 'max:1000'],
-            'uploads' => ['nullable', 'array'],
-            'uploads.*' => ['file', 'max:10240'],
-        ]);
+        $validated = $request->validated();
 
         $nextStatus = $canGlobalApprove ? $validated['status'] : $leave->status;
         $durationInput = $validated['duration'] ?? ($leave->duration === 'half day' ? ($leave->half_day_type ?: 'first_half') : 'single');
@@ -546,62 +432,9 @@ class LeaveController extends Controller
             'approved_at' => in_array($nextStatus, ['approved', 'rejected'], true) ? ($leave->approved_at ?: now()) : null,
         ]);
 
-        $this->saveAttachments($request, $leave, $actor?->id);
+        $this->queryService->saveAttachments($request, $leave, $actor?->id);
 
         return back()->with('success', 'Leave request updated.');
-    }
-
-    public function export(Request $request): StreamedResponse
-    {
-        $actor = $request->user();
-        $viewScope = PermissionScope::permission($actor, 'view_leave');
-        $reportingPermission = (string) (LeaveSetting::value('manager_permission') ?: 'approved');
-        $managedUserIds = $actor
-            ? Employee::where('reporting_manager_id', $actor->id)->pluck('user_id')->map(fn ($id) => (int) $id)->all()
-            : [];
-
-        $filtersBag = [
-            'view' => (string) $request->query('view', 'list'),
-            'search' => trim((string) $request->query('search', '')),
-            'status' => (string) $request->query('status', 'all'),
-            'leave_type_id' => (string) $request->query('leave_type_id', 'all'),
-            'employee_id' => (string) $request->query('employee_id', 'all'),
-            'start_date' => trim((string) $request->query('start_date', '')),
-            'end_date' => trim((string) $request->query('end_date', '')),
-            'reporting_team' => in_array((string) $request->query('reporting_team', '0'), ['1', 'true', 'yes'], true),
-        ];
-
-        $ids = $this->buildBaseQuery($actor, $viewScope, $reportingPermission, $managedUserIds, $filtersBag, true)
-            ->orderByDesc('leaves.leave_date')
-            ->pluck('leaves.id')
-            ->all();
-
-        $leaves = Leave::with(['user:id,name', 'user.employee.department:id,name', 'leaveType:id,name,paid', 'approver:id,name'])
-            ->whereIn('id', $ids)
-            ->orderByDesc('leave_date')
-            ->get();
-
-        return response()->streamDownload(function () use ($leaves) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, ['ID', 'Employee', 'Department', 'Leave Type', 'Paid', 'Date', 'Duration', 'Half Day Slot', 'Status', 'Pre-Approved', 'Approver', 'Reason']);
-            foreach ($leaves as $l) {
-                fputcsv($out, [
-                    $l->id,
-                    $l->user?->name,
-                    $l->user?->employee?->department?->name,
-                    $l->leaveType?->name,
-                    ($l->leaveType?->paid ?? $l->paid) ? 'Yes' : 'No',
-                    $l->leave_date?->format('Y-m-d'),
-                    $l->duration,
-                    $l->half_day_type ?? '',
-                    $l->status,
-                    $l->manager_status_permission === 'pre-approve' ? 'Yes' : 'No',
-                    $l->approver?->name,
-                    $l->reason,
-                ]);
-            }
-            fclose($out);
-        }, 'leaves-export-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function destroy(Request $request, Leave $leave): RedirectResponse
@@ -611,19 +444,18 @@ class LeaveController extends Controller
         $canDeleteApproved = $isSuper || PermissionScope::permission($actor, 'delete_approve_leaves') === 'all';
         $delScope = PermissionScope::permission($actor, 'delete_leave');
 
-        if (!$isSuper && !$this->matchesRecordScope($delScope, $actor?->id, $leave->user_id, $leave->added_by)) {
+        if (!$isSuper && !PermissionScope::matchesRecord($delScope, $actor?->id, $leave->user_id, $leave->added_by)) {
             abort(403);
         }
 
         $scope = (string) $request->input('scope', 'single');
         if ($scope === 'group' && $leave->duration === 'multiple' && !empty($leave->group_token)) {
             $batch = Leave::with('attachments')->where('group_token', $leave->group_token)->get();
-            $hasFinalized = $batch->contains(fn (Leave $item) => $item->status !== 'pending');
-            if ($hasFinalized && !$canDeleteApproved) {
+            if ($batch->contains(fn (Leave $item) => $item->status !== 'pending') && !$canDeleteApproved) {
                 abort(403, 'You do not have permission to delete finalized leaves.');
             }
             foreach ($batch as $item) {
-                $this->purgeAttachments($item);
+                $this->queryService->purgeAttachments($item);
                 $item->delete();
             }
             return back()->with('success', 'Multi-day leave request deleted.');
@@ -634,7 +466,7 @@ class LeaveController extends Controller
         }
 
         $leave->loadMissing('attachments');
-        $this->purgeAttachments($leave);
+        $this->queryService->purgeAttachments($leave);
         $leave->delete();
 
         return back()->with('success', 'Leave record deleted.');
@@ -648,9 +480,7 @@ class LeaveController extends Controller
         $canDeleteApproved = $isSuper || PermissionScope::permission($actor, 'delete_approve_leaves') === 'all';
         $deleteScope = PermissionScope::permission($actor, 'delete_leave');
         $reportingPermission = (string) (LeaveSetting::value('manager_permission') ?: 'approved');
-        $managedUserIds = $actor
-            ? Employee::where('reporting_manager_id', $actor->id)->pluck('user_id')->map(fn ($id) => (int) $id)->all()
-            : [];
+        $managedUserIds = PermissionScope::managedUserIds($actor);
 
         $rows = Leave::query()
             ->with(['user:id,name,email,image', 'leaveType:id,name,color,paid', 'approver:id,name', 'attachments'])
@@ -662,7 +492,7 @@ class LeaveController extends Controller
         if ($first) {
             $viewScope = PermissionScope::permission($actor, 'view_leave');
             $isManager = in_array((int) $first->user_id, $managedUserIds, true) && $reportingPermission !== 'cannot-approve';
-            if (!$isSuper && !$isManager && !$this->matchesRecordScope($viewScope, $actor?->id, $first->user_id, $first->added_by)) {
+            if (!$isSuper && !$isManager && !PermissionScope::matchesRecord($viewScope, $actor?->id, $first->user_id, $first->added_by)) {
                 abort(403);
             }
         }
@@ -690,11 +520,11 @@ class LeaveController extends Controller
                 'approve_reason' => $l->approve_reason,
                 'reject_reason' => $l->reject_reason,
                 'approver' => $l->approver?->name ?? '—',
-                'attachments' => $l->attachments->map(fn (LeaveAttachment $att) => $this->formatAttachment($att))->values()->all(),
+                'attachments' => $l->attachments->map(fn (LeaveAttachment $att) => $this->queryService->formatAttachment($att))->values()->all(),
                 'can_approve' => $l->status === 'pending' && ($canGlobalApprove || ($canManagerAct && $reportingPermission === 'approved' && empty($l->manager_status_permission))),
                 'can_pre_approve' => $canManagerAct && $reportingPermission === 'pre-approve' && empty($l->manager_status_permission),
                 'can_reject' => $l->status === 'pending' && ($canGlobalApprove || ($canManagerAct && $reportingPermission !== 'cannot-approve' && empty($l->manager_status_permission))),
-                'can_delete' => ($isSuper || $this->matchesRecordScope($deleteScope, $actor?->id, $l->user_id, $l->added_by))
+                'can_delete' => ($isSuper || PermissionScope::matchesRecord($deleteScope, $actor?->id, $l->user_id, $l->added_by))
                     && ($l->status === 'pending' || $canDeleteApproved),
             ];
         });
@@ -704,282 +534,5 @@ class LeaveController extends Controller
             'pending_count' => $rows->where('status', 'pending')->count(),
             'items' => $items,
         ]);
-    }
-
-    public function bulkAction(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:leaves,id'],
-            'action' => ['required', 'in:approve,reject,pending,delete'],
-            'reason' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $actor = $request->user();
-        $isSuper = PermissionScope::isSuperAdmin($actor);
-
-        if (in_array($validated['action'], ['approve', 'reject', 'pending'], true)
-            && !$isSuper
-            && PermissionScope::permission($actor, 'approve_or_reject_leaves') !== 'all'
-        ) {
-            abort(403, 'You do not have permission to bulk update leave statuses.');
-        }
-
-        if ($validated['action'] === 'delete'
-            && !$isSuper
-            && PermissionScope::permission($actor, 'delete_leave') !== 'all'
-        ) {
-            abort(403, 'You do not have permission to bulk delete leaves.');
-        }
-
-        $canDeleteApproved = $isSuper || PermissionScope::permission($actor, 'delete_approve_leaves') === 'all';
-        $selected = Leave::whereIn('id', $validated['ids'])->get();
-
-        // Expand any selected grouped multi-day rows to include all rows sharing their group_token (exact Pms-badarexpo parity)
-        $tokens = $selected->where('duration', 'multiple')->pluck('group_token')->filter()->unique()->values()->all();
-        $targets = !empty($tokens)
-            ? Leave::with('attachments')->where(function ($q) use ($validated, $tokens) {
-                $q->whereIn('id', $validated['ids'])->orWhereIn('group_token', $tokens);
-            })->get()
-            : Leave::with('attachments')->whereIn('id', $validated['ids'])->get();
-
-        $count = 0;
-        foreach ($targets as $leave) {
-            if ($validated['action'] === 'approve') {
-                $this->workflow->approve($leave, $actor?->id, $validated['reason'] ?? null);
-                $count++;
-            } elseif ($validated['action'] === 'reject') {
-                $this->workflow->reject($leave, $actor?->id, $validated['reason'] ?? 'Bulk rejected');
-                $count++;
-            } elseif ($validated['action'] === 'pending') {
-                $leave->update(['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
-                $count++;
-            } elseif ($validated['action'] === 'delete') {
-                if ($leave->status !== 'pending' && !$canDeleteApproved) {
-                    continue;
-                }
-                $this->purgeAttachments($leave);
-                $leave->delete();
-                $count++;
-            }
-        }
-
-        return back()->with('success', "Bulk action applied to {$count} leave record(s).");
-    }
-
-    public function downloadAttachment(Request $request, LeaveAttachment $attachment): StreamedResponse
-    {
-        if (!$attachment->hashname || !Storage::disk('public')->exists($attachment->hashname)) {
-            abort(404, 'Attachment file not found.');
-        }
-
-        return Storage::disk('public')->download($attachment->hashname, $attachment->filename);
-    }
-
-    public function destroyAttachment(Request $request, Leave $leave, LeaveAttachment $attachment): RedirectResponse
-    {
-        if ((int) $attachment->leave_id !== (int) $leave->id) {
-            abort(404);
-        }
-
-        $actor = $request->user();
-        $isSuper = PermissionScope::isSuperAdmin($actor);
-        $editScope = PermissionScope::permission($actor, 'edit_leave');
-        if (!$isSuper && !$this->matchesRecordScope($editScope, $actor?->id, $leave->user_id, $leave->added_by)) {
-            abort(403);
-        }
-
-        if ($attachment->hashname && Storage::disk('public')->exists($attachment->hashname)) {
-            Storage::disk('public')->delete($attachment->hashname);
-        }
-        $attachment->delete();
-
-        return back()->with('success', 'Attachment removed.');
-    }
-
-    /**
-     * @param  array<int, int>  $managedUserIds
-     * @param  array<string, mixed>  $filters
-     */
-    private function buildBaseQuery(
-        ?User $actor,
-        string $viewScope,
-        string $reportingPermission,
-        array $managedUserIds,
-        array $filters,
-        bool $includeStatus,
-    ): QueryBuilder {
-        $isSuper = PermissionScope::isSuperAdmin($actor);
-
-        $query = DB::table('leaves')
-            ->join('leave_types', 'leave_types.id', '=', 'leaves.leave_type_id')
-            ->join('users', 'users.id', '=', 'leaves.user_id')
-            ->leftJoin('employees', 'employees.user_id', '=', 'users.id')
-            ->leftJoin('designations', 'designations.id', '=', 'employees.designation_id')
-            ->leftJoin('users as approver', 'approver.id', '=', 'leaves.approved_by');
-
-        if (($filters['view'] ?? 'list') === 'personal' && $actor) {
-            $query->where('leaves.user_id', $actor->id);
-        } elseif (!$isSuper) {
-            if ($viewScope === 'none') {
-                $query->whereRaw('1 = 0');
-            } elseif ($viewScope === 'owned' && $actor) {
-                $query->where(function ($q) use ($actor, $reportingPermission, $managedUserIds) {
-                    $q->where('leaves.user_id', $actor->id);
-                    if ($reportingPermission !== 'cannot-approve' && !empty($managedUserIds)) {
-                        $q->orWhereIn('leaves.user_id', $managedUserIds);
-                    }
-                });
-            } elseif ($viewScope === 'added' && $actor) {
-                $query->where(function ($q) use ($actor, $reportingPermission, $managedUserIds) {
-                    $q->where('leaves.added_by', $actor->id);
-                    if ($reportingPermission !== 'cannot-approve' && !empty($managedUserIds)) {
-                        $q->orWhereIn('leaves.user_id', $managedUserIds);
-                    }
-                });
-            } elseif ($viewScope === 'both' && $actor) {
-                $query->where(function ($q) use ($actor, $reportingPermission, $managedUserIds) {
-                    $q->where('leaves.user_id', $actor->id)->orWhere('leaves.added_by', $actor->id);
-                    if ($reportingPermission !== 'cannot-approve' && !empty($managedUserIds)) {
-                        $q->orWhereIn('leaves.user_id', $managedUserIds);
-                    }
-                });
-            }
-        }
-
-        if (!empty($filters['reporting_team']) && $actor) {
-            $query->where('employees.reporting_manager_id', $actor->id);
-        }
-
-        if (($filters['employee_id'] ?? 'all') !== 'all' && is_numeric($filters['employee_id'])) {
-            $query->where('leaves.user_id', (int) $filters['employee_id']);
-        }
-
-        if (($filters['leave_type_id'] ?? 'all') !== 'all' && is_numeric($filters['leave_type_id'])) {
-            $query->where('leaves.leave_type_id', (int) $filters['leave_type_id']);
-        }
-
-        if ($includeStatus && in_array($filters['status'] ?? 'all', ['pending', 'approved', 'rejected'], true)) {
-            $query->where('leaves.status', $filters['status']);
-        }
-
-        if (!empty($filters['start_date'])) {
-            $query->whereDate('leaves.leave_date', '>=', $filters['start_date']);
-        }
-
-        if (!empty($filters['end_date'])) {
-            $query->whereDate('leaves.leave_date', '<=', $filters['end_date']);
-        }
-
-        if (!empty($filters['search'])) {
-            $like = '%' . $filters['search'] . '%';
-            $query->where(function ($q) use ($like) {
-                $q->where('users.name', 'like', $like)
-                    ->orWhere('employees.employee_code', 'like', $like)
-                    ->orWhere('approver.name', 'like', $like)
-                    ->orWhere('leaves.reason', 'like', $like)
-                    ->orWhere('leave_types.name', 'like', $like);
-            });
-        }
-
-        return $query;
-    }
-
-    private function matchesRecordScope(string $scope, ?int $actorId, ?int $ownerId, ?int $addedBy): bool
-    {
-        if ($scope === 'all') {
-            return true;
-        }
-        if (!$actorId || $scope === 'none') {
-            return false;
-        }
-        if ($scope === 'owned') {
-            return (int) $ownerId === (int) $actorId;
-        }
-        if ($scope === 'added') {
-            return (int) $addedBy === (int) $actorId;
-        }
-        if ($scope === 'both') {
-            return (int) $ownerId === (int) $actorId || (int) $addedBy === (int) $actorId;
-        }
-
-        return false;
-    }
-
-    private function assertCanManagerOrGlobalAct(?User $actor, Leave $leave, string $action): void
-    {
-        if (!$actor) {
-            abort(403);
-        }
-
-        if (PermissionScope::isSuperAdmin($actor) || PermissionScope::permission($actor, 'approve_or_reject_leaves') === 'all') {
-            return;
-        }
-
-        $reportingPermission = (string) (LeaveSetting::value('manager_permission') ?: 'approved');
-        $isDirectReport = Employee::where('user_id', $leave->user_id)
-            ->where('reporting_manager_id', $actor->id)
-            ->exists();
-
-        if (!$isDirectReport || (int) $leave->user_id === (int) $actor->id || $reportingPermission === 'cannot-approve') {
-            abort(403, 'You do not have permission to perform this leave approval action.');
-        }
-
-        if ($action === 'approve' && $reportingPermission !== 'approved') {
-            abort(403, 'Reporting managers can only pre-approve leaves under current settings.');
-        }
-    }
-
-    private function saveAttachments(Request $request, Leave $leave, ?int $actorId): void
-    {
-        if (!$request->hasFile('uploads')) {
-            return;
-        }
-
-        foreach ((array) $request->file('uploads') as $file) {
-            if (!$file) {
-                continue;
-            }
-            $storedPath = $file->store('leave-attachments/' . $leave->id, 'public');
-            LeaveAttachment::create([
-                'leave_id' => $leave->id,
-                'user_id' => $actorId ?? $leave->user_id,
-                'filename' => $file->getClientOriginalName(),
-                'hashname' => $storedPath,
-                'size' => (int) $file->getSize(),
-            ]);
-        }
-    }
-
-    private function purgeAttachments(Leave $leave): void
-    {
-        foreach ($leave->attachments as $att) {
-            if ($att->hashname && Storage::disk('public')->exists($att->hashname)) {
-                Storage::disk('public')->delete($att->hashname);
-            }
-            $att->delete();
-        }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function formatAttachment(LeaveAttachment $att): array
-    {
-        $bytes = (int) $att->size;
-        $sizeLabel = '—';
-        if ($bytes > 0) {
-            $units = ['B', 'KB', 'MB', 'GB'];
-            $pow = min((int) floor(log($bytes, 1024)), count($units) - 1);
-            $sizeLabel = round($bytes / (1024 ** $pow), 1) . ' ' . $units[$pow];
-        }
-
-        return [
-            'id' => $att->id,
-            'filename' => $att->filename,
-            'size' => $sizeLabel,
-            'url' => $att->hashname ? asset('storage/' . $att->hashname) : null,
-            'download_url' => "/leaves/attachments/{$att->id}/download",
-        ];
     }
 }
