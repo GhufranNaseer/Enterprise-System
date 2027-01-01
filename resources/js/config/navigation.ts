@@ -5,6 +5,7 @@ import {
     Building2,
     Calendar,
     CalendarClock,
+    Megaphone,
     CalendarOff,
     CheckSquare,
     ClipboardCheck,
@@ -79,6 +80,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { label: 'Leaves', href: '/leaves', icon: CalendarOff, badge: '25', permission: 'view_leave' },
             { label: 'Shifts', href: '/shifts', icon: CalendarClock, permission: ['view_shift_roster', 'manage_employee_shifts'] },
             { label: 'Holidays', href: '/holidays', icon: Calendar, permission: 'view_holiday' },
+            { label: 'Notice Board', href: '/notices', icon: Megaphone, permission: 'view_notice' },
         ],
     },
     {
