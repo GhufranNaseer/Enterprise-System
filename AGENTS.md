@@ -29,6 +29,9 @@ Whenever asked to build, migrate, fix, or enhance any ERP module (HR, CRM, Proje
 ### Phase 1 — Deep Legacy Codebase Audit (`Pms-badarexpo`)
 - Locate and read all corresponding files in `Pms-badarexpo`: Controllers, Livewire components, `Modules/*` plugins, Models, Observers, FormRequests, DataTables, Exports/Imports, Blade/AJAX modals, and Settings views.
 - Extract **100% of business rules**: formulas, status state machines, manager approval/pre-approval flows, validation constraints, policy deductions, and UI actions. Nothing functional may be missed; no unrequested bloat may be invented.
+- **UI Views, Sub-Tabs & Controls Parity Checklist (MANDATORY)**:
+  - Before implementing any module, list **all** `Pms-badarexpo` Blade/Livewire views, sub-tabs, view-mode toggles (e.g., `List View`, `Calendar View`, `By Month`, `Summary`, `By Member`, `By Hour`, `Audit Logs`), modals/drawers, bulk actions, and Settings sub-tabs.
+  - Design must use `Pms-Revemp`'s modern Shadcn/Tailwind design system (never copy legacy Bootstrap markup), **but every single UI view, tab, filter, and interactive action from `Pms-badarexpo` MUST be 100% present**.
 
 ### Phase 2 — SQL Schema & Cross-Module Relationship Scan (`pms_badar` ↔ `pms_revemp`)
 - Query and compare `pms_badar` vs `pms_revemp` table schemas, column types, enums (`'yes'/'no'` vs `boolean`), foreign keys, JSON columns, and row counts before writing queries.
