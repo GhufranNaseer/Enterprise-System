@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -7,6 +7,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export default function Login() {
+    const { props } = usePage<{ app?: { name?: string; logo_url?: string | null } }>();
+    const appName = props.app?.name || 'ERP System';
+    const logoUrl = props.app?.logo_url || null;
+    const initials = appName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase())
+        .join('') || 'ER';
+
     const form = useForm({
         email: '',
         password: '',
@@ -29,12 +39,20 @@ export default function Login() {
             <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
                 <div className="w-full max-w-sm space-y-6">
                     <div className="flex flex-col items-center text-center space-y-2">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-bold tracking-tight">
-                            BE
-                        </div>
+                        {logoUrl ? (
+                            <img
+                                src={logoUrl}
+                                alt={appName}
+                                className="h-12 w-12 rounded-md border border-border bg-card object-contain p-1"
+                            />
+                        ) : (
+                            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-bold tracking-tight">
+                                {initials}
+                            </div>
+                        )}
                         <div className="space-y-0.5">
                             <h1 className="text-lg font-semibold tracking-tight text-foreground">
-                                Badar Expo ERP
+                                {appName}
                             </h1>
                             <p className="text-xs text-muted-foreground">
                                 Sign in to continue to your workspace

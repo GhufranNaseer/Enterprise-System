@@ -215,25 +215,29 @@ export function AppLayout({ children }: AppLayoutProps) {
                 )}
             >
                 <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground text-xs font-bold tracking-tight">
-                        BE
-                    </div>
+                    {(page.props as Record<string, any>).app?.logo_url ? (
+                        <img
+                            src={(page.props as Record<string, any>).app.logo_url}
+                            alt="Logo"
+                            className="h-7 w-7 shrink-0 rounded-md object-contain bg-card border border-border/60 p-0.5"
+                        />
+                    ) : (
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground text-xs font-bold tracking-tight">
+                            {((page.props as Record<string, any>).app?.name || 'ERP')
+                                .split(/\s+/)
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((w: string) => w[0]?.toUpperCase())
+                                .join('') || 'ER'}
+                        </div>
+                    )}
                     {!isCompact && (
-                        <div className="min-w-0 leading-tight flex items-center gap-2">
-                            {(page.props as Record<string, any>).app?.logo_url && (
-                                <img
-                                    src={(page.props as Record<string, any>).app.logo_url}
-                                    alt="Logo"
-                                    className="h-6 w-6 shrink-0 rounded object-contain"
-                                />
-                            )}
-                            <div className="min-w-0">
-                                <div className="truncate text-xs font-semibold text-foreground">
-                                    {(page.props as Record<string, any>).app?.name || 'Badar Expo'}
-                                </div>
-                                <div className="truncate text-[10px] text-muted-foreground">
-                                    Enterprise ERP
-                                </div>
+                        <div className="min-w-0 leading-tight">
+                            <div className="truncate text-xs font-semibold text-foreground">
+                                {(page.props as Record<string, any>).app?.name || 'ERP System'}
+                            </div>
+                            <div className="truncate text-[10px] text-muted-foreground">
+                                Enterprise ERP
                             </div>
                         </div>
                     )}

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Modules\Core\Models\PermissionScope;
 use App\Modules\Core\Settings\Models\CompanySetting;
+use App\Modules\Core\Settings\Models\ModuleSetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -39,6 +40,7 @@ class HandleInertiaRequests extends Middleware
                 'date_format' => $cs?->date_format ?: 'd-m-Y',
                 'time_format' => $cs?->time_format ?: 'h:i a',
                 'currency_symbol' => $cs?->currency_symbol ?: 'Rs.',
+                'disabled_modules' => ModuleSetting::where('is_active', false)->pluck('module_name')->values()->all(),
             ],
             'auth' => [
                 'user' => $user ? [
