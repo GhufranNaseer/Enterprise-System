@@ -47,7 +47,7 @@ export default function EmployeesIndex({
         router.get(
             '/employees',
             { ...filters, search, ...patch },
-            { preserveState: true, preserveScroll: true, replace: true },
+            { preserveState: true, preserveScroll: true, replace: true, only: ['employees', 'stats', 'filters'] },
         );
     };
 
@@ -155,7 +155,7 @@ export default function EmployeesIndex({
                             size="sm"
                             onClick={() => {
                                 setSearch('');
-                                router.get('/employees', { status: 'active' }, { preserveScroll: true });
+                                router.get('/employees', { status: 'active' }, { preserveScroll: true, only: ['employees', 'stats', 'filters'] });
                             }}
                         >
                             Clear Filters

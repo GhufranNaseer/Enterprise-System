@@ -249,7 +249,7 @@ class AttendanceController extends Controller
                 'designation_id' => $designationId,
                 'employee_id' => $employeeId,
             ],
-            'options' => [
+            'options' => fn () => [
                 'employees' => $allEmployeesQuery->orderBy('id')->get()->map(fn (Employee $e) => [
                     'id' => $e->user_id,
                     'name' => $e->user?->name ?? ('Employee #' . $e->id),

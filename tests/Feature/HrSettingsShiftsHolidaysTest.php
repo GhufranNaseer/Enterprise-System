@@ -191,7 +191,11 @@ class HrSettingsShiftsHolidaysTest extends TestCase
         // Whitelisted IP succeeds
         $allowed = $this->actingAs($this->employee)
             ->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
-            ->post('/attendance/clock-in', ['working_from' => 'office']);
+            ->post('/attendance/clock-in', [
+                'working_from' => 'office',
+                'latitude' => 24.8607,
+                'longitude' => 67.0011,
+            ]);
         $allowed->assertSessionHasNoErrors();
         $this->assertSame(1, Attendance::where('user_id', $this->employee->id)->count());
     }

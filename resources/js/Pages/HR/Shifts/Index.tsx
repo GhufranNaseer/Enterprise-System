@@ -30,7 +30,7 @@ export default function ShiftsIndex({
     const switchTab = (next: string) => {
         const valid = next as 'shifts' | 'roster' | 'change_requests';
         setActiveTab(valid);
-        router.get('/shifts', { tab: valid, month, year }, { preserveState: true, replace: true });
+        router.get('/shifts', { tab: valid, month, year }, { preserveState: true, replace: true, only: ['roster', 'filters', 'month', 'year', 'tab'] });
     };
 
     const openCreateShift = () => {

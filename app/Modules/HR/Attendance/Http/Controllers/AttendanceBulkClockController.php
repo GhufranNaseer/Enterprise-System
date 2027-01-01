@@ -223,13 +223,15 @@ class AttendanceBulkClockController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
+        if (($setting->radius_check && (int) $setting->radius > 0) || $setting->save_current_location) {
+            if (!isset($validated['latitude']) || !isset($validated['longitude'])) {
+                return back()->withErrors(['clock_in' => 'Clock-in denied: GPS location is required by Attendance Settings.']);
+            }
+        }
+
         if ($setting->radius_check && (int) $setting->radius > 0) {
             $officeAddresses = CompanyAddress::whereNotNull('latitude')->whereNotNull('longitude')->get();
             if ($officeAddresses->isNotEmpty()) {
-                if (!isset($validated['latitude']) || !isset($validated['longitude'])) {
-                    return back()->withErrors(['clock_in' => 'Clock-in denied: GPS location is required for geo-fence radius verification.']);
-                }
-
                 $lat = (float) $validated['latitude'];
                 $lng = (float) $validated['longitude'];
                 $minDistance = $officeAddresses->min(fn (CompanyAddress $addr) => $this->haversineMeters($lat, $lng, (float) $addr->latitude, (float) $addr->longitude));
