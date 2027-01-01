@@ -123,6 +123,7 @@ class EnforceModulePermissions
         'settings.business-addresses.destroy' => ['manage_company_setting', 'manage_attendance_setting'],
         'settings.company.update' => ['manage_company_setting'],
         'settings.modules.update' => ['manage_company_setting'],
+        'settings.modules.toggle' => ['manage_company_setting'],
         'settings.smtp.update' => ['manage_company_setting'],
         'settings.smtp.test' => ['manage_company_setting'],
         'settings.notifications.update' => ['manage_company_setting'],

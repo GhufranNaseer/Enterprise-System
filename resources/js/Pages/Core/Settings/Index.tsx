@@ -23,7 +23,7 @@ export default function SettingsIndex({
     leaveTypes,
     businessAddresses = [],
     companySetting,
-    moduleSettings = [],
+    moduleSettings = { admin: [], employee: [], client: [] },
     profileUser,
     smtpSetting,
     notificationEvents = [],

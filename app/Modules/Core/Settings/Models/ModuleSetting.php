@@ -11,6 +11,7 @@ class ModuleSetting extends Model
     protected $fillable = [
         'module_name',
         'display_name',
+        'type',
         'is_active',
     ];
 

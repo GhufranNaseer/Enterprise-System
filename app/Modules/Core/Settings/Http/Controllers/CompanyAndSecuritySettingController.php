@@ -108,4 +108,26 @@ class CompanyAndSecuritySettingController extends Controller
 
         return back()->with('success', 'Module visibility settings updated.');
     }
+
+    public function toggleModule(Request $request): RedirectResponse
+    {
+        $actor = $request->user();
+        if (!PermissionScope::isSuperAdmin($actor) && PermissionScope::permission($actor, 'manage_company_setting') !== 'all') {
+            abort(403, 'You do not have permission to manage module settings.');
+        }
+
+        $validated = $request->validate([
+            'module_name' => ['required', 'string', 'max:64'],
+            'display_name' => ['required', 'string', 'max:100'],
+            'type' => ['required', 'in:admin,employee,client'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        ModuleSetting::updateOrCreate(
+            ['module_name' => $validated['module_name'], 'type' => $validated['type']],
+            ['display_name' => $validated['display_name'], 'is_active' => (bool) $validated['is_active']]
+        );
+
+        return back()->with('success', "{$validated['display_name']} " . ($validated['is_active'] ? 'enabled' : 'disabled') . " for {$validated['type']}.");
+    }
 }

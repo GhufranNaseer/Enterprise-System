@@ -140,14 +140,20 @@ class SettingsPageController extends Controller
                 'currency_code' => 'PKR',
                 'currency_symbol' => 'Rs.',
             ]),
-            'moduleSettings' => collect(ModuleSetting::defaultModules())->map(function (string $label, string $key) {
-                $row = ModuleSetting::where('module_name', $key)->first();
+            'moduleSettings' => collect(['admin', 'employee', 'client'])->mapWithKeys(function (string $roleType) {
+                $rows = ModuleSetting::where('type', $roleType)->get()->keyBy('module_name');
                 return [
-                    'module_name' => $key,
-                    'display_name' => $row?->display_name ?? $label,
-                    'is_active' => $row ? (bool) $row->is_active : true,
+                    $roleType => collect(ModuleSetting::defaultModules())->map(function (string $label, string $key) use ($rows, $roleType) {
+                        $row = $rows->get($key);
+                        return [
+                            'module_name' => $key,
+                            'display_name' => $row?->display_name ?? $label,
+                            'type' => $roleType,
+                            'is_active' => $row ? (bool) $row->is_active : true,
+                        ];
+                    })->values()->all(),
                 ];
-            })->values()->all(),
+            })->all(),
             'profileUser' => $actor ? [
                 'name' => $actor->name,
                 'email' => $actor->email,

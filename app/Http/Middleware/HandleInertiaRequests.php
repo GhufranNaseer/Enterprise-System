@@ -40,7 +40,13 @@ class HandleInertiaRequests extends Middleware
                 'date_format' => $cs?->date_format ?: 'd-m-Y',
                 'time_format' => $cs?->time_format ?: 'h:i a',
                 'currency_symbol' => $cs?->currency_symbol ?: 'Rs.',
-                'disabled_modules' => ModuleSetting::where('is_active', false)->pluck('module_name')->values()->all(),
+                'disabled_modules' => fn () => $user
+                    ? ModuleSetting::where('type', PermissionScope::isSuperAdmin($user) ? 'admin' : ($user->hasRole('client') ? 'client' : 'employee'))
+                        ->where('is_active', false)
+                        ->pluck('module_name')
+                        ->values()
+                        ->all()
+                    : [],
             ],
             'auth' => [
                 'user' => $user ? [

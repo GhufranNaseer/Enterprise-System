@@ -99,6 +99,7 @@ export interface CompanySettingData {
 export interface ModuleSettingItem {
     module_name: string;
     display_name: string;
+    type?: 'admin' | 'employee' | 'client';
     is_active: boolean;
 }
 
@@ -135,7 +136,7 @@ export interface SettingsPageProps {
     leaveTypes: LeaveTypeItem[];
     businessAddresses?: BusinessAddressItem[];
     companySetting?: CompanySettingData;
-    moduleSettings?: ModuleSettingItem[];
+    moduleSettings?: Record<'admin' | 'employee' | 'client', ModuleSettingItem[]>;
     profileUser?: ProfileUserData | null;
     smtpSetting?: SmtpSettingData;
     notificationEvents?: NotificationEventSetting[];
