@@ -5,6 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import type { CompanySettingData } from '../types';
 
 export function CompanySettingsPanel({ companySetting }: { companySetting: CompanySettingData }) {
@@ -61,15 +68,44 @@ export function CompanySettingsPanel({ companySetting }: { companySetting: Compa
                     </div>
                     <div>
                         <Label className="text-xs">Default Timezone *</Label>
-                        <Input value={form.data.timezone} onChange={(e) => form.setData('timezone', e.target.value)} className="mt-1 h-9 text-xs" />
+                        <Select value={form.data.timezone} onValueChange={(v) => form.setData('timezone', v)}>
+                            <SelectTrigger className="mt-1 h-9 text-xs">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Asia/Karachi">Asia/Karachi (PKT, UTC+5)</SelectItem>
+                                <SelectItem value="UTC">UTC</SelectItem>
+                                <SelectItem value="Asia/Dubai">Asia/Dubai (GST, UTC+4)</SelectItem>
+                                <SelectItem value="Europe/London">Europe/London (GMT/BST)</SelectItem>
+                                <SelectItem value="America/New_York">America/New_York (EST/EDT)</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                     <div>
                         <Label className="text-xs">Date Format *</Label>
-                        <Input value={form.data.date_format} onChange={(e) => form.setData('date_format', e.target.value)} className="mt-1 h-9 text-xs" />
+                        <Select value={form.data.date_format} onValueChange={(v) => form.setData('date_format', v)}>
+                            <SelectTrigger className="mt-1 h-9 text-xs">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="d-m-Y">d-m-Y (01-01-2027)</SelectItem>
+                                <SelectItem value="d M Y">d M Y (01 Jan 2027)</SelectItem>
+                                <SelectItem value="Y-m-d">Y-m-d (2027-01-01)</SelectItem>
+                                <SelectItem value="m/d/Y">m/d/Y (01/01/2027)</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                     <div>
                         <Label className="text-xs">Time Format *</Label>
-                        <Input value={form.data.time_format} onChange={(e) => form.setData('time_format', e.target.value)} className="mt-1 h-9 text-xs" />
+                        <Select value={form.data.time_format} onValueChange={(v) => form.setData('time_format', v)}>
+                            <SelectTrigger className="mt-1 h-9 text-xs">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="h:i a">12-Hour (AM / PM)</SelectItem>
+                                <SelectItem value="H:i">24-Hour (18:30)</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>

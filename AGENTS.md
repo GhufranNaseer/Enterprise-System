@@ -36,6 +36,9 @@ Whenever asked to build, migrate, fix, or enhance any ERP module (HR, CRM, Proje
   - For every module, also scan `Pms-badarexpo`'s `app/Observers/`, `app/Events/`, `app/Notifications/`, and `app/Console/Commands/` so no automated side-effect, email/in-app notification, or scheduled job is missed.
 - **Pre-Code Audit Checklist**:
   - Before writing code for any new module, verify a 1-page checklist covering its Controllers, Views/Tabs, Settings, Notifications, and Crons.
+- **Component-Level Rendering & Anti-Reload Optimization**:
+  - **No Unnecessary Page Reloads**: Never call `router.get()` just to switch local tabs when props are already present; update local state and use `window.history.replaceState` for URL sync, or use Inertia partial reloads (`only: [...]`) when fetching fresh server data.
+  - **Isolated Component State**: Keep form state (`useForm`) and heavy sub-panels inside their own dedicated components (e.g. `components/*Panel.tsx`) so unrelated sibling panels do not re-render when one panel updates.
 
 ### Phase 2 — SQL Schema & Cross-Module Relationship Scan (`pms_badar` ↔ `pms_revemp`)
 - Query and compare `pms_badar` vs `pms_revemp` table schemas, column types, enums (`'yes'/'no'` vs `boolean`), foreign keys, JSON columns, and row counts before writing queries.

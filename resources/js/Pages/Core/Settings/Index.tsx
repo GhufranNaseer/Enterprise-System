@@ -44,7 +44,7 @@ export default function SettingsIndex({
     const switchTab = (next: string) => {
         const valid = next as 'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules' | 'smtp' | 'notifications';
         setActiveTab(valid);
-        router.get('/settings', { tab: valid }, { preserveState: true, replace: true });
+        window.history.replaceState({}, '', `/settings?tab=${valid}`);
     };
 
     const openCreateDrawer = () => {

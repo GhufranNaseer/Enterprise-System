@@ -21,6 +21,7 @@ export function ModuleSettingsPanel({ modules }: { modules: ModuleSettingItem[] 
         e.preventDefault();
         form.post('/settings/modules', {
             preserveScroll: true,
+            only: ['app', 'moduleSettings', 'flash'],
             onSuccess: () => toast.success('Module visibility settings updated.'),
             onError: (errs) => toast.error(Object.values(errs)[0] ?? 'Failed to update module settings.'),
         });
