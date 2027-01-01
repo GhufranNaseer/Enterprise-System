@@ -130,3 +130,6 @@
     - Closed Batch 2 Cron gaps: added per-user daily `Cache::add` guard in `SendAttendanceReminder` and `monthly_report` + `monthly_report_roles` columns/wiring in `attendance_settings` & `SendMonthlyAttendanceReport`.
     - Closed Final HR & Settings gaps: added `OrgHierarchyTree` (`Table | Org Chart` toggle) on `/departments` & `/designations`, Company Logo upload on `/settings?tab=company`, and live `BiometricWebhookController` (`POST /attendance/biometric/punch`).
     - Completed Inertia lazy closures (`fn () => ...`) & partial reloads (`only: [...]`) across all HR modules, dynamic `AttendancePolicyService::companyTimezone()`, `save_current_location` GPS enforcement, and `weekStartFrom` prop in `ShiftRosterMatrix`.
+  - **2027-01-02 — Biometric Module (`/biometric`)**:
+    - Created `biometric_devices`, `employee_biometric_mappings`, `biometric_raw_logs`, and `biometric_sync_histories` tables (`2027_01_02_050000_create_biometric_module_tables.php`).
+    - Built `app/Modules/HR/Biometric/` (`BiometricController`, 4 models, `routes.php`), `resources/js/Pages/HR/Biometric/{Index.tsx, types.ts}` (Devices, Employee Mappings, Raw Logs, Sync History), sidebar link in `navigation.ts`, and `BiometricModuleTest.php`.

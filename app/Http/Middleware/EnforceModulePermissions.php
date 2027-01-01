@@ -102,6 +102,15 @@ class EnforceModulePermissions
         'notices.mark-read' => ['view_notice'],
         'notices.destroy' => ['delete_notice'],
 
+        // Biometric
+        'biometric.index' => ['view_attendance', 'manage_attendance_setting'],
+        'biometric.devices.store' => ['manage_attendance_setting', 'add_attendance'],
+        'biometric.devices.update' => ['manage_attendance_setting', 'add_attendance'],
+        'biometric.devices.destroy' => ['manage_attendance_setting', 'add_attendance'],
+        'biometric.devices.sync' => ['manage_attendance_setting', 'add_attendance'],
+        'biometric.mappings.store' => ['manage_attendance_setting', 'add_attendance'],
+        'biometric.mappings.destroy' => ['manage_attendance_setting', 'add_attendance'],
+
         // HR & System Reports
         'reports.index' => ['view_attendance_report', 'view_leave_report'],
         'reports.attendance.export' => ['view_attendance_report'],
