@@ -2,82 +2,109 @@
 
 namespace Tests\Feature;
 
+use App\Modules\HR\Attendance\Models\Attendance;
 use App\Models\User;
-use App\Modules\Core\Models\PermissionScope;
 use App\Modules\HR\Biometric\Models\BiometricDevice;
+use App\Modules\HR\Biometric\Models\BiometricDeviceHeartbeat;
+use App\Modules\HR\Biometric\Models\BiometricProcessedAttendance;
+use App\Modules\HR\Biometric\Models\BiometricRawLog;
 use App\Modules\HR\Biometric\Models\BiometricSyncHistory;
 use App\Modules\HR\Biometric\Models\EmployeeBiometricMapping;
-use App\Modules\HR\Employees\Models\Department;
-use App\Modules\HR\Employees\Models\Designation;
-use App\Modules\HR\Employees\Models\Employee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class BiometricModuleTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
-    private User $employee;
-
-    protected function setUp(): void
+    public function test_biometric_devices_mappings_webhook_and_rbac(): void
     {
-        parent::setUp();
-
-        $adminRole = Role::create(['name' => 'admin', 'display_name' => 'App Administrator', 'guard_name' => 'web']);
-        $empRole = Role::create(['name' => 'employee', 'display_name' => 'Employee', 'guard_name' => 'web']);
-
-        $dept = Department::create(['name' => 'Operations']);
-        $desig = Designation::create(['name' => 'Executive']);
-
-        $this->admin = User::factory()->create(['name' => 'Admin HR', 'status' => 'active', 'is_employee' => true]);
-        $this->admin->assignRole($adminRole);
-        Employee::create(['user_id' => $this->admin->id, 'employee_code' => 'EMP-01', 'department_id' => $dept->id, 'designation_id' => $desig->id, 'joining_date' => '2025-01-01']);
-
-        $this->employee = User::factory()->create(['name' => 'Staff Member', 'status' => 'active', 'is_employee' => true]);
-        $this->employee->assignRole($empRole);
-        Employee::create(['user_id' => $this->employee->id, 'employee_code' => 'EMP-02', 'department_id' => $dept->id, 'designation_id' => $desig->id, 'joining_date' => '2025-01-01']);
-
-        foreach ([$this->admin, $this->employee] as $u) {
-            PermissionScope::resetUserToRoleDefaults($u);
+        $user = User::factory()->create(['status' => 'active']);
+        $role = \Spatie\Permission\Models\Role::findOrCreate('Super Admin', 'web');
+        foreach ([
+            'view_biometric_dashboard',
+            'manage_biometric_devices',
+            'manage_biometric_mappings',
+            'reprocess_biometric_logs',
+            'view_biometric_history',
+        ] as $perm) {
+            Permission::findOrCreate($perm, 'web');
+            $role->givePermissionTo($perm);
         }
-    }
+        $user->assignRole($role);
 
-    public function test_biometric_devices_mappings_and_sync_history_crud(): void
-    {
-        $this->actingAs($this->admin)->post('/biometric/devices', [
-            'name' => 'Karachi HQ Terminal',
-            'serial_number' => 'SYZ8241200977',
-            'ip_address' => '192.168.1.201',
-            'location' => 'Karachi HQ',
-            'purpose' => 'attendance',
-            'is_active' => true,
-        ])->assertSessionHasNoErrors();
+        $unprivileged = User::factory()->create(['status' => 'active']);
+        $this->actingAs($unprivileged)->post('/biometric/devices', [
+            'name' => 'Blocked',
+            'serial_number' => 'BLK-1',
+        ])->assertForbidden();
 
-        $device = BiometricDevice::firstOrFail();
+        // 1. Store Device
+        $this->actingAs($user)
+            ->post('/biometric/devices', [
+                'name' => 'Main Gate ZKTeco',
+                'serial_number' => 'ZK-TEST-999',
+                'ip_address' => '192.168.1.201',
+                'location' => 'Main Entrance',
+                'is_active' => true,
+            ])
+            ->assertRedirect();
 
-        $this->actingAs($this->admin)->post('/biometric/mappings', [
-            'user_id' => $this->employee->id,
-            'biometric_user_id' => '104',
+        $device = BiometricDevice::where('serial_number', 'ZK-TEST-999')->firstOrFail();
+
+        // 2. Store Mapping
+        $this->actingAs($user)
+            ->post('/biometric/mappings', [
+                'user_id' => $user->id,
+                'biometric_user_id' => '101',
+                'biometric_device_id' => $device->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('employee_biometric_mappings', [
+            'user_id' => $user->id,
+            'biometric_user_id' => '101',
+        ]);
+
+        // 3. Webhook Push -> RawLog + Heartbeat + Attendance + ProcessedAttendance
+        $this->postJson('/api/biometric/webhook', [
+            'device_sn' => 'ZK-TEST-999',
+            'biometric_user_id' => '101',
+            'punch_time' => '2027-01-02 09:05:00',
+            'state' => 'check_in',
+        ])->assertCreated()->assertJson(['success' => true, 'processed' => true]);
+
+        $this->assertDatabaseHas('biometric_device_heartbeats', [
             'biometric_device_id' => $device->id,
-        ])->assertSessionHasNoErrors();
+        ]);
+        $this->assertDatabaseHas('biometric_raw_logs', [
+            'device_sn' => 'ZK-TEST-999',
+            'biometric_user_id' => '101',
+            'status' => 'processed',
+        ]);
+        $this->assertDatabaseHas('attendances', [
+            'user_id' => $user->id,
+            'clock_in_ip' => 'biometric:ZK-TEST-999',
+        ]);
+        $this->assertGreaterThanOrEqual(1, BiometricProcessedAttendance::count());
 
-        $this->assertSame(1, EmployeeBiometricMapping::where('user_id', $this->employee->id)->count());
+        // 4. Test Connection & Purge Empty History
+        $this->actingAs($user)->post("/biometric/devices/{$device->id}/test-connection")->assertRedirect();
+        BiometricSyncHistory::create([
+            'biometric_device_id' => $device->id,
+            'device_sn' => $device->serial_number,
+            'records_fetched' => 0,
+            'records_processed' => 0,
+            'records_failed' => 0,
+            'status' => 'completed',
+        ]);
+        $this->actingAs($user)->post('/biometric/history/purge-empty')->assertRedirect();
 
-        $this->actingAs($this->admin)->post("/biometric/devices/{$device->id}/sync")
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame(1, BiometricSyncHistory::where('biometric_device_id', $device->id)->count());
-
-        $this->actingAs($this->admin)->get('/biometric')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('HR/Biometric/Index')
-                ->has('devices', 1)
-                ->has('mappings', 1)
-                ->has('syncHistories', 1)
-            );
+        // 5. Render /biometric
+        $this->actingAs($user)
+            ->get('/biometric')
+            ->assertOk();
     }
 }

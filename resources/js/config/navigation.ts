@@ -82,7 +82,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { label: 'Shifts', href: '/shifts', icon: CalendarClock, permission: ['view_shift_roster', 'manage_employee_shifts'] },
             { label: 'Holidays', href: '/holidays', icon: Calendar, permission: 'view_holiday' },
             { label: 'Notice Board', href: '/notices', icon: Megaphone, permission: 'view_notice' },
-            { label: 'Biometric', href: '/biometric', icon: Fingerprint, permission: ['view_attendance', 'manage_attendance_setting'] },
+            { label: 'Biometric', href: '/biometric', icon: Fingerprint, permission: ['view_biometric_dashboard', 'view_biometric_devices', 'view_biometric_mappings', 'view_biometric_logs', 'view_biometric_history', 'view_biometric_commands', 'view_biometric_reports'] },
         ],
     },
     {

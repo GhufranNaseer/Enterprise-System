@@ -102,14 +102,26 @@ class EnforceModulePermissions
         'notices.mark-read' => ['view_notice'],
         'notices.destroy' => ['delete_notice'],
 
-        // Biometric
-        'biometric.index' => ['view_attendance', 'manage_attendance_setting'],
-        'biometric.devices.store' => ['manage_attendance_setting', 'add_attendance'],
-        'biometric.devices.update' => ['manage_attendance_setting', 'add_attendance'],
-        'biometric.devices.destroy' => ['manage_attendance_setting', 'add_attendance'],
-        'biometric.devices.sync' => ['manage_attendance_setting', 'add_attendance'],
-        'biometric.mappings.store' => ['manage_attendance_setting', 'add_attendance'],
-        'biometric.mappings.destroy' => ['manage_attendance_setting', 'add_attendance'],
+        // Biometric (Exact 12 permissions)
+        'biometric.index' => [
+            'view_biometric_dashboard',
+            'view_biometric_devices',
+            'view_biometric_mappings',
+            'view_biometric_logs',
+            'view_biometric_history',
+            'view_biometric_commands',
+            'view_biometric_reports',
+        ],
+        'biometric.devices.store' => ['manage_biometric_devices'],
+        'biometric.devices.update' => ['manage_biometric_devices'],
+        'biometric.devices.destroy' => ['manage_biometric_devices'],
+        'biometric.devices.test-connection' => ['manage_biometric_devices'],
+        'biometric.devices.sync' => ['manage_biometric_devices'],
+        'biometric.mappings.store' => ['manage_biometric_mappings'],
+        'biometric.mappings.destroy' => ['manage_biometric_mappings'],
+        'biometric.logs.reprocess-all' => ['reprocess_biometric_logs'],
+        'biometric.logs.reprocess' => ['reprocess_biometric_logs'],
+        'biometric.history.purge-empty' => ['view_biometric_history'],
 
         // HR & System Reports
         'reports.index' => ['view_attendance_report', 'view_leave_report'],
