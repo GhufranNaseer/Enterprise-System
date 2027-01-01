@@ -28,7 +28,7 @@ class NoticeController extends Controller
         $departmentId = is_numeric($request->query('department_id')) ? (int) $request->query('department_id') : null;
         $actorDeptId = $actor ? Employee::where('user_id', $actor->id)->value('department_id') : null;
 
-        $query = Notice::with(['department:id,name', 'author:id,name,image'])
+        $query = Notice::with(['department:id,name', 'author:id,name,image', 'views.user:id,name,email,image'])
             ->withCount('views')
             ->orderByDesc('id');
 
@@ -68,6 +68,12 @@ class NoticeController extends Controller
             'author_image_url' => $n->author?->image_url,
             'created_at_label' => $n->created_at?->format('d M Y, h:i A') ?? '—',
             'views_count' => (int) $n->views_count,
+            'read_by' => $n->views->filter(fn ($v) => $v->read_at !== null)->map(fn ($v) => [
+                'user_id' => $v->user_id,
+                'name' => $v->user?->name ?? 'Employee',
+                'image_url' => $v->user?->image_url,
+                'read_at_label' => $v->read_at?->format('d M Y, h:i A') ?? '—',
+            ])->values()->all(),
             'is_read' => isset($readIds[$n->id]),
             'can_edit' => $isSuper || $editScope === 'all' || ($editScope === 'added' && (int) $n->added_by === (int) $actor?->id),
             'can_delete' => $isSuper || $deleteScope === 'all' || ($deleteScope === 'added' && (int) $n->added_by === (int) $actor?->id),

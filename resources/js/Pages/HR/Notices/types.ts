@@ -1,3 +1,10 @@
+export interface NoticeReadByUser {
+    user_id: number;
+    name: string;
+    image_url: string | null;
+    read_at_label: string;
+}
+
 export interface NoticeItem {
     id: number;
     heading: string;
@@ -9,6 +16,7 @@ export interface NoticeItem {
     author_image_url: string | null;
     created_at_label: string;
     views_count: number;
+    read_by?: NoticeReadByUser[];
     is_read: boolean;
     can_edit: boolean;
     can_delete: boolean;

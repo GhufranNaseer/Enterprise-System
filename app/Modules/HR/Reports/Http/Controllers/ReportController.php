@@ -150,7 +150,7 @@ class ReportController extends Controller
         $departmentId = is_numeric($request->query('department_id')) ? (int) $request->query('department_id') : null;
         $search = trim((string) $request->query('search', ''));
 
-        $report = $this->leaveReport->generate($actor, $startDate, $endDate, $employeeId, $departmentId, $search);
+        $report = $this->leaveReport->generate($actor, $startDate, $endDate, $employeeId, $departmentId, $search, 'csv');
         $filename = "leave-report-{$startDate}-to-{$endDate}.csv";
 
         return response()->streamDownload(function () use ($report) {
@@ -188,5 +188,24 @@ class ReportController extends Controller
         $endDate = (string) $request->query('end_date', $now->toDateString());
 
         return response()->json($this->leaveReport->employeeBreakdown($user, $startDate, $endDate));
+    }
+
+    public function employeeAttendanceBreakdown(Request $request, User $user): JsonResponse
+    {
+        $actor = $request->user();
+        $isSuper = PermissionScope::isSuperAdmin($actor);
+        $scope = $isSuper ? 'all' : PermissionScope::permission($actor, 'view_attendance_report');
+        $emp = Employee::where('user_id', $user->id)->first();
+        $isDirectReport = $actor && $emp && (int) $emp->reporting_manager_id === (int) $actor->id;
+
+        if (!$isSuper && !PermissionScope::matchesRecord($scope, $actor?->id, $user->id, $emp?->added_by, $isDirectReport)) {
+            abort(403);
+        }
+
+        $now = Carbon::now('Asia/Karachi');
+        $startDate = (string) $request->query('start_date', $now->copy()->startOfMonth()->toDateString());
+        $endDate = (string) $request->query('end_date', $now->toDateString());
+
+        return response()->json($this->attendanceReport->employeeBreakdown($user, $startDate, $endDate));
     }
 }

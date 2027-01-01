@@ -26,7 +26,8 @@ class LeaveReportService
         string $endDate,
         ?int $employeeId,
         ?int $departmentId,
-        string $search
+        string $search,
+        string $context = 'grid'
     ): array {
         $tz = AttendancePolicyService::COMPANY_TIMEZONE;
         $todayStr = Carbon::now($tz)->format('Y-m-d');
@@ -64,15 +65,18 @@ class LeaveReportService
         $upcomingByUser = collect();
 
         if (!empty($userIds)) {
+            $flagCol = $context === 'csv' ? 'show_in_report_csv' : 'show_in_report_grid';
             $leavesByUser = Leave::with('leaveType:id,name,color,paid')
                 ->whereIn('user_id', $userIds)
                 ->whereBetween('leave_date', [$startStr, $endStr])
+                ->whereHas('leaveType', fn ($lt) => $lt->where($flagCol, true))
                 ->get()
                 ->groupBy('user_id');
 
             $upcomingByUser = Leave::whereIn('user_id', $userIds)
                 ->where('leave_date', '>', $todayStr)
                 ->where('status', '!=', 'rejected')
+                ->whereHas('leaveType', fn ($lt) => $lt->where($flagCol, true))
                 ->get()
                 ->groupBy('user_id');
         }

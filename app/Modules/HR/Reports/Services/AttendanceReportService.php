@@ -244,4 +244,46 @@ class AttendanceReportService
             ],
         ];
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function employeeBreakdown(User $targetUser, string $startDate, string $endDate): array
+    {
+        $tz = AttendancePolicyService::COMPANY_TIMEZONE;
+        $startLocal = Carbon::parse($startDate, $tz)->startOfDay();
+        $endLocal = Carbon::parse($endDate, $tz)->endOfDay();
+        if ($endLocal->lt($startLocal)) {
+            $endLocal = $startLocal->copy()->endOfDay();
+        }
+
+        $atts = Attendance::with('shift:id,name')
+            ->where('user_id', $targetUser->id)
+            ->whereBetween('clock_in_time', [$startLocal->copy()->setTimezone('UTC'), $endLocal->copy()->setTimezone('UTC')])
+            ->orderBy('clock_in_time')
+            ->get();
+
+        $entries = $atts->map(function (Attendance $a) use ($tz) {
+            $inLocal = $a->clock_in_time?->copy()->setTimezone($tz);
+            $outLocal = $a->clock_out_time?->copy()->setTimezone($tz);
+            $mins = ($inLocal && $outLocal) ? max(0, (int) $inLocal->diffInMinutes($outLocal)) : 0;
+
+            return [
+                'id' => $a->id,
+                'date' => $inLocal?->format('D, d M Y') ?? '—',
+                'shift' => $a->shift?->name ?? 'Default',
+                'clock_in' => $inLocal?->format('h:i A') ?? '—',
+                'clock_out' => $outLocal?->format('h:i A') ?? '—',
+                'hours' => $mins > 0 ? sprintf('%dh %02dm', intdiv($mins, 60), $mins % 60) : '—',
+                'status' => $a->half_day ? 'Half Day' : ($a->late ? 'Late' : 'On Time'),
+                'working_from' => $a->working_from ?: 'office',
+            ];
+        })->values()->all();
+
+        return [
+            'user_id' => $targetUser->id,
+            'name' => $targetUser->name,
+            'entries' => $entries,
+        ];
+    }
 }

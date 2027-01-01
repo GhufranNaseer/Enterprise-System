@@ -386,7 +386,16 @@ export default function EmployeeShow({
                     <EmployeeContactsPanel employeeId={employee.id} contacts={contacts} canManage={can.manage_contacts} />
                 </TabsContent>
 
-                <TabsContent value="shifts">
+                <TabsContent value="shifts" className="space-y-3">
+                    <div className="flex items-center justify-between">
+                        <p className="text-xs text-muted-foreground">Assigned shift roster overrides and schedules.</p>
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href="/shifts?tab=change_requests">
+                                <CalendarClock className="mr-1.5 h-3.5 w-3.5" />
+                                Request Shift Change
+                            </Link>
+                        </Button>
+                    </div>
                     <Card className="overflow-hidden">
                         {shifts.length === 0 ? (
                             <p className="p-6 text-center text-xs text-muted-foreground">No custom shift roster entries assigned.</p>

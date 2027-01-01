@@ -257,6 +257,17 @@ class AttendanceBulkClockController extends Controller
 
         $shiftId = $this->policy->resolveShiftId($actor->id, $dateStr, $setting);
         $shift = $shiftId ? Shift::find($shiftId) : $setting->defaultShift;
+
+        if ($shift && $shift->early_clock_in !== null && (int) $shift->early_clock_in > 0 && $shift->office_start_time) {
+            $shiftStartLocal = Carbon::parse("{$dateStr} {$shift->office_start_time}", $tz);
+            $earliestAllowed = $shiftStartLocal->copy()->subMinutes((int) $shift->early_clock_in);
+            if ($nowLocal->lt($earliestAllowed)) {
+                return back()->withErrors([
+                    'clock_in' => "Clock-in denied: earliest allowed clock-in for {$shift->name} is {$earliestAllowed->format('h:i A')}.",
+                ]);
+            }
+        }
+
         $maxClockIns = (int) ($shift?->clockin_in_day ?? $setting->clockin_in_day ?? 1);
 
         if ($maxClockIns > 0 && $todayAtts->count() >= $maxClockIns) {

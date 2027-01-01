@@ -105,6 +105,7 @@ class EnforceModulePermissions
         // HR & System Reports
         'reports.index' => ['view_attendance_report', 'view_leave_report'],
         'reports.attendance.export' => ['view_attendance_report'],
+        'reports.attendance.breakdown' => ['view_attendance_report'],
         'reports.leaves.export' => ['view_leave_report'],
         'reports.leaves.breakdown' => ['view_leave_report'],
 

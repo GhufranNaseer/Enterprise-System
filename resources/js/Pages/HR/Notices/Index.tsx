@@ -26,6 +26,7 @@ export default function NoticesIndex({ notices, departments, filters, can }: Not
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editing, setEditing] = useState<NoticeItem | null>(null);
     const [deleting, setDeleting] = useState<NoticeItem | null>(null);
+    const [readByNotice, setReadByNotice] = useState<NoticeItem | null>(null);
 
     const form = useForm({
         heading: '',
@@ -172,9 +173,13 @@ export default function NoticesIndex({ notices, departments, filters, can }: Not
                                             <span>•</span>
                                             <span>{n.created_at_label}</span>
                                             <span>•</span>
-                                            <span className="inline-flex items-center gap-1">
+                                            <button
+                                                type="button"
+                                                onClick={() => setReadByNotice(n)}
+                                                className="inline-flex items-center gap-1 underline-offset-2 hover:text-foreground hover:underline"
+                                            >
                                                 <Eye className="h-3 w-3" /> {n.views_count} read
-                                            </span>
+                                            </button>
                                         </div>
                                     </div>
 
@@ -271,6 +276,26 @@ export default function NoticesIndex({ notices, departments, filters, can }: Not
                         </Button>
                     </div>
                 </form>
+            </ActionDrawer>
+
+            <ActionDrawer
+                open={Boolean(readByNotice)}
+                onOpenChange={(o) => !o && setReadByNotice(null)}
+                title={`Read By (${readByNotice?.views_count ?? 0})`}
+                description={readByNotice?.heading ?? ''}
+            >
+                <div className="space-y-2">
+                    {!readByNotice?.read_by?.length ? (
+                        <p className="py-6 text-center text-xs text-muted-foreground">No employees have marked this notice as read yet.</p>
+                    ) : (
+                        readByNotice.read_by.map((u) => (
+                            <div key={u.user_id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-xs">
+                                <span className="font-medium">{u.name}</span>
+                                <span className="text-[11px] text-muted-foreground tabular-nums">{u.read_at_label}</span>
+                            </div>
+                        ))
+                    )}
+                </div>
             </ActionDrawer>
 
             <ConfirmDialog

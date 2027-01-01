@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowUpDown, Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ActionDrawer } from '@/components/erp/ActionDrawer';
 import { KpiStrip } from '@/components/erp/KpiStrip';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +32,32 @@ export function AttendanceReportPanel({
 }) {
     const [sortKey, setSortKey] = useState<SortKey>('name');
     const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+    const [selectedRow, setSelectedRow] = useState<AttendanceReportRow | null>(null);
+    const [breakdownEntries, setBreakdownEntries] = useState<Array<{
+        id: number;
+        date: string;
+        shift: string;
+        clock_in: string;
+        clock_out: string;
+        hours: string;
+        status: string;
+        working_from: string;
+    }>>([]);
+    const [loadingBreakdown, setLoadingBreakdown] = useState(false);
+
+    const openBreakdown = async (row: AttendanceReportRow) => {
+        setSelectedRow(row);
+        setLoadingBreakdown(true);
+        try {
+            const res = await fetch(`/reports/attendance/${row.user_id}`, { headers: { Accept: 'application/json' } });
+            if (res.ok) {
+                const json = await res.json();
+                setBreakdownEntries(json.entries ?? []);
+            }
+        } finally {
+            setLoadingBreakdown(false);
+        }
+    };
 
     const toggleSort = (key: SortKey) => {
         if (sortKey === key) {
@@ -121,7 +148,7 @@ export function AttendanceReportPanel({
                                 </tr>
                             ) : (
                                 sortedRows.map((r) => (
-                                    <tr key={r.user_id} className="hover:bg-muted/25">
+                                    <tr key={r.user_id} onClick={() => openBreakdown(r)} className="cursor-pointer hover:bg-muted/25">
                                         <td className="px-3.5 py-2.5">
                                             <div className="flex items-center gap-2.5">
                                                 <Avatar className="h-7 w-7 shrink-0">
@@ -131,6 +158,7 @@ export function AttendanceReportPanel({
                                                 <div className="min-w-0">
                                                     <Link
                                                         href={`/employees/${r.employee_id}`}
+                                                        onClick={(e) => e.stopPropagation()}
                                                         className="font-medium text-foreground hover:text-primary hover:underline"
                                                     >
                                                         {r.name}
@@ -172,6 +200,38 @@ export function AttendanceReportPanel({
                     </table>
                 </div>
             </Card>
+
+            <ActionDrawer
+                open={Boolean(selectedRow)}
+                onOpenChange={(o) => !o && setSelectedRow(null)}
+                title={selectedRow ? `${selectedRow.name} — Attendance Breakdown` : 'Attendance Breakdown'}
+                description={selectedRow ? `${selectedRow.employee_code} · ${selectedRow.present} present · ${selectedRow.total_hours}` : ''}
+            >
+                {loadingBreakdown ? (
+                    <p className="py-6 text-center text-xs text-muted-foreground">Loading attendance entries...</p>
+                ) : breakdownEntries.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-muted-foreground">No attendance punches recorded in this period.</p>
+                ) : (
+                    <div className="space-y-2">
+                        {breakdownEntries.map((entry) => (
+                            <div key={entry.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-xs">
+                                <div>
+                                    <p className="font-medium">{entry.date}</p>
+                                    <p className="text-[11px] text-muted-foreground">
+                                        {entry.clock_in} – {entry.clock_out} · {entry.shift}
+                                    </p>
+                                </div>
+                                <div className="text-right">
+                                    <Badge variant={entry.status === 'Late' ? 'warning' : entry.status === 'Half Day' ? 'secondary' : 'outline'} className="text-[10px]">
+                                        {entry.status}
+                                    </Badge>
+                                    <p className="mt-0.5 text-[11px] font-mono text-muted-foreground tabular-nums">{entry.hours}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </ActionDrawer>
         </div>
     );
 }
