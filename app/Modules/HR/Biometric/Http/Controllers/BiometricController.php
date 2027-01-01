@@ -69,13 +69,48 @@ class BiometricController extends Controller
             ->limit(50)
             ->get();
 
+        $machineUsers = BiometricRawLog::query()
+            ->selectRaw('biometric_user_id, device_sn, COUNT(*) as punch_count, MAX(punch_time) as last_punch')
+            ->groupBy('biometric_user_id', 'device_sn')
+            ->orderByDesc('last_punch')
+            ->limit(100)
+            ->get();
+
+        $stats = [
+            'totalDevices' => $devices->count(),
+            'activeDevices' => $devices->where('is_active', true)->count(),
+            'totalMappings' => $mappings->count(),
+            'pendingLogs' => BiometricRawLog::where('status', 'pending')->count(),
+            'failedLogs' => BiometricRawLog::where('status', 'failed')->count(),
+            'processedToday' => BiometricRawLog::where('status', 'processed')->whereDate('punch_time', today())->count(),
+        ];
+
+        $user = $request->user();
+        $can = [
+            'view_dashboard' => $user->can('view_biometric_dashboard'),
+            'view_devices' => $user->can('view_biometric_devices'),
+            'manage_devices' => $user->can('manage_biometric_devices'),
+            'view_mappings' => $user->can('view_biometric_mappings'),
+            'manage_mappings' => $user->can('manage_biometric_mappings'),
+            'view_logs' => $user->can('view_biometric_logs'),
+            'reprocess_logs' => $user->can('reprocess_biometric_logs'),
+            'view_history' => $user->can('view_biometric_history'),
+            'view_commands' => $user->can('view_biometric_commands'),
+            'manage_commands' => $user->can('manage_biometric_commands'),
+            'view_reports' => $user->can('view_biometric_reports'),
+            'export_reports' => $user->can('export_biometric_reports'),
+        ];
+
         return Inertia::render('HR/Biometric/Index', [
             'activeTab' => $tab,
+            'stats' => $stats,
             'devices' => $devices,
             'mappings' => $mappings,
+            'machineUsers' => $machineUsers,
             'rawLogs' => $rawLogs,
             'syncHistories' => $syncHistories,
             'commands' => $commands,
+            'can' => $can,
             'filters' => [
                 'search' => $search,
                 'status' => $status,
@@ -162,5 +197,44 @@ class BiometricController extends Controller
     {
         $deleted = $this->processingService->purgeEmptyHistories();
         return back()->with('success', "Purged {$deleted} empty sync history records.");
+    }
+
+    public function retryCommand(int $id): RedirectResponse
+    {
+        $cmd = BiometricCommand::findOrFail($id);
+        $cmd->update(['status' => 'pending', 'sent_at' => now()]);
+        return back()->with('success', "Command #{$cmd->id} queued for retry.");
+    }
+
+    public function cancelCommand(int $id): RedirectResponse
+    {
+        $cmd = BiometricCommand::findOrFail($id);
+        $cmd->update(['status' => 'cancelled']);
+        return back()->with('success', "Command #{$cmd->id} cancelled.");
+    }
+
+    public function exportReports(Request $request)
+    {
+        $logs = BiometricRawLog::with('user:id,name')
+            ->orderByDesc('punch_time')
+            ->limit(1000)
+            ->get();
+
+        return response()->streamDownload(function () use ($logs) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['ID', 'Device SN', 'Biometric User ID', 'Employee', 'Punch Time', 'State', 'Status']);
+            foreach ($logs as $log) {
+                fputcsv($out, [
+                    $log->id,
+                    $log->device_sn,
+                    $log->biometric_user_id,
+                    $log->user?->name ?? 'Unmapped',
+                    $log->punch_time,
+                    $log->state,
+                    $log->status,
+                ]);
+            }
+            fclose($out);
+        }, 'biometric-report-' . now()->format('Y-m-d') . '.csv');
     }
 }

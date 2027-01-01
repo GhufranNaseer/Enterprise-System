@@ -18,6 +18,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/biometric/logs/reprocess-all', [BiometricController::class, 'reprocessAll'])->name('biometric.logs.reprocess-all');
     Route::post('/biometric/logs/{id}/reprocess', [BiometricController::class, 'reprocessLog'])->name('biometric.logs.reprocess');
     Route::post('/biometric/history/purge-empty', [BiometricController::class, 'purgeEmptyHistory'])->name('biometric.history.purge-empty');
+    Route::post('/biometric/commands/{id}/retry', [BiometricController::class, 'retryCommand'])->name('biometric.commands.retry');
+    Route::post('/biometric/commands/{id}/cancel', [BiometricController::class, 'cancelCommand'])->name('biometric.commands.cancel');
+    Route::get('/biometric/reports/export', [BiometricController::class, 'exportReports'])->name('biometric.reports.export');
 });
 
 Route::post('/api/biometric/webhook', [WebhookController::class, 'handle'])

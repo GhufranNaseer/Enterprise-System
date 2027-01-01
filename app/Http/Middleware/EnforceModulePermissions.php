@@ -122,6 +122,9 @@ class EnforceModulePermissions
         'biometric.logs.reprocess-all' => ['reprocess_biometric_logs'],
         'biometric.logs.reprocess' => ['reprocess_biometric_logs'],
         'biometric.history.purge-empty' => ['view_biometric_history'],
+        'biometric.commands.retry' => ['manage_biometric_commands'],
+        'biometric.commands.cancel' => ['manage_biometric_commands'],
+        'biometric.reports.export' => ['export_biometric_reports', 'view_biometric_reports'],
 
         // HR & System Reports
         'reports.index' => ['view_attendance_report', 'view_leave_report'],
