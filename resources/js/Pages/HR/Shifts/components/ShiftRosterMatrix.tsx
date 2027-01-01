@@ -36,6 +36,7 @@ export function ShiftRosterMatrix({
     canManage,
     bulkOpen,
     onBulkOpenChange,
+    weekStartFrom = '1',
 }: {
     month: number;
     year: number;

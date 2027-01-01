@@ -3,6 +3,7 @@
 namespace App\Modules\HR\Attendance\Services;
 
 use App\Models\User;
+use App\Modules\Core\Settings\Models\CompanySetting;
 use App\Modules\HR\Attendance\Models\Attendance;
 use App\Modules\HR\Attendance\Models\AttendanceAuditLog;
 use App\Modules\HR\Attendance\Models\AttendanceSetting;
@@ -13,6 +14,16 @@ use Carbon\Carbon;
 class AttendancePolicyService
 {
     public const COMPANY_TIMEZONE = 'Asia/Karachi';
+
+    public static function companyTimezone(): string
+    {
+        try {
+            $tz = CompanySetting::first()?->timezone;
+            return $tz ?: self::COMPANY_TIMEZONE;
+        } catch (\Throwable) {
+            return self::COMPANY_TIMEZONE;
+        }
+    }
 
     /**
      * @return array<int, int>
@@ -124,7 +135,7 @@ class AttendancePolicyService
 
         $isHalf = false;
         if (!empty($halfMarkStr)) {
-            $halfThreshold = Carbon::parse("{$dateStr} {$halfMarkStr}", self::COMPANY_TIMEZONE);
+            $halfThreshold = Carbon::parse("{$dateStr} {$halfMarkStr}", self::companyTimezone());
             if ($clockInLocal->greaterThanOrEqualTo($halfThreshold)) {
                 $isHalf = true;
             }
@@ -132,7 +143,7 @@ class AttendancePolicyService
 
         $isLate = false;
         if (!$isHalf) {
-            $lateThreshold = Carbon::parse("{$dateStr} {$startStr}", self::COMPANY_TIMEZONE)->addMinutes($graceMins);
+            $lateThreshold = Carbon::parse("{$dateStr} {$startStr}", self::companyTimezone())->addMinutes($graceMins);
             if ($clockInLocal->greaterThan($lateThreshold)) {
                 $isLate = true;
             }
