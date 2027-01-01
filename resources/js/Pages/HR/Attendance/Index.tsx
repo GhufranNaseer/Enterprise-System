@@ -99,7 +99,7 @@ export default function AttendanceIndex({
                 ...params,
                 reporting_team: nextReporting ? '1' : '0',
             },
-            { preserveState: true, preserveScroll: true, replace: true },
+            { preserveState: true, preserveScroll: true, replace: true, only: ['view', 'month', 'year', 'daysInMonth', 'dayHeaders', 'summaryRows', 'hourRows', 'byMemberData', 'mapLocations', 'mapDate', 'auditLogs', 'records', 'todayOverview', 'todayDateFormatted', 'todayStats', 'stats', 'filters'] },
         );
     };
 
@@ -116,7 +116,7 @@ export default function AttendanceIndex({
 
     const clearFilters = () => {
         setSearch('');
-        router.get('/attendance', { view, month, year }, { preserveState: true, preserveScroll: true, replace: true });
+        router.get('/attendance', { view, month, year }, { preserveState: true, preserveScroll: true, replace: true, only: ['view', 'month', 'year', 'daysInMonth', 'dayHeaders', 'summaryRows', 'hourRows', 'byMemberData', 'mapLocations', 'mapDate', 'auditLogs', 'records', 'todayOverview', 'todayDateFormatted', 'todayStats', 'stats', 'filters'] });
     };
 
     const openMarkDrawer = (userId?: number, date?: string) => {

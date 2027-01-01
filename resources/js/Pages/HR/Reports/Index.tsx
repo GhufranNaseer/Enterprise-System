@@ -46,7 +46,7 @@ export default function HrReportsIndex({
                 search,
                 ...overrides,
             },
-            { preserveState: true, replace: true },
+            { preserveState: true, replace: true, only: ['tab', 'attendanceReport', 'leaveReport', 'filters'] },
         );
     };
 

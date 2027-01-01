@@ -78,13 +78,13 @@ export default function LeavesIndex({
                 ...patch,
                 reporting_team: nextReportingTeam ? '1' : '0',
             },
-            { preserveState: true, preserveScroll: true, replace: true },
+            { preserveState: true, preserveScroll: true, replace: true, only: ['view', 'month', 'year', 'calendarLeaves', 'leaves', 'stats', 'filters'] },
         );
     };
 
     const clearAllFilters = () => {
         setSearch('');
-        router.get('/leaves', { view, per_page: filters.per_page }, { preserveState: true, preserveScroll: true, replace: true });
+        router.get('/leaves', { view, per_page: filters.per_page }, { preserveState: true, preserveScroll: true, replace: true, only: ['view', 'month', 'year', 'calendarLeaves', 'leaves', 'stats', 'filters'] });
     };
 
     const hasActiveFilters =

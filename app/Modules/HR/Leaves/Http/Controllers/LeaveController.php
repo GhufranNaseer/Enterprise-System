@@ -320,7 +320,7 @@ class LeaveController extends Controller
             'leaves' => $paginator,
             'stats' => $stats,
             'personalQuotas' => $personalQuotas,
-            'holidayDates' => Holiday::orderBy('date')->pluck('date')->map(fn ($d) => Carbon::parse($d)->format('Y-m-d'))->values()->all(),
+            'holidayDates' => fn () => Holiday::orderBy('date')->pluck('date')->map(fn ($d) => Carbon::parse($d)->format('Y-m-d'))->values()->all(),
             'reportingTeamCount' => $reportingTeamCount,
             'reportingPermission' => $reportingPermission,
             'can' => [
@@ -345,7 +345,7 @@ class LeaveController extends Controller
                 'dir' => $sortDir,
                 'per_page' => $perPage,
             ],
-            'employees' => $empListQuery
+            'employees' => fn () => $empListQuery
                 ->with(['employee:id,user_id,employee_code,designation_id', 'employee.designation:id,name'])
                 ->orderBy('name')
                 ->get(['id', 'name', 'email', 'image'])
@@ -357,7 +357,7 @@ class LeaveController extends Controller
                     'image_url' => $u->image_url,
                     'initials' => $u->initials,
                 ]),
-            'leaveTypes' => LeaveType::orderBy('id')->get(['id', 'name', 'badge_code', 'color', 'paid', 'monthly_limit', 'show_counter_on_create']),
+            'leaveTypes' => fn () => LeaveType::orderBy('id')->get(['id', 'name', 'badge_code', 'color', 'paid', 'monthly_limit', 'show_counter_on_create']),
         ]);
     }
 
