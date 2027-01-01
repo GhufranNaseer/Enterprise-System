@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { CalendarDays, CalendarPlus, LayoutGrid, List, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Calendar, CalendarDays, CalendarPlus, LayoutGrid, List, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/erp/ConfirmDialog';
@@ -16,6 +16,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { AppLayout } from '@/Layouts/AppLayout';
+import { HolidayCalendarView } from './components/HolidayCalendarView';
 import { HolidayFormDrawers } from './components/HolidayFormDrawers';
 import type { HolidayRow, HolidaysPageProps } from './types';
 
@@ -36,9 +37,10 @@ const MONTHS = [
 ];
 
 export default function HolidaysIndex({ holidays, availableYears, filters, can }: HolidaysPageProps) {
-    const [viewMode, setViewMode] = useState<'list' | 'grouped'>('list');
+    const [viewMode, setViewMode] = useState<'list' | 'grouped' | 'calendar'>('list');
     const [search, setSearch] = useState(filters.search);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [prefillDate, setPrefillDate] = useState<string>('');
     const [defaultsOpen, setDefaultsOpen] = useState(false);
     const [editing, setEditing] = useState<HolidayRow | null>(null);
     const [deleting, setDeleting] = useState<HolidayRow | null>(null);
@@ -167,11 +169,37 @@ export default function HolidaysIndex({ holidays, availableYears, filters, can }
                             >
                                 <LayoutGrid className="mr-1 h-3.5 w-3.5" /> By Month
                             </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={viewMode === 'calendar' ? 'secondary' : 'ghost'}
+                                className="h-7 px-2.5 text-xs"
+                                onClick={() => setViewMode('calendar')}
+                            >
+                                <Calendar className="mr-1 h-3.5 w-3.5" /> Calendar
+                            </Button>
                         </div>
                     </div>
                 </Card>
 
-                {viewMode === 'list' ? (
+                {viewMode === 'calendar' ? (
+                    <HolidayCalendarView
+                        holidays={holidays}
+                        initialYear={numericYear}
+                        initialMonth={filters.month !== 'all' ? Number(filters.month) : new Date().getMonth() + 1}
+                        canAdd={can.add}
+                        onAddDate={(dateStr) => {
+                            setEditing(null);
+                            setPrefillDate(dateStr);
+                            setDrawerOpen(true);
+                        }}
+                        onEditHoliday={(h) => {
+                            setPrefillDate('');
+                            setEditing(h);
+                            setDrawerOpen(true);
+                        }}
+                    />
+                ) : viewMode === 'list' ? (
                     <Card className="overflow-hidden">
                         <div className="overflow-x-auto" role="region" aria-label="Company Holidays" tabIndex={0}>
                             <table className="w-full text-xs">
@@ -296,8 +324,12 @@ export default function HolidaysIndex({ holidays, availableYears, filters, can }
 
             <HolidayFormDrawers
                 open={drawerOpen}
-                onOpenChange={setDrawerOpen}
+                onOpenChange={(open) => {
+                    setDrawerOpen(open);
+                    if (!open) setPrefillDate('');
+                }}
                 editing={editing}
+                prefillDate={prefillDate}
                 defaultsOpen={defaultsOpen}
                 onDefaultsOpenChange={setDefaultsOpen}
                 currentYear={numericYear}

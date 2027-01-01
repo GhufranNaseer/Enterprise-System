@@ -29,6 +29,7 @@ export function HolidayFormDrawers({
     open,
     onOpenChange,
     editing,
+    prefillDate,
     defaultsOpen,
     onDefaultsOpenChange,
     currentYear,
@@ -36,6 +37,7 @@ export function HolidayFormDrawers({
     open: boolean;
     onOpenChange: (open: boolean) => void;
     editing: HolidayRow | null;
+    prefillDate?: string;
     defaultsOpen: boolean;
     onDefaultsOpenChange: (open: boolean) => void;
     currentYear: number;
@@ -62,13 +64,13 @@ export function HolidayFormDrawers({
             });
         } else {
             form.setData({
-                date: '',
+                date: prefillDate || '',
                 occasion: '',
                 holiday_type: 'Gazetted',
             });
         }
         form.clearErrors();
-    }, [open, editing]);
+    }, [open, editing, prefillDate]);
 
     const submitHoliday = (e: React.FormEvent) => {
         e.preventDefault();
