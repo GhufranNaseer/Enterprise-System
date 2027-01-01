@@ -39,6 +39,12 @@ Whenever asked to build, migrate, fix, or enhance any ERP module (HR, CRM, Proje
 - **Component-Level Rendering & Anti-Reload Optimization**:
   - **No Unnecessary Page Reloads**: Never call `router.get()` just to switch local tabs when props are already present; update local state and use `window.history.replaceState` for URL sync, or use Inertia partial reloads (`only: [...]`) when fetching fresh server data.
   - **Isolated Component State**: Keep form state (`useForm`) and heavy sub-panels inside their own dedicated components (e.g. `components/*Panel.tsx`) so unrelated sibling panels do not re-render when one panel updates.
+- **Zero Fake / Unwired Controls Rule**:
+  - No setting toggle, filter, or action button may be saved to UI/DB without an actual runtime consumer (controller, service, middleware, or cron) and a PHPUnit test proving it works end-to-end.
+- **Performance, Partial Reloads & DB Optimization Rule**:
+  - Every filter, search, sort, and pagination `router.get()` call MUST use Inertia Partial Reloads (`only: [...]`) so static dropdowns/headers are not reloaded.
+  - Wrap static/dropdown props (`employees`, `departments`, `designations`, `shifts`, `leaveTypes`) in Inertia lazy closures (`fn () => ...`) so partial reloads skip their DB queries completely.
+  - Strictly avoid N+1 queries (use `with()` eager loading) and wrap static UI bars/headers in `React.memo` to prevent unnecessary re-renders.
 
 ### Phase 2 — SQL Schema & Cross-Module Relationship Scan (`pms_badar` ↔ `pms_revemp`)
 - Query and compare `pms_badar` vs `pms_revemp` table schemas, column types, enums (`'yes'/'no'` vs `boolean`), foreign keys, JSON columns, and row counts before writing queries.
