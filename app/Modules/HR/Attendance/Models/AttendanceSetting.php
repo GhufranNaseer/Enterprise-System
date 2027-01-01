@@ -18,6 +18,17 @@ class AttendanceSetting extends Model
         'clockin_in_day',
         'employee_clock_in_out',
         'show_clock_in_button',
+        'auto_clock_in',
+        'auto_clock_in_location',
+        'save_current_location',
+        'ip_check',
+        'ip_address',
+        'radius_check',
+        'radius',
+        'week_start_from',
+        'allow_shift_change',
+        'alert_after_status',
+        'alert_after',
         'office_open_days',
         'default_shift_id',
     ];
@@ -26,8 +37,21 @@ class AttendanceSetting extends Model
     {
         return [
             'office_open_days' => 'array',
+            'ip_address' => 'array',
             'employee_clock_in_out' => 'boolean',
             'show_clock_in_button' => 'boolean',
+            'auto_clock_in' => 'boolean',
+            'save_current_location' => 'boolean',
+            'ip_check' => 'boolean',
+            'radius_check' => 'boolean',
+            'allow_shift_change' => 'boolean',
+            'alert_after_status' => 'boolean',
+            'late_mark_duration' => 'integer',
+            'late_mark_count_deduction' => 'integer',
+            'half_day_count_deduction' => 'integer',
+            'clockin_in_day' => 'integer',
+            'radius' => 'integer',
+            'alert_after' => 'integer',
         ];
     }
 

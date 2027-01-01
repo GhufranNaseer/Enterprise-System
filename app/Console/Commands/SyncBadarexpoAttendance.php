@@ -108,6 +108,10 @@ class SyncBadarexpoAttendance extends Command
                 }
 
                 $defaultShiftRow = $defaultShiftId ? DB::table('shifts')->where('id', $defaultShiftId)->first() : null;
+                $rawIps = !empty($srcSet['ip_address']) ? json_decode((string) $srcSet['ip_address'], true) : [];
+                $cleanIps = is_array($rawIps)
+                    ? array_values(array_filter(array_map(static fn ($v) => is_string($v) ? trim($v) : '', $rawIps)))
+                    : [];
 
                 DB::table('attendance_settings')->updateOrInsert(
                     ['id' => 1],
@@ -121,6 +125,17 @@ class SyncBadarexpoAttendance extends Command
                         'clockin_in_day' => (int) ($defaultShiftRow->clockin_in_day ?? $srcSet['clockin_in_day'] ?? 1),
                         'employee_clock_in_out' => ($srcSet['employee_clock_in_out'] ?? 'no') === 'yes' ? 1 : 0,
                         'show_clock_in_button' => ($srcSet['show_clock_in_button'] ?? 'no') === 'yes' ? 1 : 0,
+                        'auto_clock_in' => ($srcSet['auto_clock_in'] ?? 'no') === 'yes' ? 1 : 0,
+                        'auto_clock_in_location' => $srcSet['auto_clock_in_location'] ?: 'office',
+                        'save_current_location' => !empty($srcSet['save_current_location']) ? 1 : 0,
+                        'ip_check' => ($srcSet['ip_check'] ?? 'no') === 'yes' ? 1 : 0,
+                        'ip_address' => json_encode($cleanIps),
+                        'radius_check' => ($srcSet['radius_check'] ?? 'no') === 'yes' ? 1 : 0,
+                        'radius' => is_numeric($srcSet['radius'] ?? null) ? (int) $srcSet['radius'] : null,
+                        'week_start_from' => (string) ($srcSet['week_start_from'] ?? '1'),
+                        'allow_shift_change' => !empty($srcSet['allow_shift_change']) ? 1 : 0,
+                        'alert_after_status' => !empty($srcSet['alert_after_status']) ? 1 : 0,
+                        'alert_after' => is_numeric($srcSet['alert_after'] ?? null) ? (int) $srcSet['alert_after'] : 60,
                         'office_open_days' => $openDaysJson,
                         'default_shift_id' => $defaultShiftId,
                         'created_at' => $srcSet['created_at'] ?? now(),
@@ -140,11 +155,14 @@ class SyncBadarexpoAttendance extends Command
                 if (!isset($validUserIds[$uid]) || !isset($validShiftIds[$sid])) {
                     continue;
                 }
+                $addedBy = !empty($sch['added_by']) && isset($validUserIds[(int) $sch['added_by']]) ? (int) $sch['added_by'] : null;
                 DB::table('shift_schedules')->insert([
                     'id' => (int) $sch['id'],
                     'user_id' => $uid,
                     'shift_id' => $sid,
+                    'added_by' => $addedBy,
                     'date' => $sch['date'],
+                    'remarks' => $sch['remarks'] ? substr((string) $sch['remarks'], 0, 500) : null,
                     'created_at' => $sch['created_at'] ?? now(),
                     'updated_at' => $sch['updated_at'] ?? now(),
                 ]);
@@ -156,12 +174,14 @@ class SyncBadarexpoAttendance extends Command
             DB::table('holidays')->truncate();
             $srcHolidays = $src->query('SELECT * FROM holidays ORDER BY date, id')->fetchAll();
             foreach ($srcHolidays as $h) {
+                $hAddedBy = !empty($h['added_by']) && isset($validUserIds[(int) $h['added_by']]) ? (int) $h['added_by'] : null;
                 DB::table('holidays')->insert([
                     'id' => (int) $h['id'],
                     'date' => $h['date'],
                     'occasion' => $h['occassion'] ?: 'Holiday',
                     'holiday_type' => $h['holiday_type'] ?: null,
                     'event_id' => is_numeric($h['event_id'] ?? null) ? (int) $h['event_id'] : null,
+                    'added_by' => $hAddedBy,
                     'created_at' => $h['created_at'] ?? now(),
                     'updated_at' => $h['updated_at'] ?? now(),
                 ]);
