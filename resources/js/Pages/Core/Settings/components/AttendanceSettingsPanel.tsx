@@ -36,6 +36,8 @@ export function AttendanceSettingsPanel({
         ...attendanceSetting,
         halfday_mark_time: attendanceSetting.halfday_mark_time ?? '',
         ip_address: attendanceSetting.ip_address?.length ? attendanceSetting.ip_address : [''],
+        monthly_report: attendanceSetting.monthly_report ?? true,
+        monthly_report_roles: attendanceSetting.monthly_report_roles ?? ['admin', 'human-resource'],
         default_shift_id: attendanceSetting.default_shift_id ? String(attendanceSetting.default_shift_id) : 'none',
     });
 
@@ -254,6 +256,41 @@ export function AttendanceSettingsPanel({
                             onCheckedChange={(v) => form.setData('show_clock_in_button', v)}
                         />
                     </div>
+
+                    <div className="flex items-center justify-between rounded-lg border border-border p-3">
+                        <div>
+                            <div className="text-xs font-semibold text-foreground">Monthly Attendance Report</div>
+                            <div className="text-[11px] text-muted-foreground">Send automated monthly summary to selected roles</div>
+                        </div>
+                        <Switch
+                            checked={Boolean(form.data.monthly_report)}
+                            onCheckedChange={(v) => form.setData('monthly_report', v)}
+                        />
+                    </div>
+                    {form.data.monthly_report && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 sm:col-span-2">
+                            <span className="text-[11px] font-medium text-muted-foreground mr-1">Report Roles:</span>
+                            {['admin', 'human-resource', 'System Admin', 'Project Manager'].map((roleName) => {
+                                const roles = form.data.monthly_report_roles ?? [];
+                                const active = roles.includes(roleName);
+                                return (
+                                    <Button
+                                        key={roleName}
+                                        type="button"
+                                        size="sm"
+                                        variant={active ? 'default' : 'outline'}
+                                        className="h-7 px-2.5 text-[11px]"
+                                        onClick={() => {
+                                            const next = active ? roles.filter((r) => r !== roleName) : [...roles, roleName];
+                                            form.setData('monthly_report_roles', next);
+                                        }}
+                                    >
+                                        {roleName}
+                                    </Button>
+                                );
+                            })}
+                        </div>
+                    )}
 
                     <div className="flex items-center justify-between rounded-lg border border-border p-3">
                         <div>

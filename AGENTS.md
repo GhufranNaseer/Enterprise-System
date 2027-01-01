@@ -39,8 +39,10 @@ Whenever asked to build, migrate, fix, or enhance any ERP module (HR, CRM, Proje
 - **Component-Level Rendering & Anti-Reload Optimization**:
   - **No Unnecessary Page Reloads**: Never call `router.get()` just to switch local tabs when props are already present; update local state and use `window.history.replaceState` for URL sync, or use Inertia partial reloads (`only: [...]`) when fetching fresh server data.
   - **Isolated Component State**: Keep form state (`useForm`) and heavy sub-panels inside their own dedicated components (e.g. `components/*Panel.tsx`) so unrelated sibling panels do not re-render when one panel updates.
-- **Zero Fake / Unwired Controls Rule**:
-  - No setting toggle, filter, or action button may be saved to UI/DB without an actual runtime consumer (controller, service, middleware, or cron) and a PHPUnit test proving it works end-to-end.
+- **Zero Fake / Demo / Unwired Controls (Hard Gate)**:
+  - No setting column or validation is considered complete unless its **UI control**, **runtime consumer** (controller/service/cron), and **PHPUnit test** all three exist.
+  - No UI toggle, button, or filter may be dummy/demo; every control MUST be wired to a real DB/service action.
+  - Any value (`timezone`, `date_format`, `time_format`, `currency`, deduction ratios, limits) stored in a `*_settings` table MUST NEVER be hardcoded — always read it dynamically from the settings table with a safe fallback.
 - **Performance, Partial Reloads & DB Optimization Rule**:
   - Every filter, search, sort, and pagination `router.get()` call MUST use Inertia Partial Reloads (`only: [...]`) so static dropdowns/headers are not reloaded.
   - Wrap static/dropdown props (`employees`, `departments`, `designations`, `shifts`, `leaveTypes`) in Inertia lazy closures (`fn () => ...`) so partial reloads skip their DB queries completely.
