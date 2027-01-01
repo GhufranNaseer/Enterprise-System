@@ -32,6 +32,10 @@ Whenever asked to build, migrate, fix, or enhance any ERP module (HR, CRM, Proje
 - **UI Views, Sub-Tabs & Controls Parity Checklist (MANDATORY)**:
   - Before implementing any module, list **all** `Pms-badarexpo` Blade/Livewire views, sub-tabs, view-mode toggles (e.g., `List View`, `Calendar View`, `By Month`, `Summary`, `By Member`, `By Hour`, `Audit Logs`), modals/drawers, bulk actions, and Settings sub-tabs.
   - Design must use `Pms-Revemp`'s modern Shadcn/Tailwind design system (never copy legacy Bootstrap markup), **but every single UI view, tab, filter, and interactive action from `Pms-badarexpo` MUST be 100% present**.
+- **Observers, Events, Notifications & Crons Scan**:
+  - For every module, also scan `Pms-badarexpo`'s `app/Observers/`, `app/Events/`, `app/Notifications/`, and `app/Console/Commands/` so no automated side-effect, email/in-app notification, or scheduled job is missed.
+- **Pre-Code Audit Checklist**:
+  - Before writing code for any new module, verify a 1-page checklist covering its Controllers, Views/Tabs, Settings, Notifications, and Crons.
 
 ### Phase 2 — SQL Schema & Cross-Module Relationship Scan (`pms_badar` ↔ `pms_revemp`)
 - Query and compare `pms_badar` vs `pms_revemp` table schemas, column types, enums (`'yes'/'no'` vs `boolean`), foreign keys, JSON columns, and row counts before writing queries.
