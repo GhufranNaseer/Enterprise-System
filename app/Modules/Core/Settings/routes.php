@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Settings\Http\Controllers\BusinessAddressController;
+use App\Modules\Core\Settings\Http\Controllers\CompanyAndSecuritySettingController;
 use App\Modules\Core\Settings\Http\Controllers\LeaveSettingController;
 use App\Modules\Core\Settings\Http\Controllers\SettingsPageController;
 use Illuminate\Support\Facades\Route;
@@ -18,4 +19,9 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::put('/business-addresses/{address}', [BusinessAddressController::class, 'update'])->whereNumber('address')->name('business-addresses.update');
     Route::post('/business-addresses/{address}/default', [BusinessAddressController::class, 'setDefault'])->whereNumber('address')->name('business-addresses.default');
     Route::delete('/business-addresses/{address}', [BusinessAddressController::class, 'destroy'])->whereNumber('address')->name('business-addresses.destroy');
+
+    Route::post('/company', [CompanyAndSecuritySettingController::class, 'updateCompany'])->name('company.update');
+    Route::post('/profile', [CompanyAndSecuritySettingController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/password', [CompanyAndSecuritySettingController::class, 'updatePassword'])->name('password.update');
+    Route::post('/modules', [CompanyAndSecuritySettingController::class, 'updateModules'])->name('modules.update');
 });

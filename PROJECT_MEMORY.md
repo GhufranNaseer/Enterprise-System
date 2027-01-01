@@ -117,3 +117,9 @@
     - Added Employee Document Edit & Download (`PUT/GET /employees/{employee}/documents/{document}`) enforcing `view_documents`, `add_documents`, `edit_documents`, `delete_documents`, Emergency Contact Edit (`PUT /employees/{employee}/contacts/{contact}`), Employee Deactivation (`DELETE /employees/{employee}`), and Employees CSV Import + Sample Template (`POST /employees/import`, `GET /employees/import-template`).
   - **Live HR Reports (`/reports`)**:
     - Built `app/Modules/HR/Reports/` (`ReportController`, `AttendanceReportService`, `LeaveReportService`, `routes.php`) and `resources/js/Pages/HR/Reports/` (`Index.tsx`, `types.ts`, `AttendanceReportPanel.tsx`, `LeaveReportPanel.tsx`) enforcing `view_attendance_report` and `view_leave_report` scopes (`all/added/owned/both/none`), date-range Present/On-Time/Late/Half-Day/Leaves/Absent/Hours/Deductions/Net Payable analytics, Employee Leave Quota & Breakdown drawer (`/reports/leaves/{user}`), and streaming CSV exports (`/reports/attendance/export`, `/reports/leaves/export`).
+  - **Holidays Calendar, Shift Change Requests, Geo-Fence Radius, Notice Board & Core System Settings**:
+    - Added Monthly Calendar View (`List | By Month | Calendar`) with click-to-add/edit on `/holidays`.
+    - Added **Employee Shift Change Requests** (`/shifts?tab=change_requests`) with manager/admin approval & automatic `ShiftSchedule` sync.
+    - Added **Company Business Addresses** (`/settings?tab=business_addresses`) & Haversine **Geo-Fence Radius Enforcement** in `AttendanceBulkClockController@selfClockIn`.
+    - Added **Notice Board** (`/notices`) with department targeting, Scoped RBAC, and mark-as-read tracking (`notice_views`).
+    - Added **Company & App Settings**, **Profile & Security**, and **Module Visibility Settings** tabs in `/settings`.

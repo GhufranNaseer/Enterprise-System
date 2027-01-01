@@ -1,14 +1,17 @@
 import { Head, router } from '@inertiajs/react';
-import { Calendar, Clock, MapPin, Settings as SettingsIcon } from 'lucide-react';
+import { Building2, Calendar, Clock, LayoutGrid, MapPin, Settings as SettingsIcon, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { AttendanceSettingsPanel } from './components/AttendanceSettingsPanel';
 import { BusinessAddressesPanel } from './components/BusinessAddressesPanel';
+import { CompanySettingsPanel } from './components/CompanySettingsPanel';
 import { LeaveGeneralSettingsPanel } from './components/LeaveGeneralSettingsPanel';
 import { LeaveTypeFormDrawer } from './components/LeaveTypeFormDrawer';
 import { LeaveTypesPanel } from './components/LeaveTypesPanel';
+import { ModuleSettingsPanel } from './components/ModuleSettingsPanel';
+import { ProfileSecurityPanel } from './components/ProfileSecurityPanel';
 import type { LeaveTypeItem, SettingsPageProps } from './types';
 
 export default function SettingsIndex({
@@ -17,6 +20,9 @@ export default function SettingsIndex({
     leaveSetting,
     leaveTypes,
     businessAddresses = [],
+    companySetting,
+    moduleSettings = [],
+    profileUser,
     shifts,
     departments = [],
     designations = [],
@@ -27,12 +33,12 @@ export default function SettingsIndex({
     const canManageLeaves = can?.manage_leaves ?? true;
     const canManageCompany = (can as Record<string, boolean> | undefined)?.manage_company ?? canManageAttendance;
 
-    const [activeTab, setActiveTab] = useState<'attendance' | 'leaves' | 'leave_types' | 'business_addresses'>(tab);
+    const [activeTab, setActiveTab] = useState<'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules'>(tab);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editingType, setEditingType] = useState<LeaveTypeItem | null>(null);
 
     const switchTab = (next: string) => {
-        const valid = next as 'attendance' | 'leaves' | 'leave_types' | 'business_addresses';
+        const valid = next as 'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules';
         setActiveTab(valid);
         router.get('/settings', { tab: valid }, { preserveState: true, replace: true });
     };
@@ -83,6 +89,22 @@ export default function SettingsIndex({
                                 Business Addresses ({businessAddresses.length})
                             </TabsTrigger>
                         )}
+                        {canManageCompany && (
+                            <TabsTrigger value="company">
+                                <Building2 className="h-3.5 w-3.5" />
+                                Company & App
+                            </TabsTrigger>
+                        )}
+                        {canManageCompany && (
+                            <TabsTrigger value="modules">
+                                <LayoutGrid className="h-3.5 w-3.5" />
+                                Modules
+                            </TabsTrigger>
+                        )}
+                        <TabsTrigger value="profile">
+                            <UserCheck className="h-3.5 w-3.5" />
+                            Profile & Security
+                        </TabsTrigger>
                     </TabsList>
 
                     {canManageAttendance && (
@@ -113,6 +135,24 @@ export default function SettingsIndex({
                     {canManageCompany && (
                         <TabsContent value="business_addresses">
                             <BusinessAddressesPanel addresses={businessAddresses} />
+                        </TabsContent>
+                    )}
+
+                    {canManageCompany && companySetting && (
+                        <TabsContent value="company">
+                            <CompanySettingsPanel companySetting={companySetting} />
+                        </TabsContent>
+                    )}
+
+                    {canManageCompany && (
+                        <TabsContent value="modules">
+                            <ModuleSettingsPanel modules={moduleSettings} />
+                        </TabsContent>
+                    )}
+
+                    {profileUser && (
+                        <TabsContent value="profile">
+                            <ProfileSecurityPanel profileUser={profileUser} />
                         </TabsContent>
                     )}
                 </Tabs>

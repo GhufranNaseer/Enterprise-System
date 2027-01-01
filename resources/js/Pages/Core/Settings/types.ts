@@ -81,12 +81,41 @@ export interface BusinessAddressItem {
     is_default: boolean;
 }
 
+export interface CompanySettingData {
+    company_name: string;
+    company_email: string | null;
+    company_phone: string | null;
+    website: string | null;
+    timezone: string;
+    date_format: string;
+    time_format: string;
+    currency_code: string;
+    currency_symbol: string;
+}
+
+export interface ModuleSettingItem {
+    module_name: string;
+    display_name: string;
+    is_active: boolean;
+}
+
+export interface ProfileUserData {
+    name: string;
+    email: string;
+    mobile: string;
+    locale: string;
+    email_notifications: boolean;
+}
+
 export interface SettingsPageProps {
-    tab: 'attendance' | 'leaves' | 'leave_types' | 'business_addresses';
+    tab: 'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules';
     attendanceSetting: AttendanceSettingData;
     leaveSetting: LeaveSettingData;
     leaveTypes: LeaveTypeItem[];
     businessAddresses?: BusinessAddressItem[];
+    companySetting?: CompanySettingData;
+    moduleSettings?: ModuleSettingItem[];
+    profileUser?: ProfileUserData | null;
     shifts: ShiftOption[];
     departments: OptionItem[];
     designations: OptionItem[];

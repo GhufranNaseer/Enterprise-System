@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\PermissionScope;
 use App\Modules\Core\Settings\Http\Requests\UpdateAttendanceSettingRequest;
 use App\Modules\Core\Settings\Models\CompanyAddress;
+use App\Modules\Core\Settings\Models\CompanySetting;
+use App\Modules\Core\Settings\Models\ModuleSetting;
 use App\Modules\HR\Attendance\Models\AttendanceSetting;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Designation;
@@ -36,7 +38,7 @@ class SettingsPageController extends Controller
 
         $defaultTab = $canLeave && !$canAtt ? 'leave_types' : 'attendance';
         $tab = (string) $request->query('tab', $defaultTab);
-        if (!in_array($tab, ['attendance', 'leaves', 'leave_types', 'business_addresses'], true)) {
+        if (!in_array($tab, ['attendance', 'leaves', 'leave_types', 'business_addresses', 'company', 'profile', 'modules'], true)) {
             $tab = $defaultTab;
         }
 
@@ -128,6 +130,29 @@ class SettingsPageController extends Controller
                 'custom_overrides_count' => (int) ($customCountsByType[$lt->id] ?? 0),
             ])->values()->all(),
             'businessAddresses' => CompanyAddress::orderByDesc('is_default')->orderBy('id')->get(),
+            'companySetting' => CompanySetting::firstOrNew([], [
+                'company_name' => 'Badar Expo Solutions',
+                'timezone' => 'Asia/Karachi',
+                'date_format' => 'd-m-Y',
+                'time_format' => 'h:i a',
+                'currency_code' => 'PKR',
+                'currency_symbol' => 'Rs.',
+            ]),
+            'moduleSettings' => collect(ModuleSetting::defaultModules())->map(function (string $label, string $key) {
+                $row = ModuleSetting::where('module_name', $key)->first();
+                return [
+                    'module_name' => $key,
+                    'display_name' => $row?->display_name ?? $label,
+                    'is_active' => $row ? (bool) $row->is_active : true,
+                ];
+            })->values()->all(),
+            'profileUser' => $actor ? [
+                'name' => $actor->name,
+                'email' => $actor->email,
+                'mobile' => $actor->mobile ?? '',
+                'locale' => $actor->locale ?? 'en',
+                'email_notifications' => (bool) ($actor->email_notifications ?? true),
+            ] : null,
             'shifts' => Shift::orderBy('id')->get(['id', 'name', 'short_code', 'color', 'office_start_time', 'office_end_time']),
             'departments' => Department::orderBy('name')->get(['id', 'name']),
             'designations' => Designation::orderBy('name')->get(['id', 'name']),

@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Modules\Core\Settings\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Core\Models\PermissionScope;
+use App\Modules\Core\Settings\Models\CompanySetting;
+use App\Modules\Core\Settings\Models\ModuleSetting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+class CompanyAndSecuritySettingController extends Controller
+{
+    public function updateCompany(Request $request): RedirectResponse
+    {
+        $actor = $request->user();
+        if (!PermissionScope::isSuperAdmin($actor) && PermissionScope::permission($actor, 'manage_company_setting') !== 'all') {
+            abort(403, 'You do not have permission to update company settings.');
+        }
+
+        $validated = $request->validate([
+            'company_name' => ['required', 'string', 'max:150'],
+            'company_email' => ['nullable', 'email', 'max:150'],
+            'company_phone' => ['nullable', 'string', 'max:50'],
+            'website' => ['nullable', 'string', 'max:150'],
+            'timezone' => ['required', 'string', 'max:64'],
+            'date_format' => ['required', 'string', 'max:32'],
+            'time_format' => ['required', 'string', 'max:16'],
+            'currency_code' => ['required', 'string', 'max:10'],
+            'currency_symbol' => ['required', 'string', 'max:10'],
+        ]);
+
+        $setting = CompanySetting::firstOrNew([]);
+        $setting->fill($validated);
+        $setting->save();
+
+        return back()->with('success', 'Company & App settings saved.');
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $actor = $request->user();
+        if (!$actor) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'unique:users,email,' . $actor->id],
+            'mobile' => ['nullable', 'string', 'max:30'],
+            'locale' => ['nullable', 'string', 'max:10'],
+            'email_notifications' => ['boolean'],
+        ]);
+
+        $actor->update($validated);
+
+        return back()->with('success', 'Profile settings updated.');
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $actor = $request->user();
+        if (!$actor) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        if (!Hash::check($validated['current_password'], $actor->password)) {
+            return back()->withErrors(['current_password' => 'The current password is incorrect.']);
+        }
+
+        $actor->update(['password' => Hash::make($validated['password'])]);
+
+        return back()->with('success', 'Password updated successfully.');
+    }
+
+    public function updateModules(Request $request): RedirectResponse
+    {
+        $actor = $request->user();
+        if (!PermissionScope::isSuperAdmin($actor) && PermissionScope::permission($actor, 'manage_company_setting') !== 'all') {
+            abort(403, 'You do not have permission to manage module settings.');
+        }
+
+        $validated = $request->validate([
+            'modules' => ['required', 'array'],
+            'modules.*.module_name' => ['required', 'string', 'max:64'],
+            'modules.*.display_name' => ['required', 'string', 'max:100'],
+            'modules.*.is_active' => ['required', 'boolean'],
+        ]);
+
+        foreach ($validated['modules'] as $mod) {
+            ModuleSetting::updateOrCreate(
+                ['module_name' => $mod['module_name']],
+                ['display_name' => $mod['display_name'], 'is_active' => (bool) $mod['is_active']]
+            );
+        }
+
+        return back()->with('success', 'Module visibility settings updated.');
+    }
+}
