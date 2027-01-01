@@ -137,7 +137,7 @@ class ShiftController extends Controller
                 'employee_id' => $employeeId,
                 'search' => $search,
             ],
-            'options' => [
+            'options' => fn () => [
                 'departments' => Department::orderBy('name')->get(['id', 'name']),
                 'employees' => $employeesOptions,
             ],

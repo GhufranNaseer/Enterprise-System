@@ -149,10 +149,10 @@ class EmployeeController extends Controller
                 'status' => $status,
                 'per_page' => $perPage,
             ],
-            'nextEmployeeCode' => (string) ((int) Employee::count() + 1),
-            'departments' => Department::orderBy('name')->get(['id', 'name']),
-            'designations' => Designation::orderBy('name')->get(['id', 'name']),
-            'managers' => User::where('is_employee', true)
+            'nextEmployeeCode' => fn () => (string) ((int) Employee::count() + 1),
+            'departments' => fn () => Department::orderBy('name')->get(['id', 'name']),
+            'designations' => fn () => Designation::orderBy('name')->get(['id', 'name']),
+            'managers' => fn () => User::where('is_employee', true)
                 ->orderBy('name')
                 ->get(['id', 'name', 'email', 'image'])
                 ->map(fn (User $u) => [
@@ -161,8 +161,8 @@ class EmployeeController extends Controller
                     'image_url' => $u->image_url,
                     'initials' => $u->initials,
                 ]),
-            'countries' => $countries,
-            'roles' => Role::where('name', '!=', 'client')->orderBy('id')->get(['id', 'name', 'display_name']),
+            'countries' => fn () => $countries,
+            'roles' => fn () => Role::where('name', '!=', 'client')->orderBy('id')->get(['id', 'name', 'display_name']),
             'can' => [
                 'view_scope' => $viewScope,
                 'add' => $isSuper || PermissionScope::permission($actor, 'add_employees') !== 'none',

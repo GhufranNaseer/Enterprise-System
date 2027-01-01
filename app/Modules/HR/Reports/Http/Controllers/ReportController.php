@@ -86,7 +86,7 @@ class ReportController extends Controller
                 'designation_id' => $designationId,
                 'search' => $search,
             ],
-            'options' => [
+            'options' => fn () => [
                 'employees' => $employees,
                 'departments' => Department::orderBy('name')->get(['id', 'name']),
                 'designations' => Designation::orderBy('name')->get(['id', 'name']),

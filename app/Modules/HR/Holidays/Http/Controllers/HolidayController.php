@@ -80,7 +80,7 @@ class HolidayController extends Controller
 
         return Inertia::render('HR/Holidays/Index', [
             'holidays' => $holidays,
-            'availableYears' => $availableYears,
+            'availableYears' => fn () => $availableYears,
             'filters' => [
                 'year' => $year ? (string) $year : 'all',
                 'month' => $month ? (string) $month : 'all',

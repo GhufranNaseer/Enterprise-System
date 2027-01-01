@@ -36,7 +36,7 @@ export default function NoticesIndex({ notices, departments, filters, can }: Not
     });
 
     const applyFilter = (overrides: Record<string, string>) => {
-        router.get('/notices', { search, department_id: filters.department_id, ...overrides }, { preserveState: true, replace: true });
+        router.get('/notices', { search, department_id: filters.department_id, ...overrides }, { preserveState: true, replace: true, only: ['notices', 'filters'] });
     };
 
     const openCreate = () => {

@@ -86,7 +86,7 @@ class NoticeController extends Controller
 
         return Inertia::render('HR/Notices/Index', [
             'notices' => $notices,
-            'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'departments' => fn () => Department::orderBy('name')->get(['id', 'name']),
             'filters' => [
                 'search' => $search,
                 'department_id' => $departmentId ? (string) $departmentId : 'all',

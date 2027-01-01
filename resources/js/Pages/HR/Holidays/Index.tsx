@@ -49,7 +49,7 @@ export default function HolidaysIndex({ holidays, availableYears, filters, can }
         router.get(
             '/holidays',
             { year: filters.year, month: filters.month, search, ...overrides },
-            { preserveState: true, replace: true },
+            { preserveState: true, replace: true, only: ['holidays', 'filters'] },
         );
     };
 
