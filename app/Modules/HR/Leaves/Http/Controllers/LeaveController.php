@@ -12,6 +12,8 @@ use App\Modules\HR\Leaves\Models\Leave;
 use App\Modules\HR\Leaves\Models\LeaveAttachment;
 use App\Modules\HR\Leaves\Models\LeaveSetting;
 use App\Modules\HR\Leaves\Models\LeaveType;
+use App\Modules\Core\Notifications\Services\SystemNotificationService;
+use App\Modules\HR\Employees\Models\Employee;
 use App\Modules\HR\Leaves\Services\LeaveBalanceService;
 use App\Modules\HR\Leaves\Services\LeaveQueryService;
 use App\Modules\HR\Leaves\Services\LeaveWorkflowService;
@@ -31,6 +33,7 @@ class LeaveController extends Controller
         private readonly LeaveBalanceService $balances,
         private readonly LeaveWorkflowService $workflow,
         private readonly LeaveQueryService $queryService,
+        private readonly SystemNotificationService $notifications,
     ) {}
 
     public function index(Request $request): Response
@@ -391,6 +394,18 @@ class LeaveController extends Controller
             : $created;
 
         $this->queryService->saveAttachments($request, $targetLeave, $actor?->id);
+
+        $applicant = User::find($targetLeave->user_id);
+        $managerId = Employee::where('user_id', $targetLeave->user_id)->value('reporting_manager_id');
+        if ($managerId && ($manager = User::find($managerId))) {
+            $this->notifications->notifyUsers(
+                [$manager],
+                'new-leave-application',
+                'New Leave Application',
+                ($applicant?->name ?? 'An employee') . " applied for leave on {$targetLeave->leave_date?->format('d M Y')}.",
+                '/leaves'
+            );
+        }
 
         return back()->with('success', 'Leave request created successfully.');
     }

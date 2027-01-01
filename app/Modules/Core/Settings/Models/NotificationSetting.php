@@ -33,6 +33,8 @@ class NotificationSetting extends Model
             'leave-status-updated' => 'Leave Approved / Pre-Approved / Rejected',
             'shift-change-request' => 'Employee Shift Change Request & Decision',
             'new-notice' => 'New Notice Board Announcement',
+            'attendance-reminder' => 'Attendance Clock-In Reminder',
+            'monthly-attendance-report' => 'Monthly Attendance Report',
         ];
     }
 }

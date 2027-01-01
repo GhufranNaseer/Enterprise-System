@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Mail, Save } from 'lucide-react';
+import { Mail, Save, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,6 +26,10 @@ export function SmtpSettingsPanel({ smtpSetting }: { smtpSetting: SmtpSettingDat
         mail_from_email: smtpSetting.mail_from_email || 'noreply@badarexpo.com',
         mail_encryption: smtpSetting.mail_encryption || 'tls',
         verified: smtpSetting.verified,
+    });
+
+    const testForm = useForm({
+        test_email: '',
     });
 
     const submit = (e: React.FormEvent) => {
@@ -112,7 +116,32 @@ export function SmtpSettingsPanel({ smtpSetting }: { smtpSetting: SmtpSettingDat
                     <Switch checked={form.data.verified} onCheckedChange={(v) => form.setData('verified', v)} />
                 </div>
 
-                <div className="flex justify-end border-t border-border pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                    <div className="flex items-center gap-2">
+                        <Input
+                            type="email"
+                            value={testForm.data.test_email}
+                            onChange={(e) => testForm.setData('test_email', e.target.value)}
+                            placeholder="test@badarexpo.com"
+                            className="h-8 w-52 text-xs"
+                        />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={testForm.processing || !testForm.data.test_email}
+                            onClick={() =>
+                                testForm.post('/settings/smtp/test', {
+                                    preserveScroll: true,
+                                    onSuccess: () => toast.success('Test email sent!'),
+                                    onError: (errs) => toast.error(Object.values(errs)[0] ?? 'Failed to send test email.'),
+                                })
+                            }
+                        >
+                            <Send className="mr-1.5 h-3.5 w-3.5" />
+                            Send Test Email
+                        </Button>
+                    </div>
                     <Button type="submit" size="sm" disabled={form.processing}>
                         <Save className="mr-1.5 h-3.5 w-3.5" />
                         Save SMTP Settings

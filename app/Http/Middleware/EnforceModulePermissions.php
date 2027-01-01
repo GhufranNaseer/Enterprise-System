@@ -124,6 +124,7 @@ class EnforceModulePermissions
         'settings.company.update' => ['manage_company_setting'],
         'settings.modules.update' => ['manage_company_setting'],
         'settings.smtp.update' => ['manage_company_setting'],
+        'settings.smtp.test' => ['manage_company_setting'],
         'settings.notifications.update' => ['manage_company_setting'],
         'roles.index' => ['manage_role_permission_setting'],
         'roles.store' => ['manage_role_permission_setting'],

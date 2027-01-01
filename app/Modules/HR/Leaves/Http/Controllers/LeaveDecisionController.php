@@ -100,6 +100,16 @@ class LeaveDecisionController extends Controller
             $this->workflow->reject($leave, $actor?->id, $validated['reason'] ?? null);
         }
 
+        if ($owner = User::find($leave->user_id)) {
+            $this->notifications->notifyUsers(
+                [$owner],
+                'leave-status-updated',
+                'Leave Rejected',
+                "Your leave request for {$leave->leave_date?->format('d M Y')} was rejected.",
+                '/leaves'
+            );
+        }
+
         return back()->with('success', 'Leave request rejected.');
     }
 

@@ -27,5 +27,6 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::post('/modules', [CompanyAndSecuritySettingController::class, 'updateModules'])->name('modules.update');
 
     Route::post('/smtp', [SmtpAndNotificationSettingController::class, 'updateSmtp'])->name('smtp.update');
+    Route::post('/smtp/test', [SmtpAndNotificationSettingController::class, 'sendTestEmail'])->name('smtp.test');
     Route::post('/notifications', [SmtpAndNotificationSettingController::class, 'updateNotifications'])->name('notifications.update');
 });

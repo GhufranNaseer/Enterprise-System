@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\PermissionScope;
 use App\Modules\Core\Settings\Models\NotificationSetting;
 use App\Modules\Core\Settings\Models\SmtpSetting;
+use App\Notifications\ErpNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Notification;
 
 class SmtpAndNotificationSettingController extends Controller
 {
@@ -36,6 +39,53 @@ class SmtpAndNotificationSettingController extends Controller
         $smtp->save();
 
         return back()->with('success', 'SMTP / Email settings saved.');
+    }
+
+    public function sendTestEmail(Request $request): RedirectResponse
+    {
+        $this->authorizeManage($request);
+
+        $validated = $request->validate([
+            'test_email' => ['required', 'email', 'max:150'],
+        ]);
+
+        $smtp = SmtpSetting::first();
+        if ($smtp) {
+            Config::set('mail.default', $smtp->mail_driver ?: 'smtp');
+            if ($smtp->mail_host) {
+                Config::set('mail.mailers.smtp.host', $smtp->mail_host);
+            }
+            Config::set('mail.mailers.smtp.port', (int) ($smtp->mail_port ?: 587));
+            if ($smtp->mail_username) {
+                Config::set('mail.mailers.smtp.username', $smtp->mail_username);
+            }
+            if (!empty($smtp->mail_password)) {
+                Config::set('mail.mailers.smtp.password', $smtp->mail_password);
+            }
+            Config::set('mail.mailers.smtp.encryption', $smtp->mail_encryption === 'none' ? null : $smtp->mail_encryption);
+            Config::set('mail.from.address', $smtp->mail_from_email);
+            Config::set('mail.from.name', $smtp->mail_from_name);
+        }
+
+        try {
+            Notification::route('mail', $validated['test_email'])->notify(
+                new ErpNotification(
+                    'SMTP Test Email — Badar Expo ERP',
+                    'Your SMTP configuration is working properly.',
+                    '/settings?tab=smtp',
+                    'smtp-test',
+                    ['mail']
+                )
+            );
+
+            if ($smtp && !$smtp->verified) {
+                $smtp->update(['verified' => true]);
+            }
+
+            return back()->with('success', "Test email sent to {$validated['test_email']}.");
+        } catch (\Throwable $e) {
+            return back()->withErrors(['test_email' => 'Failed to send test email: ' . $e->getMessage()]);
+        }
     }
 
     public function updateNotifications(Request $request): RedirectResponse
