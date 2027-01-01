@@ -24,6 +24,7 @@ export function CompanySettingsPanel({ companySetting }: { companySetting: Compa
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         form.post('/settings/company', {
+            forceFormData: true,
             preserveScroll: true,
             onSuccess: () => toast.success('Company & App settings saved.'),
             onError: (errs) => toast.error(Object.values(errs)[0] ?? 'Failed to save company settings.'),

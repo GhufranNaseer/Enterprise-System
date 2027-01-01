@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Modules\Core\Models\PermissionScope;
+use App\Modules\Core\Settings\Models\CompanySetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -33,7 +34,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'app' => [
-                'name' => config('app.name', 'Badar Expo ERP'),
+                'name' => ($cs = CompanySetting::first())?->company_name ?: config('app.name', 'Badar Expo ERP'),
+                'logo_url' => $cs?->logo ? asset('storage/' . $cs->logo) : null,
+                'date_format' => $cs?->date_format ?: 'd-m-Y',
+                'time_format' => $cs?->time_format ?: 'h:i a',
+                'currency_symbol' => $cs?->currency_symbol ?: 'Rs.',
             ],
             'auth' => [
                 'user' => $user ? [

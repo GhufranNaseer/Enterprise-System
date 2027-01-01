@@ -219,12 +219,21 @@ export function AppLayout({ children }: AppLayoutProps) {
                         BE
                     </div>
                     {!isCompact && (
-                        <div className="min-w-0 leading-tight">
-                            <div className="truncate text-xs font-semibold text-foreground">
-                                Badar Expo
-                            </div>
-                            <div className="truncate text-[10px] text-muted-foreground">
-                                Enterprise ERP
+                        <div className="min-w-0 leading-tight flex items-center gap-2">
+                            {(page.props as Record<string, any>).app?.logo_url && (
+                                <img
+                                    src={(page.props as Record<string, any>).app.logo_url}
+                                    alt="Logo"
+                                    className="h-6 w-6 shrink-0 rounded object-contain"
+                                />
+                            )}
+                            <div className="min-w-0">
+                                <div className="truncate text-xs font-semibold text-foreground">
+                                    {(page.props as Record<string, any>).app?.name || 'Badar Expo'}
+                                </div>
+                                <div className="truncate text-[10px] text-muted-foreground">
+                                    Enterprise ERP
+                                </div>
                             </div>
                         </div>
                     )}
