@@ -45,11 +45,31 @@ export interface RosterEmployeeRow {
     days: Record<number, RosterCell>;
 }
 
+export interface ShiftChangeRequestRow {
+    id: number;
+    user_id: number;
+    employee_name: string;
+    employee_image_url: string | null;
+    date: string;
+    date_label: string;
+    current_shift: string;
+    requested_shift_id: number;
+    requested_shift: string;
+    requested_shift_color: string;
+    reason: string;
+    status: 'waiting' | 'accepted' | 'rejected';
+    reviewer_name: string | null;
+    can_review: boolean;
+    can_delete: boolean;
+}
+
 export interface ShiftsPageProps {
-    tab: 'shifts' | 'roster';
+    tab: 'shifts' | 'roster' | 'change_requests';
     month: number;
     year: number;
     shifts: ShiftRow[];
+    shiftChangeRequests?: ShiftChangeRequestRow[];
+    allowShiftChange?: boolean;
     roster: {
         daysInMonth: number;
         dayHeaders: RosterDayHeader[];

@@ -1,11 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CalendarClock, Clock, Plus, Settings as SettingsIcon, Users } from 'lucide-react';
+import { CalendarClock, Clock, Plus, RefreshCw, Settings as SettingsIcon, Users } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { ShiftCardsPanel } from './components/ShiftCardsPanel';
+import { ShiftChangeRequestsPanel } from './components/ShiftChangeRequestsPanel';
 import { ShiftRosterMatrix } from './components/ShiftRosterMatrix';
 import type { ShiftRow, ShiftsPageProps } from './types';
 
@@ -15,17 +16,19 @@ export default function ShiftsIndex({
     year,
     shifts,
     roster,
+    shiftChangeRequests = [],
+    allowShiftChange = true,
     filters,
     options,
     can,
 }: ShiftsPageProps) {
-    const [activeTab, setActiveTab] = useState<'shifts' | 'roster'>(tab);
+    const [activeTab, setActiveTab] = useState<'shifts' | 'roster' | 'change_requests'>(tab);
     const [shiftDrawerOpen, setShiftDrawerOpen] = useState(false);
     const [editingShift, setEditingShift] = useState<ShiftRow | null>(null);
     const [bulkOpen, setBulkOpen] = useState(false);
 
     const switchTab = (next: string) => {
-        const valid = next as 'shifts' | 'roster';
+        const valid = next as 'shifts' | 'roster' | 'change_requests';
         setActiveTab(valid);
         router.get('/shifts', { tab: valid, month, year }, { preserveState: true, replace: true });
     };
@@ -90,6 +93,10 @@ export default function ShiftsIndex({
                         <Clock className="h-3.5 w-3.5" />
                         Configured Shifts ({shifts.length})
                     </TabsTrigger>
+                    <TabsTrigger value="change_requests">
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Change Requests ({shiftChangeRequests.length})
+                    </TabsTrigger>
                 </TabsList>
 
                 {can.view_roster && (
@@ -116,6 +123,14 @@ export default function ShiftsIndex({
                         onDrawerOpenChange={setShiftDrawerOpen}
                         editingShift={editingShift}
                         onEditShift={openEditShift}
+                    />
+                </TabsContent>
+
+                <TabsContent value="change_requests">
+                    <ShiftChangeRequestsPanel
+                        requests={shiftChangeRequests}
+                        shifts={shifts}
+                        allowShiftChange={allowShiftChange}
                     />
                 </TabsContent>
             </Tabs>

@@ -8,6 +8,7 @@ use App\Modules\HR\Attendance\Models\Attendance;
 use App\Modules\HR\Attendance\Models\AttendanceSetting;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Employee;
+use App\Modules\HR\Shifts\Models\EmployeeShiftChangeRequest;
 use App\Modules\HR\Shifts\Models\Shift;
 use App\Modules\HR\Shifts\Models\ShiftSchedule;
 use App\Modules\HR\Shifts\Services\ShiftRosterService;
@@ -33,7 +34,7 @@ class ShiftController extends Controller
         }
 
         $tab = (string) $request->query('tab', $canViewRoster ? 'roster' : 'shifts');
-        if (!in_array($tab, ['shifts', 'roster'], true)) {
+        if (!in_array($tab, ['shifts', 'roster', 'change_requests'], true)) {
             $tab = 'shifts';
         }
 
@@ -79,12 +80,49 @@ class ShiftController extends Controller
                 'designation' => $e->designation?->name ?? '',
             ]);
 
+        $managedIds = PermissionScope::managedUserIds($actor);
+        $crQuery = EmployeeShiftChangeRequest::with([
+            'user:id,name,email,image',
+            'currentShift:id,name,short_code,color',
+            'requestedShift:id,name,short_code,color',
+            'reviewer:id,name',
+        ])->orderByDesc('id');
+
+        if (!$canManage && $actor) {
+            $crQuery->where(function ($q) use ($actor, $managedIds) {
+                $q->where('user_id', $actor->id);
+                if (!empty($managedIds)) {
+                    $q->orWhereIn('user_id', $managedIds);
+                }
+            });
+        }
+
+        $shiftChangeRequests = $crQuery->limit(100)->get()->map(fn (EmployeeShiftChangeRequest $cr) => [
+            'id' => $cr->id,
+            'user_id' => $cr->user_id,
+            'employee_name' => $cr->user?->name ?? 'Employee',
+            'employee_image_url' => $cr->user?->image_url,
+            'date' => $cr->date?->format('Y-m-d') ?? '',
+            'date_label' => $cr->date?->format('d M Y') ?? '—',
+            'current_shift' => $cr->currentShift?->name ?? 'Default',
+            'requested_shift_id' => $cr->requested_shift_id,
+            'requested_shift' => $cr->requestedShift?->name ?? '—',
+            'requested_shift_color' => $cr->requestedShift?->color ?? '#2563eb',
+            'reason' => $cr->reason ?? '',
+            'status' => $cr->status,
+            'reviewer_name' => $cr->reviewer?->name ?? null,
+            'can_review' => $cr->status === 'waiting' && ($canManage || in_array((int) $cr->user_id, $managedIds, true)),
+            'can_delete' => $canManage || ($actor && (int) $cr->user_id === (int) $actor->id && $cr->status === 'waiting'),
+        ]);
+
         return Inertia::render('HR/Shifts/Index', [
             'tab' => $tab,
             'month' => $month,
             'year' => $year,
             'shifts' => $shifts,
             'roster' => $roster,
+            'shiftChangeRequests' => $shiftChangeRequests,
+            'allowShiftChange' => (bool) ($setting?->allow_shift_change ?? true),
             'attendanceSetting' => $setting ? [
                 'office_start_time' => substr((string) $setting->office_start_time, 0, 5),
                 'office_end_time' => substr((string) $setting->office_end_time, 0, 5),
