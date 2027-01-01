@@ -193,9 +193,15 @@ export function AppLayout({ children }: AppLayoutProps) {
         return list.some((p) => Boolean(scopes[p] && scopes[p] !== 'none'));
     };
 
+    const disabledModules: string[] = (page.props as Record<string, any>).app?.disabled_modules ?? [];
+
     const visibleNavGroups = NAV_GROUPS.map((g) => ({
         ...g,
-        items: g.items.filter((it) => canSeeItem(it.permission)),
+        items: g.items.filter((it) => {
+            const slug = it.href.replace(/^\//, '').split('/')[0];
+            if (disabledModules.includes(slug)) return false;
+            return canSeeItem(it.permission);
+        }),
     })).filter((g) => g.items.length > 0);
 
     const isItemActive = (href: string) => {
