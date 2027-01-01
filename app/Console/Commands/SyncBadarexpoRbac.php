@@ -111,6 +111,20 @@ class SyncBadarexpoRbac extends Command
                 }
             }
 
+            $cleanDate = static function ($val): ?string {
+                if (!$val || !is_string($val)) {
+                    return null;
+                }
+                $val = substr(trim($val), 0, 10);
+                if ($val === '' || str_starts_with($val, '0000') || str_contains($val, '-00')) {
+                    return null;
+                }
+                if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $val, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+                    return null;
+                }
+                return $val;
+            };
+
             $srcEmpDetails = $src->table('employee_details')->get();
             $empUserIds = [];
             foreach ($srcEmpDetails as $ed) {
@@ -126,6 +140,14 @@ class SyncBadarexpoRbac extends Command
                     'designation_id' => $ed->designation_id,
                     'reporting_manager_id' => $reportingTo,
                     'added_by' => $ed->added_by,
+                    'joining_date' => $cleanDate($ed->joining_date ?? null) ?? DB::table('employees')->where('user_id', $ed->user_id)->value('joining_date'),
+                    'last_date' => $cleanDate($ed->last_date ?? null),
+                    'probation_end_date' => $cleanDate($ed->probation_end_date ?? null),
+                    'notice_period_start_date' => $cleanDate($ed->notice_period_start_date ?? null),
+                    'notice_period_end_date' => $cleanDate($ed->notice_period_end_date ?? null),
+                    'contract_end_date' => $cleanDate($ed->contract_end_date ?? null),
+                    'internship_end_date' => $cleanDate($ed->internship_end_date ?? null),
+                    'marriage_anniversary_date' => $cleanDate($ed->marriage_anniversary_date ?? null),
                 ]);
             }
             if (!empty($empUserIds)) {

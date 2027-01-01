@@ -15,6 +15,11 @@ class Department extends Model
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
+    }
+
     public function employees(): HasMany
     {
         return $this->hasMany(Employee::class, 'department_id');

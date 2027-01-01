@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowLeft,
@@ -10,24 +9,17 @@ import {
     KeyRound,
     Mail,
     Phone,
-    Plus,
     RotateCcw,
     ShieldAlert,
-    Trash2,
-    Upload,
     User as UserIcon,
     Users,
 } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { AppLayout } from '@/Layouts/AppLayout';
-import {
-    EmployeeLeaveQuotasPanel,
-    type EmployeeQuotaItem,
-} from '@/components/erp/EmployeeLeaveQuotasPanel';
+import { EmployeeLeaveQuotasPanel } from '@/components/erp/EmployeeLeaveQuotasPanel';
 import { PageHeader } from '@/components/erp/PageHeader';
 import {
     PermissionMatrixTable,
-    type PermissionModuleRow,
     type PermissionSlotItem,
     type ScopeValue,
 } from '@/components/erp/PermissionMatrixTable';
@@ -35,8 +27,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -45,86 +35,10 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
-interface Props {
-    tab: string;
-    employee: {
-        id: number;
-        user_id: number;
-        employee_code: string;
-        name: string;
-        email: string;
-        mobile: string;
-        gender: string;
-        status: string;
-        image_url: string | null;
-        initials: string;
-        country: string;
-        role: string;
-        role_label: string;
-        is_admin: boolean;
-        customised_permissions: boolean;
-        department: string;
-        designation: string;
-        reporting_manager: string;
-        joining_date: string;
-        date_of_birth: string;
-        employment_type: string;
-        marital_status: string;
-        hourly_rate: string;
-        extension_no: string;
-        cnic_passport: string;
-        father_husband_name: string;
-        address: string;
-        about_me: string;
-        skills: string[];
-    };
-    directReports?: Array<{
-        id: number;
-        name: string;
-        designation: string;
-        status: string;
-        image_url: string | null;
-        initials: string;
-    }>;
-    documents: Array<{ id: number; name: string; filename: string; url: string | null; created_at: string | null }>;
-    contacts: Array<{ id: number; name: string; relationship: string; mobile: string; email: string | null; address: string | null }>;
-    quotas: EmployeeQuotaItem[];
-    leaves: Array<{
-        id: number;
-        type: string;
-        color: string;
-        date: string;
-        duration: string;
-        reason: string;
-        status: string;
-        approver: string;
-    }>;
-    leaveStats?: { total: number; approved: number; pending: number; rejected: number };
-    attendances?: Array<{
-        id: number;
-        date: string;
-        clock_in: string;
-        clock_out: string;
-        shift: string;
-        source: string;
-        late: boolean;
-        half_day: boolean;
-    }>;
-    attendanceStats?: { total: number; late: number; half_day: number };
-    shifts: Array<{ id: number; date: string; shift: string; timing: string }>;
-    permissionModules: PermissionModuleRow[];
-    roles: Array<{ id: number; name: string; display_name: string | null }>;
-    can: {
-        edit_profile: boolean;
-        change_role: boolean;
-        manage_permissions: boolean;
-        manage_documents: boolean;
-        manage_contacts: boolean;
-        view_leaves_quota: boolean;
-        update_leaves_quota?: boolean;
-    };
-}
+import { AppLayout } from '@/Layouts/AppLayout';
+import { EmployeeContactsPanel } from './components/EmployeeContactsPanel';
+import { EmployeeDocumentsPanel } from './components/EmployeeDocumentsPanel';
+import type { EmployeeShowProps } from './types';
 
 export default function EmployeeShow({
     tab,
@@ -141,19 +55,10 @@ export default function EmployeeShow({
     permissionModules,
     roles,
     can,
-}: Props) {
+}: EmployeeShowProps) {
     const [activeTab, setActiveTab] = useState(tab || 'profile');
     const [savingPermId, setSavingPermId] = useState<number | null>(null);
     const [resetting, setResetting] = useState(false);
-
-    const docForm = useForm<{ name: string; file: File | null }>({ name: '', file: null });
-    const contactForm = useForm({
-        name: '',
-        relationship: '',
-        mobile: '',
-        email: '',
-        address: '',
-    });
 
     const handleTabChange = (next: string) => {
         setActiveTab(next);
@@ -167,40 +72,12 @@ export default function EmployeeShow({
         setSavingPermId(perm.id);
         router.post(
             `/employees/${employee.id}/permissions`,
-            {
-                permission_id: perm.id,
-                scope: newScope,
-            },
+            { permission_id: perm.id, scope: newScope },
             {
                 preserveScroll: true,
                 onSuccess: () => toast.success(`Updated "${perm.display_name}" to ${newScope.toUpperCase()}.`),
                 onError: () => toast.error('Failed to update permission.'),
                 onFinish: () => setSavingPermId(null),
-            },
-        );
-    };
-
-    const handleResetPermissions = () => {
-        setResetting(true);
-        router.post(
-            `/employees/${employee.id}/permissions/reset`,
-            {},
-            {
-                preserveScroll: true,
-                onSuccess: () => toast.success(`Permissions reset to ${employee.role_label} role defaults.`),
-                onFinish: () => setResetting(false),
-            },
-        );
-    };
-
-    const handleRoleChange = (newRole: string) => {
-        if (newRole === employee.role) return;
-        router.patch(
-            `/employees/${employee.id}/role`,
-            { role: newRole },
-            {
-                preserveScroll: true,
-                onSuccess: () => toast.success(`Role updated to ${newRole}.`),
             },
         );
     };
@@ -220,7 +97,20 @@ export default function EmployeeShow({
                 actions={
                     <div className="flex items-center gap-2">
                         {can.change_role ? (
-                            <Select value={employee.role} onValueChange={handleRoleChange}>
+                            <Select
+                                value={employee.role}
+                                onValueChange={(newRole) => {
+                                    if (newRole === employee.role) return;
+                                    router.patch(
+                                        `/employees/${employee.id}/role`,
+                                        { role: newRole },
+                                        {
+                                            preserveScroll: true,
+                                            onSuccess: () => toast.success(`Role updated to ${newRole}.`),
+                                        },
+                                    );
+                                }}
+                            >
                                 <SelectTrigger className="h-8 w-[180px] text-xs">
                                     <SelectValue />
                                 </SelectTrigger>
@@ -237,15 +127,13 @@ export default function EmployeeShow({
                         )}
                         <Button variant="outline" size="sm" asChild>
                             <Link href="/employees">
-                                <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
-                                Back
+                                <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Back
                             </Link>
                         </Button>
                     </div>
                 }
             />
 
-            {/* Top Profile Summary Strip */}
             <Card className="mb-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
@@ -256,23 +144,19 @@ export default function EmployeeShow({
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <h2 className="text-base font-semibold text-foreground">{employee.name}</h2>
-                                <Badge variant={employee.status === 'active' ? 'success' : 'secondary'}>
-                                    {employee.status}
-                                </Badge>
+                                <Badge variant={employee.status === 'active' ? 'success' : 'secondary'}>{employee.status}</Badge>
                                 <Badge variant="outline">{employee.role_label}</Badge>
-                                {employee.customised_permissions && (
-                                    <Badge variant="warning">Custom Permissions</Badge>
-                                )}
+                                {employee.is_on_probation && <Badge variant="warning">On Probation</Badge>}
+                                {employee.is_on_notice && <Badge variant="danger">Notice Period</Badge>}
+                                {employee.customised_permissions && <Badge variant="warning">Custom Permissions</Badge>}
                             </div>
                             <div className="mt-1 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                                 <span className="inline-flex items-center gap-1">
-                                    <Mail className="h-3.5 w-3.5" />
-                                    {employee.email || '—'}
+                                    <Mail className="h-3.5 w-3.5" /> {employee.email || '—'}
                                 </span>
                                 {employee.mobile && (
                                     <span className="inline-flex items-center gap-1">
-                                        <Phone className="h-3.5 w-3.5" />
-                                        {employee.mobile}
+                                        <Phone className="h-3.5 w-3.5" /> {employee.mobile}
                                     </span>
                                 )}
                                 <span>Reporting To: <strong className="text-foreground">{employee.reporting_manager}</strong></span>
@@ -283,50 +167,40 @@ export default function EmployeeShow({
                 </div>
             </Card>
 
-            {/* Full Horizontal Scrollable Tabs (matching Badarexpo Employee Profile) */}
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full min-w-0 space-y-4">
                 <TabsList aria-label="Employee profile tabs" className="w-full justify-start">
                     <TabsTrigger value="profile">
-                        <UserIcon className="mr-1.5 h-3.5 w-3.5" />
-                        Profile
+                        <UserIcon className="mr-1.5 h-3.5 w-3.5" /> Profile
                     </TabsTrigger>
                     <TabsTrigger value="attendance">
-                        <Clock className="mr-1.5 h-3.5 w-3.5" />
-                        Attendance ({attendanceStats?.total ?? attendances.length})
+                        <Clock className="mr-1.5 h-3.5 w-3.5" /> Attendance ({attendanceStats?.total ?? attendances.length})
                     </TabsTrigger>
                     <TabsTrigger value="leaves">
-                        <Calendar className="mr-1.5 h-3.5 w-3.5" />
-                        Leaves ({leaveStats?.total ?? leaves.length})
+                        <Calendar className="mr-1.5 h-3.5 w-3.5" /> Leaves ({leaveStats?.total ?? leaves.length})
                     </TabsTrigger>
-                    {can.view_leaves_quota && (
-                        <TabsTrigger value="quotas">
-                            Leaves Quota ({quotas.length})
+                    {can.view_leaves_quota && <TabsTrigger value="quotas">Leaves Quota ({quotas.length})</TabsTrigger>}
+                    {(can.view_documents ?? true) && (
+                        <TabsTrigger value="documents">
+                            <FileText className="mr-1.5 h-3.5 w-3.5" /> Documents ({documents.length})
                         </TabsTrigger>
                     )}
-                    <TabsTrigger value="documents">
-                        <FileText className="mr-1.5 h-3.5 w-3.5" />
-                        Documents ({documents.length})
-                    </TabsTrigger>
-                    <TabsTrigger value="contacts">
-                        Emergency Contacts ({contacts.length})
-                    </TabsTrigger>
-                    <TabsTrigger value="shifts">
-                        <CalendarClock className="mr-1.5 h-3.5 w-3.5" />
-                        Shift Roster
-                    </TabsTrigger>
+                    <TabsTrigger value="contacts">Emergency Contacts ({contacts.length})</TabsTrigger>
+                    {(can.view_shifts ?? true) && (
+                        <TabsTrigger value="shifts">
+                            <CalendarClock className="mr-1.5 h-3.5 w-3.5" /> Shift Roster
+                        </TabsTrigger>
+                    )}
                     {can.manage_permissions && (
                         <TabsTrigger value="permissions">
-                            <KeyRound className="mr-1.5 h-3.5 w-3.5" />
-                            Permissions
+                            <KeyRound className="mr-1.5 h-3.5 w-3.5" /> Permissions
                         </TabsTrigger>
                     )}
                 </TabsList>
 
-                {/* PROFILE TAB */}
                 <TabsContent value="profile">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <Card className="divide-y divide-border">
-                            <div className="px-4 py-2.5 bg-muted/40 text-xs font-semibold">Employment Information</div>
+                            <div className="px-4 py-2.5 bg-muted/40 text-xs font-semibold">Employment &amp; Lifecycle</div>
                             {[
                                 ['Employee ID', employee.employee_code],
                                 ['Department', employee.department],
@@ -335,8 +209,15 @@ export default function EmployeeShow({
                                 ['Reporting To', employee.reporting_manager],
                                 ['Employment Type', employee.employment_type.replace('_', ' ')],
                                 ['Joining Date', employee.joining_date],
+                                ['Probation End Date', employee.probation_end_date || '—'],
+                                [
+                                    'Notice Period',
+                                    employee.notice_period_start_date
+                                        ? `${employee.notice_period_start_date} → ${employee.notice_period_end_date || '…'}`
+                                        : '—',
+                                ],
+                                ['Exit / Last Date', employee.last_date || '—'],
                                 ['Extension No', employee.extension_no],
-                                ['Hourly Rate', employee.hourly_rate],
                             ].map(([label, val]) => (
                                 <div key={label} className="flex items-center justify-between px-4 py-2.5 text-xs">
                                     <span className="text-muted-foreground">{label}</span>
@@ -368,11 +249,8 @@ export default function EmployeeShow({
 
                         {directReports.length > 0 && (
                             <Card className="divide-y divide-border lg:col-span-2">
-                                <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 text-xs font-semibold">
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <Users className="h-3.5 w-3.5" />
-                                        Direct Reports ({directReports.length})
-                                    </span>
+                                <div className="flex items-center gap-1.5 px-4 py-2.5 bg-muted/40 text-xs font-semibold">
+                                    <Users className="h-3.5 w-3.5" /> Direct Reports ({directReports.length})
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 p-3.5">
                                     {directReports.map((dr) => (
@@ -400,7 +278,6 @@ export default function EmployeeShow({
                     </div>
                 </TabsContent>
 
-                {/* ATTENDANCE TAB */}
                 <TabsContent value="attendance" className="space-y-3">
                     {attendanceStats && (
                         <div className="flex flex-wrap gap-2 text-xs">
@@ -415,11 +292,11 @@ export default function EmployeeShow({
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="border-b bg-muted/50 text-muted-foreground">
+                                    <thead className="border-b border-border bg-muted/50 text-muted-foreground">
                                         <tr>
                                             <th className="px-4 py-2.5 font-semibold">Date</th>
-                                            <th className="px-4 py-2.5 font-semibold">Clock In</th>
-                                            <th className="px-4 py-2.5 font-semibold">Clock Out</th>
+                                            <th className="px-4 py-2.5 font-semibold">Clock In (PKT)</th>
+                                            <th className="px-4 py-2.5 font-semibold">Clock Out (PKT)</th>
                                             <th className="px-4 py-2.5 font-semibold">Shift</th>
                                             <th className="px-4 py-2.5 font-semibold">Flags</th>
                                         </tr>
@@ -445,243 +322,84 @@ export default function EmployeeShow({
                     </Card>
                 </TabsContent>
 
-                {/* LEAVES TAB */}
                 <TabsContent value="leaves">
                     <Card className="overflow-hidden">
                         {leaves.length === 0 ? (
                             <p className="p-6 text-center text-xs text-muted-foreground">No leave history recorded.</p>
                         ) : (
-                            <table className="w-full text-left text-xs">
-                                <thead className="border-b bg-muted/50 text-muted-foreground">
-                                    <tr>
-                                        <th className="px-4 py-2.5 font-semibold">Leave Type</th>
-                                        <th className="px-4 py-2.5 font-semibold">Date</th>
-                                        <th className="px-4 py-2.5 font-semibold">Duration</th>
-                                        <th className="px-4 py-2.5 font-semibold">Reason</th>
-                                        <th className="px-4 py-2.5 font-semibold">Approver</th>
-                                        <th className="px-4 py-2.5 font-semibold">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                    {leaves.map((l) => (
-                                        <tr key={l.id}>
-                                            <td className="px-4 py-2.5 font-medium">
-                                                <span className="inline-flex items-center gap-2">
-                                                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: l.color }} />
-                                                    {l.type}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-2.5">{l.date}</td>
-                                            <td className="px-4 py-2.5 capitalize">{l.duration}</td>
-                                            <td className="px-4 py-2.5 max-w-xs truncate">{l.reason || '—'}</td>
-                                            <td className="px-4 py-2.5">{l.approver}</td>
-                                            <td className="px-4 py-2.5">
-                                                <Badge
-                                                    variant={
-                                                        l.status === 'approved'
-                                                            ? 'success'
-                                                            : l.status === 'rejected'
-                                                            ? 'danger'
-                                                            : 'warning'
-                                                    }
-                                                >
-                                                    {l.status}
-                                                </Badge>
-                                            </td>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                    <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+                                        <tr>
+                                            <th className="px-4 py-2.5 font-semibold">Leave Type</th>
+                                            <th className="px-4 py-2.5 font-semibold">Date</th>
+                                            <th className="px-4 py-2.5 font-semibold">Duration</th>
+                                            <th className="px-4 py-2.5 font-semibold">Reason</th>
+                                            <th className="px-4 py-2.5 font-semibold">Approver</th>
+                                            <th className="px-4 py-2.5 font-semibold">Status</th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody className="divide-y divide-border">
+                                        {leaves.map((l) => (
+                                            <tr key={l.id}>
+                                                <td className="px-4 py-2.5 font-medium">
+                                                    <span className="inline-flex items-center gap-2">
+                                                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: l.color }} />
+                                                        {l.type}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-2.5">{l.date}</td>
+                                                <td className="px-4 py-2.5 capitalize">{l.duration}</td>
+                                                <td className="px-4 py-2.5 max-w-xs truncate">{l.reason || '—'}</td>
+                                                <td className="px-4 py-2.5">{l.approver}</td>
+                                                <td className="px-4 py-2.5">
+                                                    <Badge variant={l.status === 'approved' ? 'success' : l.status === 'rejected' ? 'danger' : 'warning'}>
+                                                        {l.status}
+                                                    </Badge>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         )}
                     </Card>
                 </TabsContent>
 
-                {/* LEAVES QUOTA TAB */}
                 {can.view_leaves_quota && (
                     <TabsContent value="quotas">
-                        <EmployeeLeaveQuotasPanel
-                            employeeId={employee.id}
-                            quotas={quotas}
-                            canUpdate={Boolean(can.update_leaves_quota)}
-                        />
+                        <EmployeeLeaveQuotasPanel employeeId={employee.id} quotas={quotas} canUpdate={Boolean(can.update_leaves_quota)} />
                     </TabsContent>
                 )}
 
-                {/* DOCUMENTS TAB */}
-                <TabsContent value="documents" className="space-y-4">
-                    {can.manage_documents && (
-                        <Card className="p-4">
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    docForm.post(`/employees/${employee.id}/documents`, {
-                                        forceFormData: true,
-                                        preserveScroll: true,
-                                        onSuccess: () => {
-                                            docForm.reset();
-                                            toast.success('Document uploaded.');
-                                        },
-                                    });
-                                }}
-                                className="flex flex-wrap items-end gap-3"
-                            >
-                                <div className="space-y-1 flex-1 min-w-[200px]">
-                                    <Label>Document Title</Label>
-                                    <Input
-                                        value={docForm.data.name}
-                                        onChange={(e) => docForm.setData('name', e.target.value)}
-                                        placeholder="e.g. CNIC Copy / Contract"
-                                    />
-                                </div>
-                                <div className="space-y-1 flex-1 min-w-[200px]">
-                                    <Label>File</Label>
-                                    <Input
-                                        type="file"
-                                        onChange={(e) => docForm.setData('file', e.target.files?.[0] ?? null)}
-                                    />
-                                </div>
-                                <Button type="submit" size="sm" disabled={docForm.processing || !docForm.data.file || !docForm.data.name}>
-                                    <Upload className="mr-1.5 h-3.5 w-3.5" />
-                                    Upload
-                                </Button>
-                            </form>
-                        </Card>
-                    )}
-
-                    <Card className="divide-y divide-border">
-                        {documents.length === 0 ? (
-                            <p className="p-6 text-center text-xs text-muted-foreground">No documents uploaded.</p>
-                        ) : (
-                            documents.map((d) => (
-                                <div key={d.id} className="flex items-center justify-between px-4 py-3 text-xs">
-                                    <div>
-                                        <div className="font-medium text-foreground">{d.name}</div>
-                                        <div className="text-[11px] text-muted-foreground">
-                                            {d.filename} {d.created_at ? `· ${d.created_at}` : ''}
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        {d.url && (
-                                            <a href={d.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                                                Download
-                                            </a>
-                                        )}
-                                        {can.manage_documents && (
-                                            <Button
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                className="text-destructive"
-                                                onClick={() =>
-                                                    router.delete(`/employees/${employee.id}/documents/${d.id}`, {
-                                                        preserveScroll: true,
-                                                    })
-                                                }
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" />
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            ))
-                        )}
-                    </Card>
+                <TabsContent value="documents">
+                    <EmployeeDocumentsPanel
+                        employeeId={employee.id}
+                        documents={documents}
+                        canAdd={can.manage_documents}
+                        canEdit={Boolean(can.edit_documents ?? can.manage_documents)}
+                        canDelete={Boolean(can.delete_documents ?? can.manage_documents)}
+                    />
                 </TabsContent>
 
-                {/* EMERGENCY CONTACTS TAB */}
-                <TabsContent value="contacts" className="space-y-4">
-                    {can.manage_contacts && (
-                        <Card className="p-4">
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    contactForm.post(`/employees/${employee.id}/contacts`, {
-                                        preserveScroll: true,
-                                        onSuccess: () => {
-                                            contactForm.reset();
-                                            toast.success('Emergency contact added.');
-                                        },
-                                    });
-                                }}
-                                className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
-                            >
-                                <div className="space-y-1">
-                                    <Label>Name</Label>
-                                    <Input
-                                        value={contactForm.data.name}
-                                        onChange={(e) => contactForm.setData('name', e.target.value)}
-                                        placeholder="Contact name"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <Label>Relationship</Label>
-                                    <Input
-                                        value={contactForm.data.relationship}
-                                        onChange={(e) => contactForm.setData('relationship', e.target.value)}
-                                        placeholder="Father / Spouse"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <Label>Mobile</Label>
-                                    <Input
-                                        value={contactForm.data.mobile}
-                                        onChange={(e) => contactForm.setData('mobile', e.target.value)}
-                                        placeholder="03001234567"
-                                    />
-                                </div>
-                                <Button type="submit" size="sm" disabled={contactForm.processing}>
-                                    <Plus className="mr-1.5 h-3.5 w-3.5" /> Add Contact
-                                </Button>
-                            </form>
-                        </Card>
-                    )}
-
-                    <Card className="divide-y divide-border">
-                        {contacts.length === 0 ? (
-                            <p className="p-6 text-center text-xs text-muted-foreground">No emergency contacts added.</p>
-                        ) : (
-                            contacts.map((c) => (
-                                <div key={c.id} className="flex items-center justify-between px-4 py-3 text-xs">
-                                    <div>
-                                        <div className="font-medium text-foreground">
-                                            {c.name} <span className="text-muted-foreground">({c.relationship})</span>
-                                        </div>
-                                        <div className="text-[11px] text-muted-foreground">{c.mobile}</div>
-                                    </div>
-                                    {can.manage_contacts && (
-                                        <Button
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            className="text-destructive"
-                                            onClick={() =>
-                                                router.delete(`/employees/${employee.id}/contacts/${c.id}`, {
-                                                    preserveScroll: true,
-                                                })
-                                            }
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                        </Button>
-                                    )}
-                                </div>
-                            ))
-                        )}
-                    </Card>
+                <TabsContent value="contacts">
+                    <EmployeeContactsPanel employeeId={employee.id} contacts={contacts} canManage={can.manage_contacts} />
                 </TabsContent>
 
-                {/* SHIFT ROSTER TAB */}
                 <TabsContent value="shifts">
                     <Card className="overflow-hidden">
                         {shifts.length === 0 ? (
                             <p className="p-6 text-center text-xs text-muted-foreground">No custom shift roster entries assigned.</p>
                         ) : (
                             <table className="w-full text-left text-xs">
-                                <thead className="border-b bg-muted/50 text-muted-foreground">
+                                <thead className="border-b border-border bg-muted/50 text-muted-foreground">
                                     <tr>
                                         <th className="px-4 py-2.5 font-semibold">Date</th>
                                         <th className="px-4 py-2.5 font-semibold">Shift</th>
                                         <th className="px-4 py-2.5 font-semibold">Timing</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y">
+                                <tbody className="divide-y divide-border">
                                     {shifts.map((s) => (
                                         <tr key={s.id}>
                                             <td className="px-4 py-2.5 font-medium">{s.date}</td>
@@ -695,7 +413,6 @@ export default function EmployeeShow({
                     </Card>
                 </TabsContent>
 
-                {/* PERMISSIONS TAB (Exact Badarexpo Parity) */}
                 {can.manage_permissions && (
                     <TabsContent value="permissions" className="space-y-4">
                         {employee.customised_permissions && !employee.is_admin && (
@@ -712,7 +429,14 @@ export default function EmployeeShow({
                                     variant="outline"
                                     size="sm"
                                     disabled={resetting}
-                                    onClick={handleResetPermissions}
+                                    onClick={() => {
+                                        setResetting(true);
+                                        router.post(`/employees/${employee.id}/permissions/reset`, {}, {
+                                            preserveScroll: true,
+                                            onSuccess: () => toast.success(`Reset to ${employee.role_label} defaults.`),
+                                            onFinish: () => setResetting(false),
+                                        });
+                                    }}
                                     className="bg-background"
                                 >
                                     <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
@@ -728,11 +452,7 @@ export default function EmployeeShow({
                             </div>
                         ) : (
                             <Card className="p-4">
-                                <PermissionMatrixTable
-                                    modules={permissionModules}
-                                    savingPermId={savingPermId}
-                                    onChangeScope={handleScopeChange}
-                                />
+                                <PermissionMatrixTable modules={permissionModules} savingPermId={savingPermId} onChangeScope={handleScopeChange} />
                             </Card>
                         )}
                     </TabsContent>
