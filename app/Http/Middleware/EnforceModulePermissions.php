@@ -22,16 +22,20 @@ class EnforceModulePermissions
         'employees.show' => ['view_employees'],
         'employees.profile' => ['view_employees'],
         'employees.export' => ['view_employees'],
+        'employees.import-template' => ['add_employees'],
+        'employees.import' => ['add_employees'],
         'employees.store' => ['add_employees'],
         'employees.update' => ['edit_employees'],
+        'employees.destroy' => ['delete_employees'],
         'employees.update-role' => ['change_employee_role'],
         'employees.permissions' => ['manage_role_permission_setting'],
         'employees.permissions.update' => ['manage_role_permission_setting'],
         'employees.permissions.reset' => ['manage_role_permission_setting'],
         'employees.documents.store' => ['add_documents'],
+        'employees.documents.update' => ['edit_documents'],
+        'employees.documents.download' => ['view_documents'],
         'employees.documents.destroy' => ['delete_documents'],
-        'employees.contacts.store' => ['manage_emergency_contact'],
-        'employees.contacts.destroy' => ['manage_emergency_contact'],
+        // Contacts controller allows employee self-service OR manage_emergency_contact
         'employees.quotas.update' => ['update_leaves_quota', 'manage_leave_setting'],
         'employees.leave-quotas.update' => ['update_leaves_quota', 'manage_leave_setting'],
         'employees.leave-quotas.reset' => ['update_leaves_quota', 'manage_leave_setting'],
@@ -74,12 +78,28 @@ class EnforceModulePermissions
         'leaves.destroy' => ['delete_leave', 'delete_approve_leaves'],
         'leaves.bulk-action' => ['approve_or_reject_leaves', 'delete_leave', 'delete_approve_leaves'],
 
-        // Shifts & Holidays
+        // Shifts & Shift Roster
         'shifts.index' => ['view_shift_roster', 'manage_employee_shifts'],
         'shifts.store' => ['manage_employee_shifts'],
+        'shifts.update' => ['manage_employee_shifts'],
+        'shifts.set-default' => ['manage_employee_shifts'],
+        'shifts.destroy' => ['manage_employee_shifts'],
+        'shifts.roster.assign' => ['manage_employee_shifts'],
+        'shifts.roster.bulk' => ['manage_employee_shifts'],
+        'shifts.roster.destroy' => ['manage_employee_shifts'],
+
+        // Holidays
         'holidays.index' => ['view_holiday'],
         'holidays.store' => ['add_holiday'],
+        'holidays.mark-defaults' => ['add_holiday'],
+        'holidays.update' => ['edit_holiday'],
         'holidays.destroy' => ['delete_holiday'],
+
+        // HR & System Reports
+        'reports.index' => ['view_attendance_report', 'view_leave_report'],
+        'reports.attendance.export' => ['view_attendance_report'],
+        'reports.leaves.export' => ['view_leave_report'],
+        'reports.leaves.breakdown' => ['view_leave_report'],
 
         // Settings & Roles
         'settings.index' => ['manage_attendance_setting', 'manage_leave_setting', 'manage_company_setting'],
@@ -114,7 +134,6 @@ class EnforceModulePermissions
         'purchase-requests.index' => ['view_purchase_request', 'add_purchase_request'],
         'purchase-orders.index' => ['view_purchase_order', 'add_purchase_order'],
         'vendors.index' => ['view_vendor', 'view_purchase_order'],
-        'reports.index' => ['view_attendance_report', 'view_leave_report', 'view_task_report', 'view_finance_report', 'view_time_log_report'],
     ];
 
     public function handle(Request $request, Closure $next): Response

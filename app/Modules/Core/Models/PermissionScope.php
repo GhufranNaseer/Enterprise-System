@@ -273,6 +273,54 @@ class PermissionScope extends Model
     }
 
     /**
+     * Check whether an actor satisfies a record-level scope ('all' | 'added' | 'owned' | 'both' | 'none'),
+     * optionally allowing direct reporting managers when $isDirectReport is true.
+     */
+    public static function matchesRecord(
+        string $scope,
+        ?int $actorId,
+        ?int $ownerId,
+        ?int $addedBy = null,
+        bool $isDirectReport = false
+    ): bool {
+        if ($scope === 'all') {
+            return true;
+        }
+        if (!$actorId || $scope === 'none') {
+            return false;
+        }
+        if ($isDirectReport) {
+            return true;
+        }
+        return match ($scope) {
+            'owned' => $ownerId !== null && (int) $ownerId === (int) $actorId,
+            'added' => $addedBy !== null && (int) $addedBy === (int) $actorId,
+            'both' => ($ownerId !== null && (int) $ownerId === (int) $actorId)
+                || ($addedBy !== null && (int) $addedBy === (int) $actorId),
+            default => false,
+        };
+    }
+
+    /**
+     * Return user IDs directly reporting to the given manager user.
+     *
+     * @return array<int, int>
+     */
+    public static function managedUserIds(?User $actor): array
+    {
+        if (!$actor) {
+            return [];
+        }
+
+        return DB::table('employees')
+            ->where('reporting_manager_id', $actor->id)
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
      * Build the full module matrix (with standard 4 CRUD slots + custom "More" permissions)
      * for either a Role or a User.
      */
