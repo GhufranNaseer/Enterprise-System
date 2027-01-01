@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ShiftSchedule extends Model
 {
-    protected $fillable = ['user_id', 'shift_id', 'date'];
+    protected $fillable = ['user_id', 'shift_id', 'added_by', 'date', 'remarks'];
 
     protected function casts(): array
     {
