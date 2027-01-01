@@ -123,6 +123,7 @@ class ShiftController extends Controller
             'roster' => $roster,
             'shiftChangeRequests' => $shiftChangeRequests,
             'allowShiftChange' => (bool) ($setting?->allow_shift_change ?? true),
+            'weekStartFrom' => (string) ($setting?->week_start_from ?? '1'),
             'attendanceSetting' => $setting ? [
                 'office_start_time' => substr((string) $setting->office_start_time, 0, 5),
                 'office_end_time' => substr((string) $setting->office_end_time, 0, 5),

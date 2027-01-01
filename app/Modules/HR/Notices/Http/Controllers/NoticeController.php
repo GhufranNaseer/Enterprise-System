@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Core\Models\PermissionScope;
 use App\Modules\Core\Notifications\Services\SystemNotificationService;
+use App\Modules\Core\Settings\Models\CompanySetting;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Employee;
 use App\Modules\HR\Notices\Models\Notice;
@@ -59,6 +60,7 @@ class NoticeController extends Controller
 
         $editScope = $isSuper ? 'all' : PermissionScope::permission($actor, 'edit_notice');
         $deleteScope = $isSuper ? 'all' : PermissionScope::permission($actor, 'delete_notice');
+        $dateFormat = CompanySetting::first()?->date_format ?: 'd M Y';
 
         $notices = $query->get()->map(fn (Notice $n) => [
             'id' => $n->id,
@@ -69,7 +71,7 @@ class NoticeController extends Controller
             'department_name' => $n->department?->name ?? 'All Departments',
             'author_name' => $n->author?->name ?? 'System',
             'author_image_url' => $n->author?->image_url,
-            'created_at_label' => $n->created_at?->format('d M Y, h:i A') ?? '—',
+            'created_at_label' => $n->created_at?->format("{$dateFormat}, h:i A") ?? '—',
             'views_count' => (int) $n->views_count,
             'read_by' => $n->views->filter(fn ($v) => $v->read_at !== null)->map(fn ($v) => [
                 'user_id' => $v->user_id,

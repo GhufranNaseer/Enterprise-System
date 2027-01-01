@@ -4,6 +4,7 @@ namespace App\Modules\HR\Holidays\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\PermissionScope;
+use App\Modules\Core\Settings\Models\CompanySetting;
 use App\Modules\HR\Holidays\Models\Holiday;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
@@ -61,11 +62,12 @@ class HolidayController extends Controller
 
         $editScope = $isSuper ? 'all' : PermissionScope::permission($actor, 'edit_holiday');
         $deleteScope = $isSuper ? 'all' : PermissionScope::permission($actor, 'delete_holiday');
+        $dateFormat = CompanySetting::first()?->date_format ?: 'd M Y';
 
         $holidays = $query->get()->map(fn (Holiday $h) => [
             'id' => $h->id,
             'date' => $h->date?->format('Y-m-d') ?? '',
-            'date_label' => $h->date?->format('d M Y') ?? '—',
+            'date_label' => $h->date?->format($dateFormat) ?? '—',
             'month_label' => $h->date?->format('F Y') ?? 'Other',
             'month_num' => $h->date ? (int) $h->date->format('n') : 1,
             'day' => $h->date?->format('l') ?? '—',
