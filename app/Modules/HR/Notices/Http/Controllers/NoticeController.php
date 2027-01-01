@@ -3,7 +3,9 @@
 namespace App\Modules\HR\Notices\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Core\Models\PermissionScope;
+use App\Modules\Core\Notifications\Services\SystemNotificationService;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Employee;
 use App\Modules\HR\Notices\Models\Notice;
@@ -15,6 +17,7 @@ use Inertia\Response;
 
 class NoticeController extends Controller
 {
+    public function __construct(private readonly SystemNotificationService $notifications) {}
     public function index(Request $request): Response
     {
         $actor = $request->user();
@@ -106,13 +109,29 @@ class NoticeController extends Controller
             'department_id' => ['nullable', 'integer', 'exists:departments,id'],
         ]);
 
-        Notice::create([
+        $notice = Notice::create([
             'heading' => trim($validated['heading']),
             'description' => $validated['description'] ?? null,
             'to' => $validated['to'] ?? 'employee',
             'department_id' => $validated['department_id'] ?? null,
             'added_by' => $actor?->id,
         ]);
+
+        $recipientQuery = User::where('status', 'active')->where('is_employee', true);
+        if ($actor) {
+            $recipientQuery->where('id', '!=', $actor->id);
+        }
+        if ($notice->department_id) {
+            $recipientQuery->whereHas('employee', fn ($e) => $e->where('department_id', $notice->department_id));
+        }
+
+        $this->notifications->notifyUsers(
+            $recipientQuery->get(),
+            'new-notice',
+            'New Notice: ' . $notice->heading,
+            str($notice->description ?? 'A new company announcement has been published.')->limit(120)->toString(),
+            '/notices'
+        );
 
         return back()->with('success', 'Notice published.');
     }

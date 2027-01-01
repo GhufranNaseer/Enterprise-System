@@ -509,34 +509,55 @@ export function AppLayout({ children }: AppLayoutProps) {
                                     aria-label="Notifications"
                                 >
                                     <Bell className="h-4 w-4" />
-                                    <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
+                                    {((page.props as Record<string, any>).notifications?.unread_count ?? 0) > 0 && (
+                                        <span className="absolute right-1 top-1 flex h-2 w-2 rounded-full bg-primary" />
+                                    )}
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-72 p-0">
-                                <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-                                    <span className="text-xs font-semibold">Notifications</span>
-                                    <span className="text-[10px] text-muted-foreground">3 recent</span>
-                                </div>
-                                <div className="divide-y divide-border">
-                                    {DEMO_NOTIFICATIONS.map((n) => (
-                                        <DropdownMenuItem
-                                            key={n.id}
-                                            className="flex flex-col items-start gap-0.5 rounded-none px-3 py-2.5"
-                                            onSelect={() => toast.info(n.title)}
+                            <DropdownMenuContent align="end" className="w-80 p-0">
+                                <div className="flex items-center justify-between border-b border-border px-3 py-2">
+                                    <span className="text-xs font-semibold">
+                                        Notifications ({(page.props as Record<string, any>).notifications?.unread_count ?? 0} unread)
+                                    </span>
+                                    {((page.props as Record<string, any>).notifications?.unread_count ?? 0) > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => router.post('/notifications/read-all', {}, { preserveScroll: true })}
+                                            className="text-[11px] font-medium text-primary hover:underline"
                                         >
-                                            <div className="flex w-full items-center justify-between gap-2">
-                                                <span className="text-xs font-medium text-foreground truncate">
-                                                    {n.title}
-                                                </span>
-                                                {n.unread && (
-                                                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                                                )}
-                                            </div>
-                                            <span className="text-[11px] text-muted-foreground">
-                                                {n.meta}
-                                            </span>
-                                        </DropdownMenuItem>
-                                    ))}
+                                            Mark all read
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="max-h-72 divide-y divide-border overflow-y-auto">
+                                    {((page.props as Record<string, any>).notifications?.items ?? []).length === 0 ? (
+                                        <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+                                            No notifications yet.
+                                        </div>
+                                    ) : (
+                                        ((page.props as Record<string, any>).notifications?.items ?? []).map((n: any) => (
+                                            <DropdownMenuItem
+                                                key={n.id}
+                                                className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-none px-3 py-2.5 ${n.unread ? 'bg-primary/5' : ''}`}
+                                                onSelect={() => {
+                                                    if (n.unread) {
+                                                        router.post(`/notifications/${n.id}/read`, {}, {
+                                                            preserveScroll: true,
+                                                            onSuccess: () => router.visit(n.url || '/dashboard'),
+                                                        });
+                                                    } else {
+                                                        router.visit(n.url || '/dashboard');
+                                                    }
+                                                }}
+                                            >
+                                                <div className="flex w-full items-center justify-between gap-2">
+                                                    <span className="text-xs font-medium text-foreground">{n.title}</span>
+                                                    <span className="shrink-0 text-[10px] text-muted-foreground">{n.time}</span>
+                                                </div>
+                                                <span className="line-clamp-2 text-[11px] text-muted-foreground">{n.body}</span>
+                                            </DropdownMenuItem>
+                                        ))
+                                    )}
                                 </div>
                             </DropdownMenuContent>
                         </DropdownMenu>

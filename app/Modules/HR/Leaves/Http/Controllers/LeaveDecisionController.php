@@ -3,7 +3,9 @@
 namespace App\Modules\HR\Leaves\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Core\Models\PermissionScope;
+use App\Modules\Core\Notifications\Services\SystemNotificationService;
 use App\Modules\HR\Leaves\Models\Leave;
 use App\Modules\HR\Leaves\Services\LeaveQueryService;
 use App\Modules\HR\Leaves\Services\LeaveWorkflowService;
@@ -15,6 +17,7 @@ class LeaveDecisionController extends Controller
     public function __construct(
         private readonly LeaveQueryService $queryService,
         private readonly LeaveWorkflowService $workflow,
+        private readonly SystemNotificationService $notifications,
     ) {}
 
     public function preApprove(Request $request, Leave $leave): RedirectResponse
@@ -29,6 +32,16 @@ class LeaveDecisionController extends Controller
                 ->update(['manager_status_permission' => 'pre-approve']);
         } else {
             $leave->update(['manager_status_permission' => 'pre-approve']);
+        }
+
+        if ($owner = User::find($leave->user_id)) {
+            $this->notifications->notifyUsers(
+                [$owner],
+                'leave-status-updated',
+                'Leave Pre-Approved',
+                "Your leave request for {$leave->leave_date?->format('d M Y')} was pre-approved by {$actor?->name}.",
+                '/leaves'
+            );
         }
 
         return back()->with('success', 'Leave request pre-approved by reporting manager.');
@@ -52,6 +65,16 @@ class LeaveDecisionController extends Controller
             }
         } else {
             $this->workflow->approve($leave, $actor?->id, $validated['reason'] ?? null);
+        }
+
+        if ($owner = User::find($leave->user_id)) {
+            $this->notifications->notifyUsers(
+                [$owner],
+                'leave-status-updated',
+                'Leave Approved',
+                "Your leave request for {$leave->leave_date?->format('d M Y')} has been approved.",
+                '/leaves'
+            );
         }
 
         return back()->with('success', 'Leave request approved.');

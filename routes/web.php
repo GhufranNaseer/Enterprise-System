@@ -68,6 +68,7 @@ Route::middleware('auth')->group(function () {
     // System Components & Core Settings
     Route::get('/components', fn () => Inertia::render('System/Components/Index'))->name('components.index');
     require base_path('app/Modules/Core/Settings/routes.php');
+    require base_path('app/Modules/Core/Notifications/routes.php');
 
     Route::prefix('roles-permissions')->name('roles.')->group(function () {
         Route::get('/', [RoleController::class, 'index'])->name('index');

@@ -8,6 +8,8 @@ use App\Modules\Core\Settings\Http\Requests\UpdateAttendanceSettingRequest;
 use App\Modules\Core\Settings\Models\CompanyAddress;
 use App\Modules\Core\Settings\Models\CompanySetting;
 use App\Modules\Core\Settings\Models\ModuleSetting;
+use App\Modules\Core\Settings\Models\NotificationSetting;
+use App\Modules\Core\Settings\Models\SmtpSetting;
 use App\Modules\HR\Attendance\Models\AttendanceSetting;
 use App\Modules\HR\Employees\Models\Department;
 use App\Modules\HR\Employees\Models\Designation;
@@ -38,7 +40,7 @@ class SettingsPageController extends Controller
 
         $defaultTab = $canLeave && !$canAtt ? 'leave_types' : 'attendance';
         $tab = (string) $request->query('tab', $defaultTab);
-        if (!in_array($tab, ['attendance', 'leaves', 'leave_types', 'business_addresses', 'company', 'profile', 'modules'], true)) {
+        if (!in_array($tab, ['attendance', 'leaves', 'leave_types', 'business_addresses', 'company', 'profile', 'modules', 'smtp', 'notifications'], true)) {
             $tab = $defaultTab;
         }
 
@@ -153,6 +155,23 @@ class SettingsPageController extends Controller
                 'locale' => $actor->locale ?? 'en',
                 'email_notifications' => (bool) ($actor->email_notifications ?? true),
             ] : null,
+            'smtpSetting' => SmtpSetting::firstOrNew([], [
+                'mail_driver' => 'smtp',
+                'mail_port' => '587',
+                'mail_from_name' => 'Badar Expo Solutions',
+                'mail_from_email' => 'noreply@badarexpo.com',
+                'mail_encryption' => 'tls',
+                'verified' => false,
+            ]),
+            'notificationEvents' => collect(NotificationSetting::defaultEvents())->map(function (string $label, string $slug) {
+                $row = NotificationSetting::where('slug', $slug)->first();
+                return [
+                    'slug' => $slug,
+                    'setting_name' => $row?->setting_name ?? $label,
+                    'send_email' => $row ? (bool) $row->send_email : true,
+                    'send_push' => $row ? (bool) $row->send_push : true,
+                ];
+            })->values()->all(),
             'shifts' => Shift::orderBy('id')->get(['id', 'name', 'short_code', 'color', 'office_start_time', 'office_end_time']),
             'departments' => Department::orderBy('name')->get(['id', 'name']),
             'designations' => Designation::orderBy('name')->get(['id', 'name']),

@@ -124,3 +124,4 @@
     - Added **Notice Board** (`/notices`) with department targeting, Scoped RBAC, and mark-as-read tracking (`notice_views`).
     - Added **Company & App Settings**, **Profile & Security**, and **Module Visibility Settings** tabs in `/settings`.
     - Completed 5 HR Quick-Win parity items: `LeaveType::show_in_report_grid`/`show_in_report_csv` filtering in `LeaveReportService`, `shifts.early_clock_in` enforcement in `selfClockIn`, Notices `Read By` users modal, Attendance Report row-click breakdown drawer (`/reports/attendance/{user}`), and `Request Shift Change` button in `Employees/Show.tsx`.
+    - Added **Observers, Events, Notifications & Crons Scan** + **Pre-Code Audit Checklist** to `AGENTS.md`, and implemented **Core Notifications & SMTP System** (`/settings?tab=smtp`, `/settings?tab=notifications`, live top-bar Bell dropdown in `AppLayout.tsx`, `SystemNotificationService` wired into Leaves, Shift Change Requests, and Notice Board).

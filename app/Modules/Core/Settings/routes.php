@@ -4,6 +4,7 @@ use App\Modules\Core\Settings\Http\Controllers\BusinessAddressController;
 use App\Modules\Core\Settings\Http\Controllers\CompanyAndSecuritySettingController;
 use App\Modules\Core\Settings\Http\Controllers\LeaveSettingController;
 use App\Modules\Core\Settings\Http\Controllers\SettingsPageController;
+use App\Modules\Core\Settings\Http\Controllers\SmtpAndNotificationSettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('settings')->name('settings.')->group(function () {
@@ -24,4 +25,7 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::post('/profile', [CompanyAndSecuritySettingController::class, 'updateProfile'])->name('profile.update');
     Route::post('/password', [CompanyAndSecuritySettingController::class, 'updatePassword'])->name('password.update');
     Route::post('/modules', [CompanyAndSecuritySettingController::class, 'updateModules'])->name('modules.update');
+
+    Route::post('/smtp', [SmtpAndNotificationSettingController::class, 'updateSmtp'])->name('smtp.update');
+    Route::post('/notifications', [SmtpAndNotificationSettingController::class, 'updateNotifications'])->name('notifications.update');
 });

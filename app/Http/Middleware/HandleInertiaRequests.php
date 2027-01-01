@@ -53,6 +53,17 @@ class HandleInertiaRequests extends Middleware
                     'employee_id' => $user->employee?->id,
                 ] : null,
             ],
+            'notifications' => fn () => $user ? [
+                'unread_count' => $user->unreadNotifications()->count(),
+                'items' => $user->notifications()->latest()->limit(10)->get()->map(fn ($n) => [
+                    'id' => $n->id,
+                    'title' => $n->data['title'] ?? 'Notification',
+                    'body' => $n->data['body'] ?? '',
+                    'url' => $n->data['url'] ?? '/dashboard',
+                    'unread' => $n->read_at === null,
+                    'time' => $n->created_at?->diffForHumans() ?? 'Just now',
+                ])->values()->all(),
+            ] : ['unread_count' => 0, 'items' => []],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

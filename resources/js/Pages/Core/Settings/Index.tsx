@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Building2, Calendar, Clock, LayoutGrid, MapPin, Settings as SettingsIcon, UserCheck } from 'lucide-react';
+import { Bell, Building2, Calendar, Clock, LayoutGrid, Mail, MapPin, Settings as SettingsIcon, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -11,7 +11,9 @@ import { LeaveGeneralSettingsPanel } from './components/LeaveGeneralSettingsPane
 import { LeaveTypeFormDrawer } from './components/LeaveTypeFormDrawer';
 import { LeaveTypesPanel } from './components/LeaveTypesPanel';
 import { ModuleSettingsPanel } from './components/ModuleSettingsPanel';
+import { NotificationSettingsPanel } from './components/NotificationSettingsPanel';
 import { ProfileSecurityPanel } from './components/ProfileSecurityPanel';
+import { SmtpSettingsPanel } from './components/SmtpSettingsPanel';
 import type { LeaveTypeItem, SettingsPageProps } from './types';
 
 export default function SettingsIndex({
@@ -23,6 +25,8 @@ export default function SettingsIndex({
     companySetting,
     moduleSettings = [],
     profileUser,
+    smtpSetting,
+    notificationEvents = [],
     shifts,
     departments = [],
     designations = [],
@@ -33,12 +37,12 @@ export default function SettingsIndex({
     const canManageLeaves = can?.manage_leaves ?? true;
     const canManageCompany = (can as Record<string, boolean> | undefined)?.manage_company ?? canManageAttendance;
 
-    const [activeTab, setActiveTab] = useState<'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules'>(tab);
+    const [activeTab, setActiveTab] = useState<'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules' | 'smtp' | 'notifications'>(tab);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editingType, setEditingType] = useState<LeaveTypeItem | null>(null);
 
     const switchTab = (next: string) => {
-        const valid = next as 'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules';
+        const valid = next as 'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules' | 'smtp' | 'notifications';
         setActiveTab(valid);
         router.get('/settings', { tab: valid }, { preserveState: true, replace: true });
     };
@@ -101,6 +105,18 @@ export default function SettingsIndex({
                                 Modules
                             </TabsTrigger>
                         )}
+                        {canManageCompany && (
+                            <TabsTrigger value="smtp">
+                                <Mail className="h-3.5 w-3.5" />
+                                Email / SMTP
+                            </TabsTrigger>
+                        )}
+                        {canManageCompany && (
+                            <TabsTrigger value="notifications">
+                                <Bell className="h-3.5 w-3.5" />
+                                Notifications
+                            </TabsTrigger>
+                        )}
                         <TabsTrigger value="profile">
                             <UserCheck className="h-3.5 w-3.5" />
                             Profile & Security
@@ -147,6 +163,18 @@ export default function SettingsIndex({
                     {canManageCompany && (
                         <TabsContent value="modules">
                             <ModuleSettingsPanel modules={moduleSettings} />
+                        </TabsContent>
+                    )}
+
+                    {canManageCompany && smtpSetting && (
+                        <TabsContent value="smtp">
+                            <SmtpSettingsPanel smtpSetting={smtpSetting} />
+                        </TabsContent>
+                    )}
+
+                    {canManageCompany && (
+                        <TabsContent value="notifications">
+                            <NotificationSettingsPanel events={notificationEvents} />
                         </TabsContent>
                     )}
 

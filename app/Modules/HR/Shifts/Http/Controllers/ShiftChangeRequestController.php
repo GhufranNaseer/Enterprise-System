@@ -3,7 +3,9 @@
 namespace App\Modules\HR\Shifts\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Core\Models\PermissionScope;
+use App\Modules\Core\Notifications\Services\SystemNotificationService;
 use App\Modules\HR\Attendance\Models\AttendanceSetting;
 use App\Modules\HR\Employees\Models\Employee;
 use App\Modules\HR\Shifts\Models\EmployeeShiftChangeRequest;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 class ShiftChangeRequestController extends Controller
 {
+    public function __construct(private readonly SystemNotificationService $notifications) {}
     public function store(Request $request): RedirectResponse
     {
         $actor = $request->user();
@@ -46,7 +49,7 @@ class ShiftChangeRequestController extends Controller
             return back()->withErrors(['requested_shift_id' => 'You are already assigned to this shift on that date.']);
         }
 
-        EmployeeShiftChangeRequest::updateOrCreate(
+        $req = EmployeeShiftChangeRequest::updateOrCreate(
             [
                 'user_id' => $actor->id,
                 'date' => $dateStr,
@@ -58,6 +61,16 @@ class ShiftChangeRequestController extends Controller
                 'requested_shift_id' => $requestedShift->id,
                 'reason' => $validated['reason'] ?? null,
             ]
+        );
+
+        $managerId = Employee::where('user_id', $actor->id)->value('reporting_manager_id');
+        $recipients = $managerId ? User::where('id', $managerId)->get() : collect();
+        $this->notifications->notifyUsers(
+            $recipients,
+            'shift-change-request',
+            'Shift Change Request',
+            "{$actor->name} requested {$requestedShift->name} on {$dateStr}.",
+            '/shifts?tab=change_requests'
         );
 
         return back()->with('success', 'Shift change request submitted.');
@@ -91,6 +104,17 @@ class ShiftChangeRequestController extends Controller
             ]);
         });
 
+        $requester = User::find($changeRequest->user_id);
+        if ($requester) {
+            $this->notifications->notifyUsers(
+                [$requester],
+                'shift-change-request',
+                'Shift Change Approved',
+                "Your shift change request for {$changeRequest->date->format('d M Y')} was approved.",
+                '/shifts?tab=change_requests'
+            );
+        }
+
         return back()->with('success', 'Shift change request approved and roster updated.');
     }
 
@@ -107,6 +131,17 @@ class ShiftChangeRequestController extends Controller
             'reviewed_by' => $request->user()?->id,
             'reviewed_at' => now(),
         ]);
+
+        $requester = User::find($changeRequest->user_id);
+        if ($requester) {
+            $this->notifications->notifyUsers(
+                [$requester],
+                'shift-change-request',
+                'Shift Change Rejected',
+                "Your shift change request for {$changeRequest->date->format('d M Y')} was rejected.",
+                '/shifts?tab=change_requests'
+            );
+        }
 
         return back()->with('success', 'Shift change request rejected.');
     }

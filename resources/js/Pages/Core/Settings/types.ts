@@ -107,8 +107,26 @@ export interface ProfileUserData {
     email_notifications: boolean;
 }
 
+export interface SmtpSettingData {
+    mail_driver: 'smtp' | 'sendmail' | 'log';
+    mail_host: string | null;
+    mail_port: string;
+    mail_username: string | null;
+    mail_from_name: string;
+    mail_from_email: string;
+    mail_encryption: 'tls' | 'ssl' | 'none';
+    verified: boolean;
+}
+
+export interface NotificationEventSetting {
+    slug: string;
+    setting_name: string;
+    send_email: boolean;
+    send_push: boolean;
+}
+
 export interface SettingsPageProps {
-    tab: 'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules';
+    tab: 'attendance' | 'leaves' | 'leave_types' | 'business_addresses' | 'company' | 'profile' | 'modules' | 'smtp' | 'notifications';
     attendanceSetting: AttendanceSettingData;
     leaveSetting: LeaveSettingData;
     leaveTypes: LeaveTypeItem[];
@@ -116,6 +134,8 @@ export interface SettingsPageProps {
     companySetting?: CompanySettingData;
     moduleSettings?: ModuleSettingItem[];
     profileUser?: ProfileUserData | null;
+    smtpSetting?: SmtpSettingData;
+    notificationEvents?: NotificationEventSetting[];
     shifts: ShiftOption[];
     departments: OptionItem[];
     designations: OptionItem[];
