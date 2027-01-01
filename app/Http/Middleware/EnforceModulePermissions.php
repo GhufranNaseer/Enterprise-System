@@ -95,6 +95,13 @@ class EnforceModulePermissions
         'holidays.update' => ['edit_holiday'],
         'holidays.destroy' => ['delete_holiday'],
 
+        // Notice Board
+        'notices.index' => ['view_notice'],
+        'notices.store' => ['add_notice'],
+        'notices.update' => ['edit_notice'],
+        'notices.mark-read' => ['view_notice'],
+        'notices.destroy' => ['delete_notice'],
+
         // HR & System Reports
         'reports.index' => ['view_attendance_report', 'view_leave_report'],
         'reports.attendance.export' => ['view_attendance_report'],
@@ -113,6 +120,8 @@ class EnforceModulePermissions
         'settings.business-addresses.update' => ['manage_company_setting', 'manage_attendance_setting'],
         'settings.business-addresses.default' => ['manage_company_setting', 'manage_attendance_setting'],
         'settings.business-addresses.destroy' => ['manage_company_setting', 'manage_attendance_setting'],
+        'settings.company.update' => ['manage_company_setting'],
+        'settings.modules.update' => ['manage_company_setting'],
         'roles.index' => ['manage_role_permission_setting'],
         'roles.store' => ['manage_role_permission_setting'],
         'roles.permissions.sync' => ['manage_role_permission_setting'],

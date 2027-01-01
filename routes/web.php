@@ -36,6 +36,7 @@ Route::middleware('auth')->group(function () {
     require base_path('app/Modules/HR/Leaves/routes.php');
     require base_path('app/Modules/HR/Shifts/routes.php');
     require base_path('app/Modules/HR/Holidays/routes.php');
+    require base_path('app/Modules/HR/Notices/routes.php');
     require base_path('app/Modules/HR/Reports/routes.php');
 
     // Operations
