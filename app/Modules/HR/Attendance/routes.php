@@ -3,6 +3,7 @@
 use App\Modules\HR\Attendance\Http\Controllers\AttendanceBulkClockController;
 use App\Modules\HR\Attendance\Http\Controllers\AttendanceController;
 use App\Modules\HR\Attendance\Http\Controllers\AttendanceImportExportController;
+use App\Modules\HR\Attendance\Http\Controllers\BiometricWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('attendance')->name('attendance.')->group(function () {
@@ -13,6 +14,7 @@ Route::prefix('attendance')->name('attendance.')->group(function () {
     Route::get('/show-day', [AttendanceController::class, 'showDay'])->name('show-day');
     Route::post('/clock-in', [AttendanceBulkClockController::class, 'selfClockIn'])->name('clock-in');
     Route::post('/clock-out', [AttendanceBulkClockController::class, 'selfClockOut'])->name('clock-out');
+    Route::post('/biometric/punch', [BiometricWebhookController::class, 'punch'])->name('biometric.punch');
     Route::post('/', [AttendanceController::class, 'store'])->name('store');
     Route::post('/bulk-mark', [AttendanceBulkClockController::class, 'bulkMark'])->name('bulk-mark');
     Route::put('/{attendance}', [AttendanceController::class, 'update'])->name('update');

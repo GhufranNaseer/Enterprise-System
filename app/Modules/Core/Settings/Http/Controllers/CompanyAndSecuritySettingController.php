@@ -29,10 +29,16 @@ class CompanyAndSecuritySettingController extends Controller
             'time_format' => ['required', 'string', 'max:16'],
             'currency_code' => ['required', 'string', 'max:10'],
             'currency_symbol' => ['required', 'string', 'max:10'],
+            'logo' => ['nullable', 'image', 'max:2048'],
         ]);
 
         $setting = CompanySetting::firstOrNew([]);
-        $setting->fill($validated);
+        $payload = $validated;
+        unset($payload['logo']);
+        if ($request->hasFile('logo')) {
+            $payload['logo'] = $request->file('logo')->store('company', 'public');
+        }
+        $setting->fill($payload);
         $setting->save();
 
         return back()->with('success', 'Company & App settings saved.');

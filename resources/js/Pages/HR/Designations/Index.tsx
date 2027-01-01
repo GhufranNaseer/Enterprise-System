@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ActionDrawer } from '@/components/erp/ActionDrawer';
 import { ConfirmDialog } from '@/components/erp/ConfirmDialog';
+import { OrgHierarchyTree } from '@/components/erp/OrgHierarchyTree';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ export default function DesignationsIndex({
     filters: { search: string };
     can?: { add: boolean; edit: boolean; delete: boolean };
 }) {
+    const [viewMode, setViewMode] = useState<'table' | 'tree'>('table');
     const [search, setSearch] = useState(filters.search);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editing, setEditing] = useState<DesignationRow | null>(null);
@@ -133,6 +135,18 @@ export default function DesignationsIndex({
                     />
                 </form>
 
+                <div className="mb-3 flex items-center justify-end gap-1">
+                    <Button type="button" size="sm" variant={viewMode === 'table' ? 'secondary' : 'ghost'} className="h-7 px-2.5 text-xs" onClick={() => setViewMode('table')}>
+                        Table
+                    </Button>
+                    <Button type="button" size="sm" variant={viewMode === 'tree' ? 'secondary' : 'ghost'} className="h-7 px-2.5 text-xs" onClick={() => setViewMode('tree')}>
+                        Org Chart
+                    </Button>
+                </div>
+
+                {viewMode === 'tree' ? (
+                    <OrgHierarchyTree items={designations} />
+                ) : (
                 <Card className="overflow-hidden">
                     <div className="overflow-x-auto" role="region" aria-label="Designations Hierarchy" tabIndex={0}>
                         <table className="w-full text-xs">
@@ -193,6 +207,7 @@ export default function DesignationsIndex({
                         </table>
                     </div>
                 </Card>
+                )}
             </div>
 
             <ActionDrawer

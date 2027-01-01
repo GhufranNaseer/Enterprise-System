@@ -18,6 +18,7 @@ export function CompanySettingsPanel({ companySetting }: { companySetting: Compa
         time_format: companySetting.time_format || 'h:i a',
         currency_code: companySetting.currency_code || 'PKR',
         currency_symbol: companySetting.currency_symbol || 'Rs.',
+        logo: null as File | null,
     });
 
     const submit = (e: React.FormEvent) => {
@@ -77,6 +78,24 @@ export function CompanySettingsPanel({ companySetting }: { companySetting: Compa
                         <div>
                             <Label className="text-xs">Symbol *</Label>
                             <Input value={form.data.currency_symbol} onChange={(e) => form.setData('currency_symbol', e.target.value)} className="mt-1 h-9 text-xs" />
+                        </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                        <Label className="text-xs">Company Logo</Label>
+                        <div className="mt-1 flex items-center gap-3">
+                            {companySetting.logo && (
+                                <img
+                                    src={`/storage/${companySetting.logo}`}
+                                    alt="Company Logo"
+                                    className="h-10 w-10 rounded border border-border object-contain bg-card p-1"
+                                />
+                            )}
+                            <Input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => form.setData('logo', e.target.files?.[0] ?? null)}
+                                className="h-9 text-xs"
+                            />
                         </div>
                     </div>
                 </div>

@@ -93,6 +93,7 @@ export interface CompanySettingData {
     time_format: string;
     currency_code: string;
     currency_symbol: string;
+    logo?: string | null;
 }
 
 export interface ModuleSettingItem {
