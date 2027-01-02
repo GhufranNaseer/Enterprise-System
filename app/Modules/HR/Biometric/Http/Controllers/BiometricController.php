@@ -66,7 +66,7 @@ class BiometricController extends Controller
             $rawLogsQuery->whereDate('punch_time', $date);
         }
 
-        $rawLogs = $rawLogsQuery->paginate(30)->withQueryString();
+        $rawLogs = $rawLogsQuery->paginate(25, ['*'], 'logs_page')->withQueryString();
 
         $syncHistoriesQuery = BiometricSyncHistory::query()
             ->with(['device:id,name,serial_number'])
@@ -80,7 +80,7 @@ class BiometricController extends Controller
         if ($historyStatus !== 'all' && $historyStatus !== '') {
             $syncHistoriesQuery->where('status', $historyStatus);
         }
-        $syncHistories = $syncHistoriesQuery->limit(50)->get();
+        $syncHistories = $syncHistoriesQuery->paginate(25, ['*'], 'history_page')->withQueryString();
 
         $commands = BiometricCommand::query()
             ->with(['device:id,name,serial_number'])
@@ -98,9 +98,9 @@ class BiometricController extends Controller
             ->selectRaw('biometric_user_id, device_sn, COUNT(*) as punch_count, MAX(punch_time) as last_punch')
             ->groupBy('biometric_user_id', 'device_sn')
             ->orderByDesc('last_punch')
-            ->limit(100)
-            ->get()
-            ->map(function ($mu) use ($mappedByBioId) {
+            ->paginate(25, ['*'], 'mu_page')
+            ->withQueryString()
+            ->through(function ($mu) use ($mappedByBioId) {
                 $m = $mappedByBioId->get($mu->biometric_user_id);
                 return [
                     'biometric_user_id' => $mu->biometric_user_id,
@@ -113,12 +113,12 @@ class BiometricController extends Controller
                 ];
             });
 
-        $totalMu = $machineUsers->count();
-        $mappedMu = $machineUsers->where('is_mapped', true)->count();
+        $totalMu = BiometricRawLog::distinct('biometric_user_id')->count('biometric_user_id');
+        $mappedMu = $mappings->count();
         $mappingStats = [
             'total' => $totalMu,
             'mapped' => $mappedMu,
-            'unmapped' => $totalMu - $mappedMu,
+            'unmapped' => max(0, $totalMu - $mappedMu),
             'rate' => $totalMu > 0 ? round(($mappedMu / $totalMu) * 100, 1) : 0,
         ];
 
@@ -135,9 +135,9 @@ class BiometricController extends Controller
             ->when($request->input('report_date'), fn ($q, $d) => $q->whereDate('clock_in_time', $d))
             ->when($request->input('report_user_id'), fn ($q, $uid) => $q->where('user_id', $uid))
             ->orderByDesc('clock_in_time')
-            ->limit(50)
-            ->get()
-            ->map(function ($a) {
+            ->paginate(25, ['*'], 'report_page')
+            ->withQueryString()
+            ->through(function ($a) {
                 $in = \Carbon\Carbon::parse($a->clock_in_time);
                 $out = $a->clock_out_time ? \Carbon\Carbon::parse($a->clock_out_time) : null;
                 $mins = $out ? $in->diffInMinutes($out) : 0;

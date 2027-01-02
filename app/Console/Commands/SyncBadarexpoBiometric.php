@@ -8,12 +8,12 @@ use PDO;
 
 class SyncBadarexpoBiometric extends Command
 {
-    protected $signature = 'hr:sync-badarexpo-biometric {--limit=500 : Max recent logs/history rows to sync}';
+    protected $signature = 'hr:sync-badarexpo-biometric {--limit=0 : Max recent logs/history rows to sync (0 = all)}';
     protected $description = 'Safely sync Biometric devices, mappings, and recent logs from pms_badar into pms_revemp';
 
     public function handle(): int
     {
-        $limit = max(1, (int) $this->option('limit'));
+        $limit = max(0, (int) $this->option('limit'));
         $host = config('database.connections.mysql.host', '127.0.0.1');
         $user = config('database.connections.mysql.username', 'root');
         $pass = config('database.connections.mysql.password', '');
@@ -59,14 +59,18 @@ class SyncBadarexpoBiometric extends Command
         }
         $this->info("Synced employee_biometric_mappings: {$mappedCount}");
 
-        // 3. Recent Raw Logs
-        $rawLogs = $badar->query("SELECT * FROM biometric_raw_logs ORDER BY id DESC LIMIT {$limit}")->fetchAll();
+        // 3. Raw Logs (chunked)
+        $limitSql = $limit > 0 ? " LIMIT {$limit}" : '';
+        $rawLogs = $badar->query("SELECT * FROM biometric_raw_logs ORDER BY id DESC{$limitSql}");
         $rawIds = [];
         $bioToUser = DB::table('employee_biometric_mappings')->pluck('user_id', 'biometric_user_id')->all();
-        foreach ($rawLogs as $r) {
+        $batch = [];
+        $rawCount = 0;
+        while ($r = $rawLogs->fetch()) {
             $bioId = (string) $r['machine_employee_id'];
             $uid = $bioToUser[$bioId] ?? null;
-            DB::table('biometric_raw_logs')->updateOrInsert(['id' => $r['id']], [
+            $batch[] = [
+                'id' => $r['id'],
                 'device_sn' => $r['device_sn'],
                 'biometric_user_id' => $bioId,
                 'user_id' => ($uid && isset($validUserIds[$uid])) ? $uid : null,
@@ -77,15 +81,28 @@ class SyncBadarexpoBiometric extends Command
                 'raw_payload' => $r['raw_payload'] ?? null,
                 'created_at' => $r['created_at'] ?? now(),
                 'updated_at' => $r['updated_at'] ?? now(),
-            ]);
-            $rawIds[] = (int) $r['id'];
+            ];
+            if (count($rawIds) < 500) {
+                $rawIds[] = (int) $r['id'];
+            }
+            $rawCount++;
+            if (count($batch) >= 1000) {
+                DB::table('biometric_raw_logs')->upsert($batch, ['id'], ['device_sn', 'biometric_user_id', 'user_id', 'punch_time', 'device_time', 'state', 'status', 'raw_payload', 'updated_at']);
+                $batch = [];
+            }
         }
-        $this->info('Synced biometric_raw_logs: ' . count($rawLogs));
+        if (!empty($batch)) {
+            DB::table('biometric_raw_logs')->upsert($batch, ['id'], ['device_sn', 'biometric_user_id', 'user_id', 'punch_time', 'device_time', 'state', 'status', 'raw_payload', 'updated_at']);
+        }
+        $this->info("Synced biometric_raw_logs: {$rawCount}");
 
-        // 4. Recent Sync Histories
-        $histories = $badar->query("SELECT * FROM biometric_sync_histories ORDER BY id DESC LIMIT {$limit}")->fetchAll();
-        foreach ($histories as $h) {
-            DB::table('biometric_sync_histories')->updateOrInsert(['id' => $h['id']], [
+        // 4. Sync Histories (chunked)
+        $histories = $badar->query("SELECT * FROM biometric_sync_histories ORDER BY id DESC{$limitSql}");
+        $hBatch = [];
+        $hCount = 0;
+        while ($h = $histories->fetch()) {
+            $hBatch[] = [
+                'id' => $h['id'],
                 'biometric_device_id' => $h['biometric_device_id'] ?? null,
                 'device_sn' => $h['device_sn'] ?? null,
                 'sync_type' => $h['sync_type'] ?? 'auto',
@@ -98,9 +115,17 @@ class SyncBadarexpoBiometric extends Command
                 'notes' => $h['message'] ?? null,
                 'created_at' => $h['created_at'] ?? now(),
                 'updated_at' => $h['updated_at'] ?? now(),
-            ]);
+            ];
+            $hCount++;
+            if (count($hBatch) >= 1000) {
+                DB::table('biometric_sync_histories')->upsert($hBatch, ['id'], ['sync_type', 'started_at', 'finished_at', 'records_fetched', 'records_processed', 'records_failed', 'status', 'notes', 'updated_at']);
+                $hBatch = [];
+            }
         }
-        $this->info('Synced biometric_sync_histories: ' . count($histories));
+        if (!empty($hBatch)) {
+            DB::table('biometric_sync_histories')->upsert($hBatch, ['id'], ['sync_type', 'started_at', 'finished_at', 'records_fetched', 'records_processed', 'records_failed', 'status', 'notes', 'updated_at']);
+        }
+        $this->info("Synced biometric_sync_histories: {$hCount}");
 
         // 5. Error Logs & Processed Attendances
         if (!empty($rawIds)) {

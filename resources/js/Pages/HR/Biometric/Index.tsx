@@ -48,7 +48,7 @@ export default function BiometricIndex({
                     <TabsList className="flex flex-wrap h-auto gap-1">
                         {can.view_dashboard && <TabsTrigger value="dashboard">Dashboard</TabsTrigger>}
                         {can.view_devices && <TabsTrigger value="devices">Devices ({devices.length})</TabsTrigger>}
-                        {can.view_mappings && <TabsTrigger value="machine-users">Machine Users ({machineUsers.length})</TabsTrigger>}
+                        {can.view_mappings && <TabsTrigger value="machine-users">Machine Users ({machineUsers.total})</TabsTrigger>}
                         {can.view_mappings && <TabsTrigger value="mappings">Mappings ({mappings.length})</TabsTrigger>}
                         {can.view_logs && <TabsTrigger value="logs">Raw Logs ({rawLogs.total})</TabsTrigger>}
                         {can.view_history && <TabsTrigger value="history">Sync History</TabsTrigger>}

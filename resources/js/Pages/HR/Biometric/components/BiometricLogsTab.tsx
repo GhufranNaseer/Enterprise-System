@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Eye, RefreshCw, Search } from 'lucide-react';
 import { BiometricDevice, BiometricRawLog } from '../types';
+import { PaginationBar } from './PaginationBar';
 
 interface Props {
     rawLogs: {
@@ -117,6 +118,7 @@ export const BiometricLogsTab: React.FC<Props> = React.memo(({ rawLogs, devices,
                             ))}
                         </tbody>
                     </table>
+                    <PaginationBar currentPage={rawLogs.current_page} lastPage={rawLogs.last_page} total={rawLogs.total} pageParam="logs_page" tab="logs" onlyProp="rawLogs" />
                 </CardContent>
             </Card>
 

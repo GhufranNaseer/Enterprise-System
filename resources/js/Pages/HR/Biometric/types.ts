@@ -114,22 +114,24 @@ export interface BiometricPermissions {
     export_reports: boolean;
 }
 
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+}
+
 export interface BiometricPageProps {
     activeTab: string;
     stats: BiometricStats;
     devices: BiometricDevice[];
     mappings: BiometricMapping[];
-    machineUsers: MachineUser[];
+    machineUsers: Paginated<MachineUser>;
     mappingStats: MappingStats;
     unmappedEmployees?: { id: number; name: string; email: string }[];
-    reportRows: BiometricReportRow[];
-    rawLogs: {
-        data: BiometricRawLog[];
-        current_page: number;
-        last_page: number;
-        total: number;
-    };
-    syncHistories: BiometricSyncHistory[];
+    reportRows: Paginated<BiometricReportRow>;
+    rawLogs: Paginated<BiometricRawLog>;
+    syncHistories: Paginated<BiometricSyncHistory>;
     commands: BiometricCommandItem[];
     errorLogs: { id: number; biometric_raw_log_id?: number | null; error_type: string; error_message: string; created_at: string }[];
     can: BiometricPermissions;

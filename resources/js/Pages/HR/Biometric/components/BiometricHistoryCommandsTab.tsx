@@ -7,13 +7,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download, RotateCcw, Trash2, XCircle } from 'lucide-react';
-import { BiometricCommandItem, BiometricReportRow, BiometricSyncHistory } from '../types';
+import { BiometricCommandItem, BiometricReportRow, BiometricSyncHistory, Paginated } from '../types';
+import { PaginationBar } from './PaginationBar';
 
 interface Props {
     mode: 'history' | 'commands' | 'reports';
-    syncHistories: BiometricSyncHistory[];
+    syncHistories: Paginated<BiometricSyncHistory>;
     commands: BiometricCommandItem[];
-    reportRows: BiometricReportRow[];
+    reportRows: Paginated<BiometricReportRow>;
     employees: { id: number; name: string; email: string }[];
     canManageCommands: boolean;
     canExportReports: boolean;
@@ -83,7 +84,7 @@ export const BiometricHistoryCommandsTab: React.FC<Props> = React.memo(({
                                 </tr>
                             </thead>
                             <tbody>
-                                {syncHistories.map((h) => (
+                                {syncHistories.data.map((h) => (
                                     <tr key={h.id} className="border-b last:border-0">
                                         <td className="p-3 font-medium">{h.sync_type || 'auto'}</td>
                                         <td className="p-3">{h.records_fetched}</td>
@@ -96,6 +97,7 @@ export const BiometricHistoryCommandsTab: React.FC<Props> = React.memo(({
                                 ))}
                             </tbody>
                         </table>
+                        <PaginationBar currentPage={syncHistories.current_page} lastPage={syncHistories.last_page} total={syncHistories.total} pageParam="history_page" tab="history" onlyProp="syncHistories" />
                     </CardContent>
                 </Card>
             </div>
@@ -189,7 +191,7 @@ export const BiometricHistoryCommandsTab: React.FC<Props> = React.memo(({
                             </tr>
                         </thead>
                         <tbody>
-                            {reportRows.map((r) => (
+                            {reportRows.data.map((r) => (
                                 <tr key={r.id} className="border-b last:border-0">
                                     <td className="p-3">{r.date}</td>
                                     <td className="p-3 font-medium">{r.employee}</td>
@@ -203,11 +205,12 @@ export const BiometricHistoryCommandsTab: React.FC<Props> = React.memo(({
                                     </td>
                                 </tr>
                             ))}
-                            {reportRows.length === 0 && (
+                            {reportRows.data.length === 0 && (
                                 <tr><td colSpan={6} className="p-4 text-center text-xs text-muted-foreground">No biometric attendance records found.</td></tr>
                             )}
                         </tbody>
                     </table>
+                    <PaginationBar currentPage={reportRows.current_page} lastPage={reportRows.last_page} total={reportRows.total} pageParam="report_page" tab="reports" onlyProp="reportRows" />
                 </CardContent>
             </Card>
         </div>

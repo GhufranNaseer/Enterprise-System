@@ -6,12 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { RefreshCw, Trash2, UserPlus } from 'lucide-react';
-import { BiometricDevice, BiometricMapping, MachineUser, MappingStats } from '../types';
+import { BiometricDevice, BiometricMapping, MachineUser, MappingStats, Paginated } from '../types';
+import { PaginationBar } from './PaginationBar';
 
 interface Props {
     mode: 'mappings' | 'machine-users';
     mappings: BiometricMapping[];
-    machineUsers: MachineUser[];
+    machineUsers: Paginated<MachineUser>;
     mappingStats: MappingStats;
     unmappedEmployees: { id: number; name: string; email: string }[];
     devices: BiometricDevice[];
@@ -63,7 +64,7 @@ export const BiometricMappingsTab: React.FC<Props> = React.memo(({
                 {kpis}
                 <Card>
                     <CardHeader className="pb-2 flex flex-row items-center justify-between">
-                        <CardTitle className="text-sm font-medium">Machine Users ({machineUsers.length})</CardTitle>
+                        <CardTitle className="text-sm font-medium">Machine Users ({machineUsers.total})</CardTitle>
                         {devices[0] && canManage && (
                             <Button size="sm" variant="outline" onClick={() => router.post(`/biometric/devices/${devices[0].id}/sync`, {}, { preserveScroll: true, only: ['machineUsers', 'mappingStats', 'rawLogs'] })}>
                                 <RefreshCw className="h-3.5 w-3.5 mr-1" /> Sync Now
@@ -83,7 +84,7 @@ export const BiometricMappingsTab: React.FC<Props> = React.memo(({
                                 </tr>
                             </thead>
                             <tbody>
-                                {machineUsers.map((mu, idx) => (
+                                {machineUsers.data.map((mu, idx) => (
                                     <tr key={`${mu.biometric_user_id}-${idx}`} className="border-b last:border-0">
                                         <td className="py-2 pr-3 font-medium">{mu.biometric_user_id}</td>
                                         <td className="py-2 pr-3 text-muted-foreground">{mu.device_sn}</td>
@@ -111,6 +112,7 @@ export const BiometricMappingsTab: React.FC<Props> = React.memo(({
                                 ))}
                             </tbody>
                         </table>
+                        <PaginationBar currentPage={machineUsers.current_page} lastPage={machineUsers.last_page} total={machineUsers.total} pageParam="mu_page" tab="machine-users" onlyProp="machineUsers" />
                     </CardContent>
                 </Card>
             </div>
