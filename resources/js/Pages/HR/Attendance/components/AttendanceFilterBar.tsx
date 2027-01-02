@@ -183,22 +183,19 @@ export function AttendanceFilterBar({
                     />
                 )}
 
-                <Select
+                <Combobox
                     value={filters.department_id ? String(filters.department_id) : 'all'}
-                    onValueChange={(v) => onNavigate({ department_id: v === 'all' ? '' : v, page: 1 })}
-                >
-                    <SelectTrigger className="h-8 text-xs">
-                        <SelectValue placeholder="All Departments" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Departments</SelectItem>
-                        {options.departments.map((d) => (
-                            <SelectItem key={d.id} value={String(d.id)}>
-                                {d.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                    onValueChange={(v) => onNavigate({ department_id: !v || v === 'all' ? '' : v, page: 1 })}
+                    options={[
+                        { value: 'all', label: 'All Departments' },
+                        ...options.departments.map((d) => ({
+                            value: String(d.id),
+                            label: d.name,
+                        })),
+                    ]}
+                    placeholder="All Departments"
+                    searchPlaceholder="Search department..."
+                />
 
                 <Select
                     value={filters.designation_id ? String(filters.designation_id) : 'all'}

@@ -116,22 +116,21 @@ export default function HrReportsIndex({
                             />
                         </div>
 
-                        <Select
-                            value={filters.department_id ? String(filters.department_id) : 'all'}
-                            onValueChange={(v) => applyFilters({ department_id: v === 'all' ? null : Number(v) })}
-                        >
-                            <SelectTrigger className="h-9 w-44 text-xs">
-                                <SelectValue placeholder="All Departments" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Departments</SelectItem>
-                                {options.departments.map((d) => (
-                                    <SelectItem key={d.id} value={String(d.id)}>
-                                        {d.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="w-48">
+                            <Combobox
+                                value={filters.department_id ? String(filters.department_id) : 'all'}
+                                onValueChange={(v) => applyFilters({ department_id: !v || v === 'all' ? null : Number(v) })}
+                                options={[
+                                    { value: 'all', label: 'All Departments' },
+                                    ...options.departments.map((d) => ({
+                                        value: String(d.id),
+                                        label: d.name,
+                                    })),
+                                ]}
+                                placeholder="All Departments"
+                                searchPlaceholder="Search department..."
+                            />
+                        </div>
 
                         <form
                             className="relative w-48"

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/erp/EmptyState';
 import { KpiStrip } from '@/components/erp/KpiStrip';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -123,19 +124,21 @@ export default function EmployeesIndex({
                         />
                     </form>
 
-                    <Select value={filters.department_id} onValueChange={(v) => applyFilter({ department_id: v })}>
-                        <SelectTrigger className="w-44">
-                            <SelectValue placeholder="Department" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Departments</SelectItem>
-                            {departments.map((d) => (
-                                <SelectItem key={d.id} value={String(d.id)}>
-                                    {d.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <div className="w-48">
+                        <Combobox
+                            value={filters.department_id}
+                            onValueChange={(v) => applyFilter({ department_id: v || 'all' })}
+                            options={[
+                                { value: 'all', label: 'All Departments' },
+                                ...departments.map((d) => ({
+                                    value: String(d.id),
+                                    label: d.name,
+                                })),
+                            ]}
+                            placeholder="All Departments"
+                            searchPlaceholder="Search department..."
+                        />
+                    </div>
 
                     <Select value={filters.status} onValueChange={(v) => applyFilter({ status: v })}>
                         <SelectTrigger className="w-32">
