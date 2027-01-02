@@ -45,6 +45,7 @@ export function AttendanceSettingsPanel({
         monthly_report: attendanceSetting.monthly_report ?? true,
         monthly_report_roles: attendanceSetting.monthly_report_roles ?? ['admin', 'human-resource'],
         selected_report_employees: (attendanceSetting as AttendanceSettingData & { selected_report_employees?: number[] }).selected_report_employees ?? [],
+        qr_code: Boolean((attendanceSetting as AttendanceSettingData & { qr_code?: boolean }).qr_code),
         default_shift_id: attendanceSetting.default_shift_id ? String(attendanceSetting.default_shift_id) : 'none',
     });
 
@@ -261,6 +262,17 @@ export function AttendanceSettingsPanel({
                         <Switch
                             checked={form.data.show_clock_in_button}
                             onCheckedChange={(v) => form.setData('show_clock_in_button', v)}
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-lg border border-border p-3">
+                        <div>
+                            <div className="text-xs font-semibold text-foreground">Enable QR Code Clock-In</div>
+                            <div className="text-[11px] text-muted-foreground">Show QR code clock-in option on the Attendance page</div>
+                        </div>
+                        <Switch
+                            checked={Boolean(form.data.qr_code)}
+                            onCheckedChange={(v) => form.setData('qr_code', v)}
                         />
                     </div>
 

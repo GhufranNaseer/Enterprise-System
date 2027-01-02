@@ -87,6 +87,7 @@ class SettingsPageController extends Controller
                 'clockin_in_day' => (int) ($attendanceSetting?->clockin_in_day ?? 1),
                 'employee_clock_in_out' => (bool) ($attendanceSetting?->employee_clock_in_out ?? false),
                 'show_clock_in_button' => (bool) ($attendanceSetting?->show_clock_in_button ?? false),
+                'qr_code' => (bool) ($attendanceSetting?->qr_code ?? false),
                 'auto_clock_in' => (bool) ($attendanceSetting?->auto_clock_in ?? false),
                 'auto_clock_in_location' => $attendanceSetting?->auto_clock_in_location ?? 'office',
                 'save_current_location' => (bool) ($attendanceSetting?->save_current_location ?? false),

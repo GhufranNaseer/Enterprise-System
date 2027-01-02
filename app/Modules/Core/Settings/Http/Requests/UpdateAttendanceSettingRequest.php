@@ -29,6 +29,7 @@ class UpdateAttendanceSettingRequest extends FormRequest
             'clockin_in_day' => ['required', 'integer', 'min:1', 'max:10'],
             'employee_clock_in_out' => ['boolean'],
             'show_clock_in_button' => ['boolean'],
+            'qr_code' => ['boolean'],
             'auto_clock_in' => ['boolean'],
             'auto_clock_in_location' => ['nullable', 'in:office,home'],
             'save_current_location' => ['boolean'],
