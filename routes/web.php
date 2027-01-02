@@ -85,6 +85,14 @@ require app_path('Modules/Operations/Tickets/routes.php');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('/attendance-settings', '/settings?tab=attendance');
     Route::redirect('/leave-settings', '/settings?tab=leaves');
+    Route::post('/settings/attendance/default-shift', function (\Illuminate\Http\Request $request) {
+        $data = $request->validate(['default_shift_id' => ['required', 'integer', 'exists:shifts,id']]);
+        $setting = \App\Modules\HR\Attendance\Models\AttendanceSetting::first();
+        if ($setting) {
+            $setting->update(['default_shift_id' => $data['default_shift_id']]);
+        }
+        return back()->with('success', 'Default employee shift updated.');
+    })->name('settings.attendance.default-shift');
     Route::post('/settings/leave-quotas/sync', function () {
         $users = \App\Models\User::where('status', 'active')->where('is_employee', true)->pluck('id');
         $leaveTypes = \App\Modules\HR\Leaves\Models\LeaveType::all(['id', 'no_of_leaves']);

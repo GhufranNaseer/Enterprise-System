@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Bell, Building2, Calendar, Clock, LayoutGrid, Mail, MapPin, Settings as SettingsIcon, UserCheck } from 'lucide-react';
+import { Bell, Building2, Calendar, CalendarClock, Clock, LayoutGrid, Mail, MapPin, Settings as SettingsIcon, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -13,6 +13,7 @@ import { LeaveTypesPanel } from './components/LeaveTypesPanel';
 import { ModuleSettingsPanel } from './components/ModuleSettingsPanel';
 import { NotificationSettingsPanel } from './components/NotificationSettingsPanel';
 import { ProfileSecurityPanel } from './components/ProfileSecurityPanel';
+import { ShiftSettingsPanel, type ShiftSettingRow } from './components/ShiftSettingsPanel';
 import { SmtpSettingsPanel } from './components/SmtpSettingsPanel';
 import type { LeaveTypeItem, SettingsPageProps } from './types';
 
@@ -75,6 +76,12 @@ export default function SettingsIndex({
                                 Attendance Settings
                             </TabsTrigger>
                         )}
+                        {canManageAttendance && (
+                            <TabsTrigger value="shifts">
+                                <CalendarClock className="h-3.5 w-3.5" />
+                                Shift Settings ({shifts.length})
+                            </TabsTrigger>
+                        )}
                         {canManageLeaves && (
                             <TabsTrigger value="leave_types">
                                 <Calendar className="h-3.5 w-3.5" />
@@ -129,6 +136,14 @@ export default function SettingsIndex({
                     {canManageAttendance && (
                         <TabsContent value="attendance">
                             <AttendanceSettingsPanel attendanceSetting={attendanceSetting} shifts={shifts} />
+                        </TabsContent>
+                    )}
+                    {canManageAttendance && (
+                        <TabsContent value="shifts">
+                            <ShiftSettingsPanel
+                                shifts={shifts as unknown as ShiftSettingRow[]}
+                                defaultShiftId={attendanceSetting.default_shift_id}
+                            />
                         </TabsContent>
                     )}
 
