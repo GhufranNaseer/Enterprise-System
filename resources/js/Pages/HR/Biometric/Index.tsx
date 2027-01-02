@@ -21,6 +21,7 @@ export default function BiometricIndex({
     rawLogs,
     syncHistories,
     commands,
+    errorLogs = [],
     can,
     filters,
     employees = [],
@@ -52,6 +53,7 @@ export default function BiometricIndex({
                         {can.view_logs && <TabsTrigger value="logs">Raw Logs ({rawLogs.total})</TabsTrigger>}
                         {can.view_history && <TabsTrigger value="history">Sync History</TabsTrigger>}
                         {can.view_commands && <TabsTrigger value="commands">Commands ({commands.length})</TabsTrigger>}
+                        {can.view_logs && <TabsTrigger value="errors">Error Logs ({errorLogs.length})</TabsTrigger>}
                         {can.view_reports && <TabsTrigger value="reports">Reports</TabsTrigger>}
                     </TabsList>
 
@@ -88,6 +90,35 @@ export default function BiometricIndex({
                     {can.view_commands && (
                         <TabsContent value="commands">
                             <BiometricHistoryCommandsTab mode="commands" syncHistories={syncHistories} commands={commands} reportRows={reportRows} employees={employees} canManageCommands={can.manage_commands} canExportReports={can.export_reports} />
+                        </TabsContent>
+                    )}
+                    {can.view_logs && (
+                        <TabsContent value="errors">
+                            <div className="rounded-md border bg-card p-0 overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead>
+                                        <tr className="border-b text-left text-xs text-muted-foreground">
+                                            <th className="p-3">Raw Log #</th>
+                                            <th className="p-3">Type</th>
+                                            <th className="p-3">Message</th>
+                                            <th className="p-3">Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {errorLogs.map((e) => (
+                                            <tr key={e.id} className="border-b last:border-0">
+                                                <td className="p-3 font-medium">#{e.biometric_raw_log_id ?? '-'}</td>
+                                                <td className="p-3 text-xs">{e.error_type}</td>
+                                                <td className="p-3 text-xs text-destructive">{e.error_message}</td>
+                                                <td className="p-3 text-xs text-muted-foreground">{e.created_at}</td>
+                                            </tr>
+                                        ))}
+                                        {errorLogs.length === 0 && (
+                                            <tr><td colSpan={4} className="p-4 text-center text-xs text-muted-foreground">No biometric error logs.</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
                         </TabsContent>
                     )}
                     {can.view_reports && (

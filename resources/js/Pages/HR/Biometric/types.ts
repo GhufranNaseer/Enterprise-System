@@ -131,6 +131,7 @@ export interface BiometricPageProps {
     };
     syncHistories: BiometricSyncHistory[];
     commands: BiometricCommandItem[];
+    errorLogs: { id: number; biometric_raw_log_id?: number | null; error_type: string; error_message: string; created_at: string }[];
     can: BiometricPermissions;
     filters: {
         search: string;

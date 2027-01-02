@@ -15,9 +15,23 @@ use Illuminate\Support\Facades\DB;
 
 class BiometricProcessingService
 {
+    public function __construct(
+        private readonly DebounceService $debounce = new DebounceService(),
+        private readonly ShiftWindowResolver $shiftResolver = new ShiftWindowResolver()
+    ) {
+    }
+
     public function processRawLog(BiometricRawLog $log, ?int $processedBy = null): bool
     {
         $start = microtime(true);
+
+        if ($this->debounce->isDuplicate($log->device_sn, $log->biometric_user_id, (string) $log->punch_time, $log->id)) {
+            $log->update([
+                'status' => 'debounced',
+                'error_message' => 'Ignored duplicate punch within debounce window.',
+            ]);
+            return true;
+        }
 
         $userId = $log->user_id;
         if (!$userId) {
@@ -50,11 +64,14 @@ class BiometricProcessingService
             $isCheckOut = in_array(strtolower((string) $log->state), ['check_out', 'out', '1'], true);
 
             if (!$attendance) {
+                $flags = $this->shiftResolver->resolve($userId, $punchTime);
                 $attendance = Attendance::create([
                     'user_id' => $userId,
                     'clock_in_time' => $punchTime,
                     'clock_in_ip' => 'biometric:' . $log->device_sn,
                     'working_from' => 'office',
+                    'late' => $flags['late'] ? 'yes' : 'no',
+                    'half_day' => $flags['half_day'] ? 'yes' : 'no',
                 ]);
             } elseif ($isCheckOut || $punchTime->greaterThan($attendance->clock_in_time)) {
                 $attendance->update([

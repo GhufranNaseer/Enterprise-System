@@ -88,6 +88,11 @@ class BiometricController extends Controller
             ->limit(50)
             ->get();
 
+        $errorLogs = \App\Modules\HR\Biometric\Models\BiometricErrorLog::query()
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get();
+
         $mappedByBioId = $mappings->keyBy('biometric_user_id');
         $machineUsers = BiometricRawLog::query()
             ->selectRaw('biometric_user_id, device_sn, COUNT(*) as punch_count, MAX(punch_time) as last_punch')
@@ -185,6 +190,7 @@ class BiometricController extends Controller
             'rawLogs' => $rawLogs,
             'syncHistories' => $syncHistories,
             'commands' => $commands,
+            'errorLogs' => $errorLogs,
             'can' => $can,
             'filters' => [
                 'search' => $search,
