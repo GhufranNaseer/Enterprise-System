@@ -104,3 +104,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('settings.leave-quotas.sync');
 });
 require app_path('Modules/Operations/GatePass/routes.php');
+require app_path('Modules/HR/Appreciations/routes.php');

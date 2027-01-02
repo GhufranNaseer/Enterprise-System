@@ -37,6 +37,7 @@ class ModuleSetting extends Model
             'biometric' => 'Biometric',
             'tickets' => 'Tickets',
             'gate_pass' => 'Gate Pass',
+            'appreciations' => 'Appreciations',
             'reports' => 'HR Reports',
             'leads' => 'Leads & CRM',
             'clients' => 'Clients',
