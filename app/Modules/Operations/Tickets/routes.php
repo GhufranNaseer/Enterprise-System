@@ -22,6 +22,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/tickets/settings/groups', [TicketSettingController::class, 'storeGroup'])->name('tickets.settings.groups.store');
     Route::delete('/tickets/settings/groups/{id}', [TicketSettingController::class, 'destroyGroup'])->name('tickets.settings.groups.destroy');
     Route::post('/tickets/settings/agents', [TicketSettingController::class, 'storeAgent'])->name('tickets.settings.agents.store');
+    Route::post('/tickets/settings/agents/{id}/toggle', [TicketSettingController::class, 'toggleAgentStatus'])->name('tickets.settings.agents.toggle');
     Route::delete('/tickets/settings/agents/{id}', [TicketSettingController::class, 'destroyAgent'])->name('tickets.settings.agents.destroy');
     Route::post('/tickets/settings/templates', [TicketSettingController::class, 'storeTemplate'])->name('tickets.settings.templates.store');
     Route::delete('/tickets/settings/templates/{id}', [TicketSettingController::class, 'destroyTemplate'])->name('tickets.settings.templates.destroy');

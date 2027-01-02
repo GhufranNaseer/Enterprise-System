@@ -17,8 +17,16 @@ class TicketReplyController extends Controller
         $ticket = Ticket::findOrFail($ticketId);
         $data = $request->validate([
             'message' => 'required|string',
+            'status' => 'nullable|in:open,pending,resolved,closed',
             'file' => 'nullable|file|max:10240',
         ]);
+
+        if (!empty($data['status'])) {
+            $ticket->update([
+                'status' => $data['status'],
+                'close_date' => $data['status'] === 'closed' ? now() : null,
+            ]);
+        }
 
         $reply = TicketReply::create([
             'ticket_id' => $ticket->id,

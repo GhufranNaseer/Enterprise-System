@@ -152,3 +152,4 @@ resources/js/Pages/<Domain>/<Module>/
 5. **Module Visibility Registration**: Har naye module ko `ModuleSetting::defaultModules()` aur `module_settings` (`admin`, `employee`, `client`) mein valid non-empty `display_name` ke sath register karo.
 6. **No CSV-Only Reports Tab**: Har module ke Reports tab mein filters aur on-screen paginated data table lazmi ho, sirf Export CSV card nahi.
 7. **Console Schedules & Inertia Performance**: Har Artisan command ko `routes/console.php` mein schedule karo, controller dropdowns ko `fn () => ...` lazy closures mein rakho, aur har `router.get()` filter/pagination call mein `only: [...]` partial reload lagao.
+8. **Module Settings & Detail Controls Parity**: Har module ki settings ko main `/settings` sidebar mein bhi link/tab karo, aur Create/Detail views ke har action button (e.g. Submit-as-Status, Apply Template, CC Users, Send Reminder, Copy Link) ko Old PMS se verify karke implement karo.

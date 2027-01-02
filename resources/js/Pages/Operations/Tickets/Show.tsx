@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Bell, Download, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bell, Copy, Download, Send, Trash2 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TicketItem, TicketOptions } from './types';
 
 interface Props {
@@ -26,9 +27,9 @@ export default function TicketShow({ ticket, can, options }: Props) {
     const [channelId, setChannelId] = useState<string>(ticket.channel_id ? String(ticket.channel_id) : '');
     const [tagName, setTagName] = useState('');
 
-    const handleReply = (e: React.FormEvent) => {
+    const handleReply = (e: React.FormEvent, submitStatus?: string) => {
         e.preventDefault();
-        router.post(`/tickets/${ticket.id}/replies`, { message, file }, {
+        router.post(`/tickets/${ticket.id}/replies`, { message, status: submitStatus || null, file }, {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => { setMessage(''); setFile(null); },
@@ -59,6 +60,9 @@ export default function TicketShow({ ticket, can, options }: Props) {
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
+                        <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(window.location.href)}>
+                            <Copy className="h-3.5 w-3.5 mr-1" /> Copy Ticket Link
+                        </Button>
                         {can.reminder && (
                             <Button size="sm" variant="outline" onClick={() => router.post(`/tickets/${ticket.id}/reminder`, {}, { preserveScroll: true })}>
                                 <Bell className="h-3.5 w-3.5 mr-1" /> Send Reminder
@@ -117,9 +121,20 @@ export default function TicketShow({ ticket, can, options }: Props) {
                             <CardContent>
                                 <form onSubmit={handleReply} className="space-y-3">
                                     <Textarea rows={4} placeholder="Write your reply..." value={message} onChange={(e) => setMessage(e.target.value)} required />
-                                    <div className="flex items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
                                         <input type="file" className="text-xs" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-                                        <Button type="submit" size="sm"><Send className="h-3.5 w-3.5 mr-1" /> Send Reply</Button>
+                                        <div className="flex items-center gap-1.5">
+                                            <Button type="submit" size="sm"><Send className="h-3.5 w-3.5 mr-1" /> Submit</Button>
+                                            <Select onValueChange={(st) => handleReply({ preventDefault: () => {} } as React.FormEvent, st)}>
+                                                <SelectTrigger className="w-36 h-8 text-xs"><SelectValue placeholder="Submit as..." /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="open">Submit as Open</SelectItem>
+                                                    <SelectItem value="pending">Submit as Pending</SelectItem>
+                                                    <SelectItem value="resolved">Submit as Resolved</SelectItem>
+                                                    <SelectItem value="closed">Submit as Closed</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
                                 </form>
                             </CardContent>
@@ -127,8 +142,14 @@ export default function TicketShow({ ticket, can, options }: Props) {
                     </div>
 
                     <Card className="h-fit">
-                        <CardHeader className="pb-2"><CardTitle className="text-sm">Ticket Details</CardTitle></CardHeader>
-                        <CardContent className="space-y-3">
+                        <CardContent className="p-4 space-y-3">
+                            <Tabs defaultValue="details">
+                                <TabsList className="grid grid-cols-3 w-full">
+                                    <TabsTrigger value="details">Details</TabsTrigger>
+                                    <TabsTrigger value="contact">Contact</TabsTrigger>
+                                    <TabsTrigger value="other">Other</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="details" className="space-y-3 pt-2">
                             <div>
                                 <label className="text-xs text-muted-foreground">Status</label>
                                 <Select value={status} onValueChange={setStatus} disabled={!can.edit}>
@@ -209,6 +230,16 @@ export default function TicketShow({ ticket, can, options }: Props) {
                                     </form>
                                 )}
                             </div>
+                                </TabsContent>
+                                <TabsContent value="contact" className="pt-2 text-xs space-y-1">
+                                    <div className="font-medium">{ticket.requester?.name || '-'}</div>
+                                    <div className="text-muted-foreground">{ticket.requester?.email || '-'}</div>
+                                </TabsContent>
+                                <TabsContent value="other" className="pt-2 text-xs space-y-2">
+                                    <div className="font-medium flex items-center gap-1"><Bell className="h-3.5 w-3.5" /> Reminder Timeline</div>
+                                    <div className="text-muted-foreground">No reminders sent yet.</div>
+                                </TabsContent>
+                            </Tabs>
                         </CardContent>
                     </Card>
                 </div>

@@ -149,6 +149,7 @@ class EnforceModulePermissions
         'tickets.settings.groups.store' => ['manage_ticket_setting', 'manage_ticket_groups'],
         'tickets.settings.groups.destroy' => ['manage_ticket_setting', 'manage_ticket_groups'],
         'tickets.settings.agents.store' => ['manage_ticket_setting', 'manage_ticket_agent'],
+        'tickets.settings.agents.toggle' => ['manage_ticket_setting', 'manage_ticket_agent'],
         'tickets.settings.agents.destroy' => ['manage_ticket_setting', 'manage_ticket_agent'],
         'tickets.settings.templates.store' => ['manage_ticket_setting'],
         'tickets.settings.templates.destroy' => ['manage_ticket_setting'],

@@ -41,7 +41,7 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
     const [selected, setSelected] = useState<number[]>([]);
     const [bulkAction, setBulkAction] = useState('closed');
     const [createOpen, setCreateOpen] = useState(false);
-    const [form, setForm] = useState({ subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', type_id: '', channel_id: '', group_id: '' });
+    const [form, setForm] = useState({ requester_type: 'employee', subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', cc_users: '', type_id: '', channel_id: '', group_id: '' });
 
     const applyFilter = (next: Record<string, string | number> = {}) => {
         router.get('/tickets', {
@@ -282,8 +282,18 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                     <DialogContent className="max-w-lg">
                         <DialogHeader><DialogTitle>Create Ticket</DialogTitle></DialogHeader>
                         <form onSubmit={handleCreate} className="space-y-3">
+                            <div className="flex items-center gap-4 text-xs">
+                                <span className="text-muted-foreground">Requester:</span>
+                                <label className="flex items-center gap-1 cursor-pointer">
+                                    <input type="radio" name="requester_type" checked={form.requester_type === 'client'} onChange={() => setForm({ ...form, requester_type: 'client' })} /> Client
+                                </label>
+                                <label className="flex items-center gap-1 cursor-pointer">
+                                    <input type="radio" name="requester_type" checked={form.requester_type === 'employee'} onChange={() => setForm({ ...form, requester_type: 'employee' })} /> Employee
+                                </label>
+                            </div>
                             <Input placeholder="Subject *" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required />
                             <Textarea placeholder="Description *" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
+                            <Input placeholder="CC Users (comma-separated emails)" value={form.cc_users} onChange={(e) => setForm({ ...form, cc_users: e.target.value })} />
                             <div className="grid grid-cols-2 gap-2">
                                 <Select value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })}>
                                     <SelectTrigger><SelectValue placeholder="Requester" /></SelectTrigger>

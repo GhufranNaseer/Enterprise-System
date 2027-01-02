@@ -92,6 +92,13 @@ class TicketSettingController extends Controller
         return back()->with('success', 'Ticket agent removed.');
     }
 
+    public function toggleAgentStatus(int $id): RedirectResponse
+    {
+        $agent = TicketAgentGroup::findOrFail($id);
+        $agent->update(['status' => $agent->status === 'enabled' ? 'disabled' : 'enabled']);
+        return back()->with('success', 'Agent status updated.');
+    }
+
     public function storeTemplate(Request $request): RedirectResponse
     {
         $data = $request->validate([

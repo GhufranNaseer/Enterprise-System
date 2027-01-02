@@ -12,7 +12,7 @@ interface Props {
     types: { id: number; type: string }[];
     channels: { id: number; channel_name: string }[];
     groups: { id: number; group_name: string }[];
-    agents: { id: number; agent?: { name: string }; group?: { group_name: string } }[];
+    agents: { id: number; status: 'enabled' | 'disabled'; agent?: { name: string }; group?: { group_name: string } }[];
     templates: { id: number; reply_heading: string; reply_text: string }[];
     customForms: { id: number; field_display_name: string; field_type: string; status: string }[];
 }
@@ -102,7 +102,12 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                                 {agents.map((a) => (
                                     <div key={a.id} className="flex items-center justify-between border-b pb-2 text-sm">
                                         <span>{a.agent?.name || 'Agent'} <span className="text-xs text-muted-foreground">({a.group?.group_name || 'All'})</span></span>
-                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/agents/${a.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        <div className="flex items-center gap-2">
+                                            <Button size="sm" variant="outline" onClick={() => router.post(`/tickets/settings/agents/${a.id}/toggle`, {}, { preserveScroll: true })}>
+                                                <Badge variant={a.status === 'enabled' ? 'default' : 'secondary'}>{a.status}</Badge>
+                                            </Button>
+                                            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/agents/${a.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        </div>
                                     </div>
                                 ))}
                             </CardContent>
