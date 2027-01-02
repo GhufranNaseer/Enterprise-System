@@ -8,30 +8,44 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Search, Settings } from 'lucide-react';
+import { Download, Eye, FileText, MoreVertical, Plus, Search, Settings, Trash2 } from 'lucide-react';
 import { TicketItem, TicketOptions } from './types';
 
 interface Props {
     tickets: { data: TicketItem[]; current_page: number; last_page: number; total: number };
-    kpis: { total: number; open: number; pending: number; resolved: number; closed: number };
+    kpis: { total: number; open: number; pending: number; resolved: number; closed: number; cc?: number };
     filters: Record<string, string>;
     can: { add: boolean; edit: boolean; delete: boolean; settings: boolean; reminder: boolean };
     options?: TicketOptions;
 }
 
+const statusDot: Record<string, string> = {
+    open: 'bg-red-500',
+    pending: 'bg-amber-500',
+    resolved: 'bg-emerald-500',
+    closed: 'bg-slate-400',
+};
+
 export default function TicketsIndex({ tickets, kpis, filters, can, options }: Props) {
     const [search, setSearch] = useState(filters.search || '');
-    const [status, setStatus] = useState(filters.status || 'all');
+    const [status, setStatus] = useState(filters.status || 'hide_closed');
     const [priority, setPriority] = useState(filters.priority || 'all');
+    const [agentId, setAgentId] = useState(filters.agentId || 'all');
+    const [groupId, setGroupId] = useState(filters.groupId || 'all');
+    const [typeId, setTypeId] = useState(filters.typeId || 'all');
+    const [channelId, setChannelId] = useState(filters.channelId || 'all');
+    const [dateFrom, setDateFrom] = useState(filters.dateFrom || '');
+    const [dateTo, setDateTo] = useState(filters.dateTo || '');
     const [selected, setSelected] = useState<number[]>([]);
     const [bulkAction, setBulkAction] = useState('closed');
     const [createOpen, setCreateOpen] = useState(false);
-    const [form, setForm] = useState({ subject: '', description: '', priority: 'medium', agent_id: '', type_id: '', channel_id: '', group_id: '' });
+    const [form, setForm] = useState({ subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', type_id: '', channel_id: '', group_id: '' });
 
     const applyFilter = (next: Record<string, string | number> = {}) => {
         router.get('/tickets', {
-            search, status, priority, ...next,
+            search, status, priority, agent_id: agentId, group_id: groupId, type_id: typeId, channel_id: channelId, date_from: dateFrom, date_to: dateTo, ...next,
         }, { preserveState: true, preserveScroll: true, only: ['tickets', 'filters'] });
     };
 
@@ -39,22 +53,19 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
         e.preventDefault();
         router.post('/tickets', {
             ...form,
+            user_id: form.user_id ? Number(form.user_id) : null,
             agent_id: form.agent_id ? Number(form.agent_id) : null,
             type_id: form.type_id ? Number(form.type_id) : null,
             channel_id: form.channel_id ? Number(form.channel_id) : null,
             group_id: form.group_id ? Number(form.group_id) : null,
         }, {
             preserveScroll: true,
-            onSuccess: () => { setCreateOpen(false); setForm({ subject: '', description: '', priority: 'medium', agent_id: '', type_id: '', channel_id: '', group_id: '' }); },
+            onSuccess: () => { setCreateOpen(false); setForm({ subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', type_id: '', channel_id: '', group_id: '' }); },
         });
     };
 
-    const statusBadge = (s: string) => {
-        if (s === 'open') return 'default';
-        if (s === 'pending') return 'secondary';
-        if (s === 'resolved') return 'outline';
-        return 'destructive';
-    };
+    const pages: number[] = [];
+    for (let i = Math.max(1, tickets.current_page - 2); i <= Math.min(tickets.last_page, tickets.current_page + 2); i++) pages.push(i);
 
     return (
         <AppLayout title="Tickets">
@@ -65,35 +76,45 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                         <h1 className="text-xl font-semibold tracking-tight">Support Tickets</h1>
                         <p className="text-xs text-muted-foreground">Manage customer and internal support tickets.</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {can.settings && (
                             <Link href="/tickets/settings">
                                 <Button variant="outline" size="sm"><Settings className="h-4 w-4 mr-1" /> Ticket Settings</Button>
                             </Link>
                         )}
+                        <Link href="/tickets/settings">
+                            <Button variant="outline" size="sm"><FileText className="h-4 w-4 mr-1" /> Ticket Form</Button>
+                        </Link>
+                        <a href="/tickets/export">
+                            <Button variant="outline" size="sm"><Download className="h-4 w-4 mr-1" /> Export</Button>
+                        </a>
                         {can.add && (
                             <Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4 mr-1" /> Create Ticket</Button>
                         )}
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
                     <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-bold">{kpis.total}</p></CardContent></Card>
-                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Open</p><p className="text-xl font-bold text-blue-600">{kpis.open}</p></CardContent></Card>
+                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Closed</p><p className="text-xl font-bold text-muted-foreground">{kpis.closed}</p></CardContent></Card>
+                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Open</p><p className="text-xl font-bold text-red-600">{kpis.open}</p></CardContent></Card>
                     <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Pending</p><p className="text-xl font-bold text-amber-600">{kpis.pending}</p></CardContent></Card>
                     <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Resolved</p><p className="text-xl font-bold text-emerald-600">{kpis.resolved}</p></CardContent></Card>
-                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Closed</p><p className="text-xl font-bold text-muted-foreground">{kpis.closed}</p></CardContent></Card>
+                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">CC Tickets</p><p className="text-xl font-bold text-blue-600">{kpis.cc ?? 0}</p></CardContent></Card>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                         <div className="relative">
                             <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
-                            <Input className="pl-8 w-56" placeholder="Search #, subject, requester..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyFilter({ page: 1 })} />
+                            <Input className="pl-8 w-48" placeholder="Search #, subject..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyFilter({ page: 1 })} />
                         </div>
+                        <Input type="date" className="w-36" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); applyFilter({ date_from: e.target.value, page: 1 }); }} />
+                        <Input type="date" className="w-36" value={dateTo} onChange={(e) => { setDateTo(e.target.value); applyFilter({ date_to: e.target.value, page: 1 }); }} />
                         <Select value={status} onValueChange={(v) => { setStatus(v); applyFilter({ status: v, page: 1 }); }}>
-                            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+                            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                             <SelectContent>
+                                <SelectItem value="hide_closed">Hide Closed / Resolved</SelectItem>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="open">Open</SelectItem>
                                 <SelectItem value="pending">Pending</SelectItem>
@@ -102,16 +123,43 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                             </SelectContent>
                         </Select>
                         <Select value={priority} onValueChange={(v) => { setPriority(v); applyFilter({ priority: v, page: 1 }); }}>
-                            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+                            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All Priority</SelectItem>
+                                <SelectItem value="all">Priority</SelectItem>
                                 <SelectItem value="low">Low</SelectItem>
                                 <SelectItem value="medium">Medium</SelectItem>
                                 <SelectItem value="high">High</SelectItem>
                                 <SelectItem value="urgent">Urgent</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Button variant="outline" size="sm" onClick={() => applyFilter({ page: 1 })}>Filter</Button>
+                        <Select value={agentId} onValueChange={(v) => { setAgentId(v); applyFilter({ agent_id: v, page: 1 }); }}>
+                            <SelectTrigger className="w-36"><SelectValue placeholder="Agent" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Agents</SelectItem>
+                                {(options?.employees ?? []).map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select value={groupId} onValueChange={(v) => { setGroupId(v); applyFilter({ group_id: v, page: 1 }); }}>
+                            <SelectTrigger className="w-32"><SelectValue placeholder="Group" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Groups</SelectItem>
+                                {(options?.groups ?? []).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.group_name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select value={typeId} onValueChange={(v) => { setTypeId(v); applyFilter({ type_id: v, page: 1 }); }}>
+                            <SelectTrigger className="w-32"><SelectValue placeholder="Type" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Types</SelectItem>
+                                {(options?.types ?? []).map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.type}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select value={channelId} onValueChange={(v) => { setChannelId(v); applyFilter({ channel_id: v, page: 1 }); }}>
+                            <SelectTrigger className="w-32"><SelectValue placeholder="Channel" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Channels</SelectItem>
+                                {(options?.channels ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.channel_name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     {selected.length > 0 && (
@@ -142,10 +190,10 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                     <th className="p-3">Ticket #</th>
                                     <th className="p-3">Subject</th>
                                     <th className="p-3">Requester</th>
-                                    <th className="p-3">Agent</th>
-                                    <th className="p-3">Priority</th>
+                                    <th className="p-3">Requested On</th>
+                                    <th className="p-3">Others</th>
                                     <th className="p-3">Status</th>
-                                    <th className="p-3 text-right">Replies</th>
+                                    <th className="p-3 text-right">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -155,14 +203,62 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                             <Checkbox checked={selected.includes(t.id)} onCheckedChange={(c) => setSelected(c ? [...selected, t.id] : selected.filter((x) => x !== t.id))} />
                                         </td>
                                         <td className="p-3 font-mono text-xs">{t.ticket_number || `#${t.id}`}</td>
-                                        <td className="p-3 font-medium">
-                                            <Link href={`/tickets/${t.id}`} className="hover:underline text-primary">{t.subject}</Link>
+                                        <td className="p-3">
+                                            <Link href={`/tickets/${t.id}`} className="font-medium hover:underline text-primary block">{t.subject}</Link>
+                                            <div className="flex items-center gap-1.5 mt-1">
+                                                {(t.replies_count ?? 0) <= 1 && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">New</Badge>}
+                                                {(t.replies_count ?? 0) > 1 && <Badge variant="outline" className="text-[10px] px-1.5 py-0">New response</Badge>}
+                                            </div>
                                         </td>
-                                        <td className="p-3 text-xs">{t.requester?.name || '-'}</td>
-                                        <td className="p-3 text-xs">{t.agent?.name || 'Unassigned'}</td>
-                                        <td className="p-3"><Badge variant="outline">{t.priority}</Badge></td>
-                                        <td className="p-3"><Badge variant={statusBadge(t.status)}>{t.status}</Badge></td>
-                                        <td className="p-3 text-right text-xs">{t.replies_count ?? 0}</td>
+                                        <td className="p-3">
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-7 w-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-semibold shrink-0">
+                                                    {(t.requester?.name || 'U').slice(0, 2).toUpperCase()}
+                                                </div>
+                                                <div>
+                                                    <div className="text-xs font-medium">{t.requester?.name || '-'}</div>
+                                                    <div className="text-[11px] text-muted-foreground">{t.requester?.email || ''}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="p-3 text-xs text-muted-foreground">{t.created_at?.slice(0, 16).replace('T', ' ')}</td>
+                                        <td className="p-3 text-xs space-y-0.5">
+                                            <div>Agent: <span className="font-medium">{t.agent?.name || 'Unassigned'}</span></div>
+                                            <div className="text-muted-foreground">Priority: {t.priority}</div>
+                                        </td>
+                                        <td className="p-3">
+                                            <Select value={t.status} disabled={!can.edit} onValueChange={(v) => router.post(`/tickets/${t.id}/update-meta`, { status: v }, { preserveScroll: true, only: ['tickets'] })}>
+                                                <SelectTrigger className="w-28 h-8 text-xs">
+                                                    <span className="flex items-center gap-1.5">
+                                                        <span className={`h-2 w-2 rounded-full ${statusDot[t.status] || 'bg-slate-400'}`} />
+                                                        <SelectValue />
+                                                    </span>
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="open">Open</SelectItem>
+                                                    <SelectItem value="pending">Pending</SelectItem>
+                                                    <SelectItem value="resolved">Resolved</SelectItem>
+                                                    <SelectItem value="closed">Closed</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </td>
+                                        <td className="p-3 text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button size="sm" variant="ghost"><MoreVertical className="h-4 w-4" /></Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onClick={() => router.visit(`/tickets/${t.id}`)}>
+                                                        <Eye className="h-3.5 w-3.5 mr-2" /> View
+                                                    </DropdownMenuItem>
+                                                    {can.delete && (
+                                                        <DropdownMenuItem className="text-destructive" onClick={() => router.delete(`/tickets/${t.id}`)}>
+                                                            <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -172,6 +268,9 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                 <span>Page {tickets.current_page} of {tickets.last_page} ({tickets.total} total)</span>
                                 <div className="flex items-center gap-1">
                                     <Button size="sm" variant="outline" disabled={tickets.current_page <= 1} onClick={() => applyFilter({ page: tickets.current_page - 1 })}>Prev</Button>
+                                    {pages.map((p) => (
+                                        <Button key={p} size="sm" variant={p === tickets.current_page ? 'default' : 'outline'} onClick={() => applyFilter({ page: p })}>{p}</Button>
+                                    ))}
                                     <Button size="sm" variant="outline" disabled={tickets.current_page >= tickets.last_page} onClick={() => applyFilter({ page: tickets.current_page + 1 })}>Next</Button>
                                 </div>
                             </div>
@@ -180,12 +279,24 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                 </Card>
 
                 <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-                    <DialogContent>
+                    <DialogContent className="max-w-lg">
                         <DialogHeader><DialogTitle>Create Ticket</DialogTitle></DialogHeader>
                         <form onSubmit={handleCreate} className="space-y-3">
                             <Input placeholder="Subject *" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required />
                             <Textarea placeholder="Description *" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
                             <div className="grid grid-cols-2 gap-2">
+                                <Select value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })}>
+                                    <SelectTrigger><SelectValue placeholder="Requester" /></SelectTrigger>
+                                    <SelectContent>
+                                        {(options?.employees ?? []).map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <Select value={form.agent_id} onValueChange={(v) => setForm({ ...form, agent_id: v })}>
+                                    <SelectTrigger><SelectValue placeholder="Assign Agent" /></SelectTrigger>
+                                    <SelectContent>
+                                        {(options?.employees ?? []).map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                                 <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
                                     <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
                                     <SelectContent>
@@ -195,10 +306,22 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                         <SelectItem value="urgent">Urgent</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                <Select value={form.agent_id} onValueChange={(v) => setForm({ ...form, agent_id: v })}>
-                                    <SelectTrigger><SelectValue placeholder="Assign Agent" /></SelectTrigger>
+                                <Select value={form.type_id} onValueChange={(v) => setForm({ ...form, type_id: v })}>
+                                    <SelectTrigger><SelectValue placeholder="Type" /></SelectTrigger>
                                     <SelectContent>
-                                        {(options?.employees ?? []).map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
+                                        {(options?.types ?? []).map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.type}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <Select value={form.channel_id} onValueChange={(v) => setForm({ ...form, channel_id: v })}>
+                                    <SelectTrigger><SelectValue placeholder="Channel" /></SelectTrigger>
+                                    <SelectContent>
+                                        {(options?.channels ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.channel_name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <Select value={form.group_id} onValueChange={(v) => setForm({ ...form, group_id: v })}>
+                                    <SelectTrigger><SelectValue placeholder="Group" /></SelectTrigger>
+                                    <SelectContent>
+                                        {(options?.groups ?? []).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.group_name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>

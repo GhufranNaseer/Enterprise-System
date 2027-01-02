@@ -21,6 +21,10 @@ export default function TicketShow({ ticket, can, options }: Props) {
     const [status, setStatus] = useState<string>(ticket.status);
     const [priority, setPriority] = useState<string>(ticket.priority);
     const [agentId, setAgentId] = useState<string>(ticket.agent_id ? String(ticket.agent_id) : '');
+    const [groupId, setGroupId] = useState<string>(ticket.group_id ? String(ticket.group_id) : '');
+    const [typeId, setTypeId] = useState<string>(ticket.type_id ? String(ticket.type_id) : '');
+    const [channelId, setChannelId] = useState<string>(ticket.channel_id ? String(ticket.channel_id) : '');
+    const [tagName, setTagName] = useState('');
 
     const handleReply = (e: React.FormEvent) => {
         e.preventDefault();
@@ -36,6 +40,9 @@ export default function TicketShow({ ticket, can, options }: Props) {
             status,
             priority,
             agent_id: agentId ? Number(agentId) : null,
+            group_id: groupId ? Number(groupId) : null,
+            type_id: typeId ? Number(typeId) : null,
+            channel_id: channelId ? Number(channelId) : null,
         }, { preserveScroll: true });
     };
 
@@ -72,7 +79,14 @@ export default function TicketShow({ ticket, can, options }: Props) {
                                 <CardContent className="p-4 space-y-2">
                                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                                         <span className="font-medium text-foreground">{r.user?.name || 'System'}</span>
-                                        <span>{r.created_at}</span>
+                                        <div className="flex items-center gap-2">
+                                            <span>{r.created_at}</span>
+                                            {can.delete && (
+                                                <Button size="sm" variant="ghost" className="h-6 px-1.5 text-destructive" onClick={() => router.delete(`/tickets/replies/${r.id}`, { preserveScroll: true })}>
+                                                    <Trash2 className="h-3 w-3" />
+                                                </Button>
+                                            )}
+                                        </div>
                                     </div>
                                     <div className="text-sm prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: r.message }} />
                                     {(r.files ?? []).length > 0 && (
@@ -148,17 +162,53 @@ export default function TicketShow({ ticket, can, options }: Props) {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-center justify-between text-xs pt-2 border-t">
-                                <span className="text-muted-foreground">Type</span>
-                                <Badge variant="outline">{ticket.type?.type || '-'}</Badge>
+                            <div>
+                                <label className="text-xs text-muted-foreground">Group</label>
+                                <Select value={groupId} onValueChange={setGroupId} disabled={!can.edit}>
+                                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                                    <SelectContent>
+                                        {(options?.groups ?? []).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.group_name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </div>
-                            <div className="flex items-center justify-between text-xs">
-                                <span className="text-muted-foreground">Channel</span>
-                                <Badge variant="outline">{ticket.channel?.channel_name || '-'}</Badge>
+                            <div>
+                                <label className="text-xs text-muted-foreground">Type</label>
+                                <Select value={typeId} onValueChange={setTypeId} disabled={!can.edit}>
+                                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                                    <SelectContent>
+                                        {(options?.types ?? []).map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.type}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <label className="text-xs text-muted-foreground">Channel</label>
+                                <Select value={channelId} onValueChange={setChannelId} disabled={!can.edit}>
+                                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                                    <SelectContent>
+                                        {(options?.channels ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.channel_name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             {can.edit && (
                                 <Button className="w-full" size="sm" onClick={handleUpdateMeta}>Update Ticket</Button>
                             )}
+                            <div className="pt-2 border-t space-y-2">
+                                <label className="text-xs text-muted-foreground">Tags</label>
+                                <div className="flex flex-wrap gap-1">
+                                    {((ticket as unknown as { tags?: { tag_id: number; tag?: { tag_name: string } }[] }).tags ?? []).map((tg) => (
+                                        <Badge key={tg.tag_id} variant="secondary" className="text-xs gap-1">
+                                            {tg.tag?.tag_name}
+                                            {can.edit && <button type="button" onClick={() => router.delete(`/tickets/${ticket.id}/tags/${tg.tag_id}`, { preserveScroll: true })}>×</button>}
+                                        </Badge>
+                                    ))}
+                                </div>
+                                {can.edit && (
+                                    <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); if (!tagName) return; router.post(`/tickets/${ticket.id}/tags`, { tag_name: tagName }, { preserveScroll: true, onSuccess: () => setTagName('') }); }}>
+                                        <input className="flex h-8 w-full rounded-md border px-2 text-xs" placeholder="Add tag..." value={tagName} onChange={(e) => setTagName(e.target.value)} />
+                                        <Button type="submit" size="sm" variant="outline">Add</Button>
+                                    </form>
+                                )}
+                            </div>
                         </CardContent>
                     </Card>
                 </div>

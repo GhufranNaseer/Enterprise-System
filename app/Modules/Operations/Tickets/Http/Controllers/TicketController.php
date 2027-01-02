@@ -22,7 +22,7 @@ class TicketController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->input('search', ''));
-        $status = (string) $request->input('status', 'all');
+        $status = (string) $request->input('status', 'hide_closed');
         $priority = (string) $request->input('priority', 'all');
         $agentId = (string) $request->input('agent_id', 'all');
         $groupId = (string) $request->input('group_id', 'all');
@@ -31,10 +31,23 @@ class TicketController extends Controller
         $dateFrom = (string) $request->input('date_from', '');
         $dateTo = (string) $request->input('date_to', '');
 
+        $user = $request->user();
+        $scope = method_exists($user, 'getPermissionScope') ? $user->getPermissionScope('view_tickets') : 'all';
+
         $query = Ticket::query()
-            ->with(['requester:id,name,email', 'agent:id,name', 'type:id,type', 'channel:id,channel_name', 'group:id,group_name'])
+            ->with(['requester:id,name,email,image', 'agent:id,name', 'type:id,type', 'channel:id,channel_name', 'group:id,group_name'])
             ->withCount('replies')
             ->orderByDesc('id');
+
+        if ($scope === 'added') {
+            $query->where('added_by', $user->id);
+        } elseif ($scope === 'owned') {
+            $query->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('agent_id', $user->id));
+        } elseif ($scope === 'both') {
+            $query->where(fn ($q) => $q->where('added_by', $user->id)->orWhere('user_id', $user->id)->orWhere('agent_id', $user->id));
+        } elseif ($scope === 'none') {
+            $query->whereRaw('1 = 0');
+        }
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -43,7 +56,9 @@ class TicketController extends Controller
                   ->orWhereHas('requester', fn ($u) => $u->where('name', 'like', "%{$search}%"));
             });
         }
-        if ($status !== 'all' && $status !== '') {
+        if ($status === 'hide_closed') {
+            $query->whereNotIn('status', ['closed', 'resolved']);
+        } elseif ($status !== 'all' && $status !== '') {
             $query->where('status', $status);
         }
         if ($priority !== 'all' && $priority !== '') {
@@ -76,6 +91,7 @@ class TicketController extends Controller
             'pending' => Ticket::where('status', 'pending')->count(),
             'resolved' => Ticket::where('status', 'resolved')->count(),
             'closed' => Ticket::where('status', 'closed')->count(),
+            'cc' => 0,
         ];
 
         $user = $request->user();
@@ -149,11 +165,12 @@ class TicketController extends Controller
     public function show(Request $request, int $id): Response
     {
         $ticket = Ticket::with([
-            'requester:id,name,email',
+            'requester:id,name,email,image',
             'agent:id,name,email',
             'type:id,type',
             'channel:id,channel_name',
             'group:id,group_name',
+            'tags',
             'replies.user:id,name,email',
             'replies.files',
         ])->findOrFail($id);
@@ -247,5 +264,46 @@ class TicketController extends Controller
             );
         }
         return back()->with('success', 'Reminder sent to assigned agent.');
+    }
+
+    public function export()
+    {
+        $tickets = Ticket::with(['requester:id,name', 'agent:id,name', 'type:id,type', 'channel:id,channel_name'])
+            ->orderByDesc('id')
+            ->limit(2000)
+            ->get();
+
+        return response()->streamDownload(function () use ($tickets) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Ticket #', 'Subject', 'Requester', 'Agent', 'Priority', 'Status', 'Type', 'Channel', 'Requested On']);
+            foreach ($tickets as $t) {
+                fputcsv($out, [
+                    $t->ticket_number,
+                    $t->subject,
+                    $t->requester?->name ?? '-',
+                    $t->agent?->name ?? 'Unassigned',
+                    $t->priority,
+                    $t->status,
+                    $t->type?->type ?? '-',
+                    $t->channel?->channel_name ?? '-',
+                    $t->created_at?->format('Y-m-d H:i'),
+                ]);
+            }
+            fclose($out);
+        }, 'tickets-' . now()->format('Y-m-d') . '.csv');
+    }
+
+    public function addTag(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate(['tag_name' => 'required|string|max:50']);
+        $tag = \App\Modules\Operations\Tickets\Models\TicketTagList::firstOrCreate(['tag_name' => trim($data['tag_name'])]);
+        \App\Modules\Operations\Tickets\Models\TicketTag::firstOrCreate(['ticket_id' => $id, 'tag_id' => $tag->id]);
+        return back()->with('success', 'Tag added.');
+    }
+
+    public function removeTag(int $id, int $tagId): RedirectResponse
+    {
+        \App\Modules\Operations\Tickets\Models\TicketTag::where('ticket_id', $id)->where('tag_id', $tagId)->delete();
+        return back()->with('success', 'Tag removed.');
     }
 }

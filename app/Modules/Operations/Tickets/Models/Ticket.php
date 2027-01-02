@@ -65,4 +65,9 @@ class Ticket extends Model
     {
         return $this->hasMany(TicketReply::class, 'ticket_id')->orderBy('created_at');
     }
+
+    public function tags(): HasMany
+    {
+        return $this->hasMany(TicketTag::class, 'ticket_id')->with('tag');
+    }
 }

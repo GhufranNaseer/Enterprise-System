@@ -38,6 +38,7 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                         <TabsTrigger value="groups">Groups ({groups.length})</TabsTrigger>
                         <TabsTrigger value="agents">Agents ({agents.length})</TabsTrigger>
                         <TabsTrigger value="templates">Reply Templates ({templates.length})</TabsTrigger>
+                        <TabsTrigger value="email">Email / IMAP</TabsTrigger>
                         <TabsTrigger value="forms">Custom Form ({customForms.length})</TabsTrigger>
                     </TabsList>
 
@@ -117,6 +118,25 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                                         <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/templates/${tpl.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
                                     </div>
                                 ))}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    <TabsContent value="email">
+                        <Card>
+                            <CardHeader className="pb-2"><CardTitle className="text-sm">Ticket Email / IMAP Settings</CardTitle></CardHeader>
+                            <CardContent>
+                                <form className="grid grid-cols-1 md:grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); router.post('/tickets/settings/email', Object.fromEntries(fd.entries())); }}>
+                                    <Input name="mail_from_name" placeholder="Mail From Name" />
+                                    <Input name="mail_from_email" placeholder="Mail From Email" />
+                                    <Input name="imap_host" placeholder="IMAP Host" />
+                                    <Input name="imap_port" placeholder="IMAP Port (993)" />
+                                    <Input name="mail_username" placeholder="IMAP Username" />
+                                    <Input name="imap_encryption" placeholder="Encryption (ssl)" />
+                                    <div className="md:col-span-2 flex justify-end">
+                                        <Button type="submit" size="sm">Save Email Settings</Button>
+                                    </div>
+                                </form>
                             </CardContent>
                         </Card>
                     </TabsContent>

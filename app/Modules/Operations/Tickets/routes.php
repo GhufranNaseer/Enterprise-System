@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+    Route::get('/tickets/export', [TicketController::class, 'export'])->name('tickets.export');
     Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
     Route::post('/tickets/quick-action', [TicketController::class, 'applyQuickAction'])->name('tickets.quick-action');
     Route::get('/tickets/settings', [TicketSettingController::class, 'index'])->name('tickets.settings');
@@ -29,6 +30,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/tickets/{id}/update-meta', [TicketController::class, 'updateOtherData'])->name('tickets.update-meta');
     Route::delete('/tickets/{id}', [TicketController::class, 'destroy'])->name('tickets.destroy');
     Route::post('/tickets/{id}/reminder', [TicketController::class, 'reminder'])->name('tickets.reminder');
+    Route::post('/tickets/{id}/tags', [TicketController::class, 'addTag'])->name('tickets.tags.add');
+    Route::delete('/tickets/{id}/tags/{tagId}', [TicketController::class, 'removeTag'])->name('tickets.tags.remove');
 
     Route::post('/tickets/{ticketId}/replies', [TicketReplyController::class, 'store'])->name('tickets.replies.store');
     Route::delete('/tickets/replies/{id}', [TicketReplyController::class, 'destroy'])->name('tickets.replies.destroy');
