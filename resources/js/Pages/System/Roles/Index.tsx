@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import { KeyRound, Plus, RotateCcw, ShieldAlert, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { KeyRound, Plus, RotateCcw, Search, ShieldAlert, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { PageHeader } from '@/components/erp/PageHeader';
@@ -46,6 +46,7 @@ export default function RolesIndex({ roles, modules }: Props) {
     // Default to 'employee' role first (just like Badarexpo Roles & Permissions), else first role
     const defaultRole = roles.find((r) => r.name === 'employee') ?? roles[0];
     const [selectedRoleId, setSelectedRoleId] = useState<number>(defaultRole?.id ?? 0);
+    const [permSearch, setPermSearch] = useState('');
     const [draftScopes, setDraftScopes] = useState<Record<number, Record<string, ScopeValue>>>(() => {
         const init: Record<number, Record<string, ScopeValue>> = {};
         roles.forEach((r) => {
@@ -261,8 +262,32 @@ export default function RolesIndex({ roles, modules }: Props) {
                             </div>
                         )}
 
+                        <div className="mb-4 relative max-w-sm">
+                            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                            <Input
+                                value={permSearch}
+                                onChange={(e) => setPermSearch(e.target.value)}
+                                placeholder="Search module or permission..."
+                                className="h-8 pl-8 text-xs"
+                            />
+                        </div>
+
                         <PermissionMatrixTable
-                            modules={modules}
+                            modules={
+                                permSearch.trim()
+                                    ? modules
+                                          .map((m) => ({
+                                              ...m,
+                                              permissions: m.permissions.filter(
+                                                  (p) =>
+                                                      m.label.toLowerCase().includes(permSearch.toLowerCase()) ||
+                                                      p.label.toLowerCase().includes(permSearch.toLowerCase()) ||
+                                                      p.name.toLowerCase().includes(permSearch.toLowerCase()),
+                                              ),
+                                          }))
+                                          .filter((m) => m.permissions.length > 0)
+                                    : modules
+                            }
                             scopesMap={currentScopes}
                             disabled={Boolean(activeRole?.is_protected)}
                             savingPermId={savingPermId}
