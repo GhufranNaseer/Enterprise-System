@@ -27,10 +27,11 @@ class SyncBadarexpoBiometric extends Command
         $devices = $badar->query('SELECT * FROM biometric_devices')->fetchAll();
         foreach ($devices as $d) {
             DB::table('biometric_devices')->updateOrInsert(['id' => $d['id']], [
-                'name' => $d['name'] ?? $d['device_name'] ?? ('Device #' . $d['id']),
-                'serial_number' => $d['serial_number'] ?? $d['sn'] ?? ('SN-' . $d['id']),
+                'name' => $d['device_name'] ?? $d['name'] ?? ('Device #' . $d['id']),
+                'serial_number' => $d['device_sn'] ?? $d['serial_number'],
                 'ip_address' => $d['ip_address'] ?? null,
-                'location' => $d['location'] ?? null,
+                'port' => $d['port'] ?? 4370,
+                'timezone' => $d['timezone'] ?? 'Asia/Karachi',
                 'is_active' => $d['is_active'] ?? 1,
                 'created_at' => $d['created_at'] ?? now(),
                 'updated_at' => $d['updated_at'] ?? now(),
@@ -48,7 +49,7 @@ class SyncBadarexpoBiometric extends Command
             }
             DB::table('employee_biometric_mappings')->updateOrInsert(['id' => $m['id']], [
                 'user_id' => $m['user_id'],
-                'biometric_user_id' => $m['biometric_user_id'] ?? $m['biometric_id'] ?? $m['machine_user_id'] ?? $m['device_user_id'] ?? (string) $m['user_id'],
+                'biometric_user_id' => $m['machine_employee_id'],
                 'biometric_device_id' => $m['biometric_device_id'] ?? null,
                 'is_active' => $m['is_active'] ?? 1,
                 'created_at' => $m['created_at'] ?? now(),
@@ -61,16 +62,19 @@ class SyncBadarexpoBiometric extends Command
         // 3. Recent Raw Logs
         $rawLogs = $badar->query("SELECT * FROM biometric_raw_logs ORDER BY id DESC LIMIT {$limit}")->fetchAll();
         $rawIds = [];
+        $bioToUser = DB::table('employee_biometric_mappings')->pluck('user_id', 'biometric_user_id')->all();
         foreach ($rawLogs as $r) {
-            $uid = $r['user_id'] ?? null;
+            $bioId = (string) $r['machine_employee_id'];
+            $uid = $bioToUser[$bioId] ?? null;
             DB::table('biometric_raw_logs')->updateOrInsert(['id' => $r['id']], [
-                'device_sn' => $r['device_sn'] ?? 'SN-1',
-                'biometric_user_id' => $r['biometric_user_id'] ?? $r['biometric_id'] ?? $r['machine_user_id'] ?? $r['device_user_id'] ?? '0',
+                'device_sn' => $r['device_sn'],
+                'biometric_user_id' => $bioId,
                 'user_id' => ($uid && isset($validUserIds[$uid])) ? $uid : null,
-                'punch_time' => $r['punch_time'] ?? $r['timestamp'] ?? $r['att_time'] ?? $r['log_time'] ?? $r['created_at'] ?? now(),
-                'state' => $r['state'] ?? $r['punch_type'] ?? 'check_in',
-                'status' => $r['status'] ?? (($r['is_processed'] ?? 0) ? 'processed' : 'pending'),
-                'error_message' => $r['error_message'] ?? null,
+                'punch_time' => $r['punch_time_utc'] ?? $r['device_time'] ?? $r['created_at'],
+                'device_time' => $r['device_time'] ?? null,
+                'state' => $r['punch_state'] ?? 'check_in',
+                'status' => $r['status'] ?? 'pending',
+                'raw_payload' => $r['raw_payload'] ?? null,
                 'created_at' => $r['created_at'] ?? now(),
                 'updated_at' => $r['updated_at'] ?? now(),
             ]);
@@ -82,20 +86,23 @@ class SyncBadarexpoBiometric extends Command
         $histories = $badar->query("SELECT * FROM biometric_sync_histories ORDER BY id DESC LIMIT {$limit}")->fetchAll();
         foreach ($histories as $h) {
             DB::table('biometric_sync_histories')->updateOrInsert(['id' => $h['id']], [
-                'biometric_device_id' => $h['biometric_device_id'] ?? $h['device_id'] ?? null,
-                'device_sn' => $h['device_sn'] ?? 'SN-1',
-                'records_fetched' => $h['records_fetched'] ?? $h['records_synced'] ?? 0,
+                'biometric_device_id' => $h['biometric_device_id'] ?? null,
+                'device_sn' => $h['device_sn'] ?? null,
+                'sync_type' => $h['sync_type'] ?? 'auto',
+                'started_at' => $h['started_at'] ?? null,
+                'finished_at' => $h['finished_at'] ?? null,
+                'records_fetched' => $h['records_received'] ?? 0,
                 'records_processed' => $h['records_processed'] ?? 0,
                 'records_failed' => $h['records_failed'] ?? 0,
                 'status' => $h['status'] ?? 'success',
-                'notes' => $h['notes'] ?? $h['error_message'] ?? null,
+                'notes' => $h['message'] ?? null,
                 'created_at' => $h['created_at'] ?? now(),
                 'updated_at' => $h['updated_at'] ?? now(),
             ]);
         }
         $this->info('Synced biometric_sync_histories: ' . count($histories));
 
-        // 5. Error Logs & Processed Attendances for synced raw logs
+        // 5. Error Logs & Processed Attendances
         if (!empty($rawIds)) {
             $in = implode(',', $rawIds);
             $errors = $badar->query("SELECT * FROM biometric_error_logs WHERE biometric_raw_log_id IN ({$in})")->fetchAll();

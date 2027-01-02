@@ -29,6 +29,11 @@ class BiometricController extends Controller
         $tab = $request->input('tab', 'devices');
         $search = trim((string) $request->input('search', ''));
         $status = (string) $request->input('status', 'all');
+        $deviceSn = (string) $request->input('device_sn', 'all');
+        $date = (string) $request->input('date', '');
+        $hideEmpty = filter_var($request->input('hide_empty', false), FILTER_VALIDATE_BOOLEAN);
+        $syncType = (string) $request->input('sync_type', 'all');
+        $historyStatus = (string) $request->input('history_status', 'all');
 
         $devices = BiometricDevice::query()
             ->withCount(['mappings'])
@@ -54,14 +59,28 @@ class BiometricController extends Controller
         if ($status !== 'all' && $status !== '') {
             $rawLogsQuery->where('status', $status);
         }
+        if ($deviceSn !== 'all' && $deviceSn !== '') {
+            $rawLogsQuery->where('device_sn', $deviceSn);
+        }
+        if ($date !== '') {
+            $rawLogsQuery->whereDate('punch_time', $date);
+        }
 
         $rawLogs = $rawLogsQuery->paginate(30)->withQueryString();
 
-        $syncHistories = BiometricSyncHistory::query()
+        $syncHistoriesQuery = BiometricSyncHistory::query()
             ->with(['device:id,name,serial_number'])
-            ->orderByDesc('created_at')
-            ->limit(50)
-            ->get();
+            ->orderByDesc('created_at');
+        if ($hideEmpty) {
+            $syncHistoriesQuery->where('records_fetched', '>', 0);
+        }
+        if ($syncType !== 'all' && $syncType !== '') {
+            $syncHistoriesQuery->where('sync_type', $syncType);
+        }
+        if ($historyStatus !== 'all' && $historyStatus !== '') {
+            $syncHistoriesQuery->where('status', $historyStatus);
+        }
+        $syncHistories = $syncHistoriesQuery->limit(50)->get();
 
         $commands = BiometricCommand::query()
             ->with(['device:id,name,serial_number'])
@@ -69,12 +88,65 @@ class BiometricController extends Controller
             ->limit(50)
             ->get();
 
+        $mappedByBioId = $mappings->keyBy('biometric_user_id');
         $machineUsers = BiometricRawLog::query()
             ->selectRaw('biometric_user_id, device_sn, COUNT(*) as punch_count, MAX(punch_time) as last_punch')
             ->groupBy('biometric_user_id', 'device_sn')
             ->orderByDesc('last_punch')
             ->limit(100)
+            ->get()
+            ->map(function ($mu) use ($mappedByBioId) {
+                $m = $mappedByBioId->get($mu->biometric_user_id);
+                return [
+                    'biometric_user_id' => $mu->biometric_user_id,
+                    'device_sn' => $mu->device_sn,
+                    'punch_count' => $mu->punch_count,
+                    'last_punch' => $mu->last_punch,
+                    'is_mapped' => (bool) $m,
+                    'mapped_user_name' => $m?->user?->name,
+                    'mapping_id' => $m?->id,
+                ];
+            });
+
+        $totalMu = $machineUsers->count();
+        $mappedMu = $machineUsers->where('is_mapped', true)->count();
+        $mappingStats = [
+            'total' => $totalMu,
+            'mapped' => $mappedMu,
+            'unmapped' => $totalMu - $mappedMu,
+            'rate' => $totalMu > 0 ? round(($mappedMu / $totalMu) * 100, 1) : 0,
+        ];
+
+        $mappedUserIds = $mappings->pluck('user_id')->all();
+        $unmappedEmployees = fn () => User::where('status', 'active')
+            ->whereNotIn('id', $mappedUserIds)
+            ->select('id', 'name', 'email')
+            ->orderBy('name')
             ->get();
+
+        $reportRows = \App\Modules\HR\Attendance\Models\Attendance::query()
+            ->with('user:id,name')
+            ->where('clock_in_ip', 'like', 'biometric:%')
+            ->when($request->input('report_date'), fn ($q, $d) => $q->whereDate('clock_in_time', $d))
+            ->when($request->input('report_user_id'), fn ($q, $uid) => $q->where('user_id', $uid))
+            ->orderByDesc('clock_in_time')
+            ->limit(50)
+            ->get()
+            ->map(function ($a) {
+                $in = \Carbon\Carbon::parse($a->clock_in_time);
+                $out = $a->clock_out_time ? \Carbon\Carbon::parse($a->clock_out_time) : null;
+                $mins = $out ? $in->diffInMinutes($out) : 0;
+                return [
+                    'id' => $a->id,
+                    'date' => $in->format('Y-m-d'),
+                    'employee' => $a->user?->name ?? 'Unknown',
+                    'punch_in' => $in->format('H:i:s'),
+                    'punch_out' => $out ? $out->format('H:i:s') : '-',
+                    'duration' => $out ? sprintf('%dh %02dm', intdiv($mins, 60), $mins % 60) : '-',
+                    'late' => (bool) ($a->late ?? false),
+                    'half_day' => (bool) ($a->half_day ?? false),
+                ];
+            });
 
         $stats = [
             'totalDevices' => $devices->count(),
@@ -107,6 +179,9 @@ class BiometricController extends Controller
             'devices' => $devices,
             'mappings' => $mappings,
             'machineUsers' => $machineUsers,
+            'mappingStats' => $mappingStats,
+            'unmappedEmployees' => $unmappedEmployees,
+            'reportRows' => $reportRows,
             'rawLogs' => $rawLogs,
             'syncHistories' => $syncHistories,
             'commands' => $commands,
@@ -114,6 +189,11 @@ class BiometricController extends Controller
             'filters' => [
                 'search' => $search,
                 'status' => $status,
+                'device_sn' => $deviceSn,
+                'date' => $date,
+                'hide_empty' => $hideEmpty,
+                'sync_type' => $syncType,
+                'history_status' => $historyStatus,
             ],
             'employees' => fn () => User::where('status', 'active')
                 ->select('id', 'name', 'email')

@@ -3,6 +3,8 @@ export interface BiometricDevice {
     name: string;
     serial_number: string;
     ip_address?: string | null;
+    port?: number | null;
+    timezone?: string | null;
     location?: string | null;
     is_active: boolean;
     last_sync_at?: string | null;
@@ -24,6 +26,16 @@ export interface MachineUser {
     device_sn: string;
     punch_count: number;
     last_punch: string;
+    is_mapped: boolean;
+    mapped_user_name?: string | null;
+    mapping_id?: number | null;
+}
+
+export interface MappingStats {
+    total: number;
+    mapped: number;
+    unmapped: number;
+    rate: number;
 }
 
 export interface BiometricRawLog {
@@ -32,9 +44,11 @@ export interface BiometricRawLog {
     biometric_user_id: string;
     user_id?: number | null;
     punch_time: string;
+    device_time?: string | null;
     state: string;
     status: string;
     error_message?: string | null;
+    raw_payload?: Record<string, unknown> | string | null;
     user?: { id: number; name: string; email: string } | null;
 }
 
@@ -42,6 +56,9 @@ export interface BiometricSyncHistory {
     id: number;
     biometric_device_id?: number | null;
     device_sn?: string | null;
+    sync_type?: string | null;
+    started_at?: string | null;
+    finished_at?: string | null;
     records_fetched: number;
     records_processed: number;
     records_failed: number;
@@ -60,6 +77,17 @@ export interface BiometricCommandItem {
     executed_at?: string | null;
     created_at: string;
     device?: { id: number; name: string; serial_number: string } | null;
+}
+
+export interface BiometricReportRow {
+    id: number;
+    date: string;
+    employee: string;
+    punch_in: string;
+    punch_out: string;
+    duration: string;
+    late: boolean;
+    half_day: boolean;
 }
 
 export interface BiometricStats {
@@ -92,6 +120,9 @@ export interface BiometricPageProps {
     devices: BiometricDevice[];
     mappings: BiometricMapping[];
     machineUsers: MachineUser[];
+    mappingStats: MappingStats;
+    unmappedEmployees?: { id: number; name: string; email: string }[];
+    reportRows: BiometricReportRow[];
     rawLogs: {
         data: BiometricRawLog[];
         current_page: number;
@@ -104,6 +135,11 @@ export interface BiometricPageProps {
     filters: {
         search: string;
         status: string;
+        device_sn?: string;
+        date?: string;
+        hide_empty?: boolean;
+        sync_type?: string;
+        history_status?: string;
     };
     employees?: { id: number; name: string; email: string }[];
 }

@@ -15,6 +15,9 @@ export default function BiometricIndex({
     devices,
     mappings,
     machineUsers,
+    mappingStats,
+    unmappedEmployees = [],
+    reportRows,
     rawLogs,
     syncHistories,
     commands,
@@ -59,37 +62,37 @@ export default function BiometricIndex({
                     )}
                     {can.view_devices && (
                         <TabsContent value="devices">
-                            <BiometricDevicesTab devices={devices} canManage={can.manage_devices} />
+                            <BiometricDevicesTab devices={devices} totalMappings={mappings.length} canManage={can.manage_devices} />
                         </TabsContent>
                     )}
                     {can.view_mappings && (
                         <TabsContent value="machine-users">
-                            <BiometricMappingsTab mode="machine-users" mappings={mappings} machineUsers={machineUsers} devices={devices} employees={employees} canManage={can.manage_mappings} />
+                            <BiometricMappingsTab mode="machine-users" mappings={mappings} machineUsers={machineUsers} mappingStats={mappingStats} unmappedEmployees={unmappedEmployees} devices={devices} employees={employees} canManage={can.manage_mappings} />
                         </TabsContent>
                     )}
                     {can.view_mappings && (
                         <TabsContent value="mappings">
-                            <BiometricMappingsTab mode="mappings" mappings={mappings} machineUsers={machineUsers} devices={devices} employees={employees} canManage={can.manage_mappings} />
+                            <BiometricMappingsTab mode="mappings" mappings={mappings} machineUsers={machineUsers} mappingStats={mappingStats} unmappedEmployees={unmappedEmployees} devices={devices} employees={employees} canManage={can.manage_mappings} />
                         </TabsContent>
                     )}
                     {can.view_logs && (
                         <TabsContent value="logs">
-                            <BiometricLogsTab rawLogs={rawLogs} filters={filters} canReprocess={can.reprocess_logs} />
+                            <BiometricLogsTab rawLogs={rawLogs} devices={devices} filters={filters} canReprocess={can.reprocess_logs} />
                         </TabsContent>
                     )}
                     {can.view_history && (
                         <TabsContent value="history">
-                            <BiometricHistoryCommandsTab mode="history" syncHistories={syncHistories} commands={commands} canManageCommands={can.manage_commands} canExportReports={can.export_reports} />
+                            <BiometricHistoryCommandsTab mode="history" syncHistories={syncHistories} commands={commands} reportRows={reportRows} employees={employees} canManageCommands={can.manage_commands} canExportReports={can.export_reports} />
                         </TabsContent>
                     )}
                     {can.view_commands && (
                         <TabsContent value="commands">
-                            <BiometricHistoryCommandsTab mode="commands" syncHistories={syncHistories} commands={commands} canManageCommands={can.manage_commands} canExportReports={can.export_reports} />
+                            <BiometricHistoryCommandsTab mode="commands" syncHistories={syncHistories} commands={commands} reportRows={reportRows} employees={employees} canManageCommands={can.manage_commands} canExportReports={can.export_reports} />
                         </TabsContent>
                     )}
                     {can.view_reports && (
                         <TabsContent value="reports">
-                            <BiometricHistoryCommandsTab mode="reports" syncHistories={syncHistories} commands={commands} canManageCommands={can.manage_commands} canExportReports={can.export_reports} />
+                            <BiometricHistoryCommandsTab mode="reports" syncHistories={syncHistories} commands={commands} reportRows={reportRows} employees={employees} canManageCommands={can.manage_commands} canExportReports={can.export_reports} />
                         </TabsContent>
                     )}
                 </Tabs>
