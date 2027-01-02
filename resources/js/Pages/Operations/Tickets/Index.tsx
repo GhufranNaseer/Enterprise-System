@@ -255,6 +255,11 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                                     <DropdownMenuItem onClick={() => router.visit(`/tickets/${t.id}`)}>
                                                         <Eye className="h-3.5 w-3.5 mr-2" /> View
                                                     </DropdownMenuItem>
+                                                    {can.edit && (
+                                                        <DropdownMenuItem onClick={() => router.post(`/tickets/${t.id}/update-meta`, { status: 'closed' }, { preserveScroll: true, only: ['tickets'] })}>
+                                                            Close Ticket
+                                                        </DropdownMenuItem>
+                                                    )}
                                                     {can.delete && (
                                                         <DropdownMenuItem className="text-destructive" onClick={() => router.delete(`/tickets/${t.id}`)}>
                                                             <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete

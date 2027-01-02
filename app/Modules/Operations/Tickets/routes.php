@@ -16,15 +16,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/tickets/settings', [TicketSettingController::class, 'index'])->name('tickets.settings');
 
     Route::post('/tickets/settings/types', [TicketSettingController::class, 'storeType'])->name('tickets.settings.types.store');
+    Route::put('/tickets/settings/types/{id}', [TicketSettingController::class, 'updateType'])->name('tickets.settings.types.update');
     Route::delete('/tickets/settings/types/{id}', [TicketSettingController::class, 'destroyType'])->name('tickets.settings.types.destroy');
     Route::post('/tickets/settings/channels', [TicketSettingController::class, 'storeChannel'])->name('tickets.settings.channels.store');
+    Route::put('/tickets/settings/channels/{id}', [TicketSettingController::class, 'updateChannel'])->name('tickets.settings.channels.update');
     Route::delete('/tickets/settings/channels/{id}', [TicketSettingController::class, 'destroyChannel'])->name('tickets.settings.channels.destroy');
     Route::post('/tickets/settings/groups', [TicketSettingController::class, 'storeGroup'])->name('tickets.settings.groups.store');
+    Route::put('/tickets/settings/groups/{id}', [TicketSettingController::class, 'updateGroup'])->name('tickets.settings.groups.update');
     Route::delete('/tickets/settings/groups/{id}', [TicketSettingController::class, 'destroyGroup'])->name('tickets.settings.groups.destroy');
     Route::post('/tickets/settings/agents', [TicketSettingController::class, 'storeAgent'])->name('tickets.settings.agents.store');
     Route::post('/tickets/settings/agents/{id}/toggle', [TicketSettingController::class, 'toggleAgentStatus'])->name('tickets.settings.agents.toggle');
     Route::delete('/tickets/settings/agents/{id}', [TicketSettingController::class, 'destroyAgent'])->name('tickets.settings.agents.destroy');
     Route::post('/tickets/settings/templates', [TicketSettingController::class, 'storeTemplate'])->name('tickets.settings.templates.store');
+    Route::put('/tickets/settings/templates/{id}', [TicketSettingController::class, 'updateTemplate'])->name('tickets.settings.templates.update');
     Route::delete('/tickets/settings/templates/{id}', [TicketSettingController::class, 'destroyTemplate'])->name('tickets.settings.templates.destroy');
     Route::post('/tickets/settings/email', [TicketSettingController::class, 'updateEmailSetting'])->name('tickets.settings.email.update');
     Route::post('/tickets/settings/custom-forms/{id}/toggle', [TicketSettingController::class, 'toggleCustomForm'])->name('tickets.settings.custom-forms.toggle');

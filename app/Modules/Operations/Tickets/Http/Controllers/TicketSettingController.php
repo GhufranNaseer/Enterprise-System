@@ -39,6 +39,13 @@ class TicketSettingController extends Controller
         return back()->with('success', 'Ticket type added.');
     }
 
+    public function updateType(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate(['type' => 'required|string|max:100']);
+        TicketType::findOrFail($id)->update($data);
+        return back()->with('success', 'Ticket type updated.');
+    }
+
     public function destroyType(int $id): RedirectResponse
     {
         TicketType::findOrFail($id)->delete();
@@ -52,6 +59,13 @@ class TicketSettingController extends Controller
         return back()->with('success', 'Ticket channel added.');
     }
 
+    public function updateChannel(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate(['channel_name' => 'required|string|max:100']);
+        TicketChannel::findOrFail($id)->update($data);
+        return back()->with('success', 'Ticket channel updated.');
+    }
+
     public function destroyChannel(int $id): RedirectResponse
     {
         TicketChannel::findOrFail($id)->delete();
@@ -63,6 +77,13 @@ class TicketSettingController extends Controller
         $data = $request->validate(['group_name' => 'required|string|max:100']);
         TicketGroup::create($data);
         return back()->with('success', 'Ticket group added.');
+    }
+
+    public function updateGroup(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate(['group_name' => 'required|string|max:100']);
+        TicketGroup::findOrFail($id)->update($data);
+        return back()->with('success', 'Ticket group updated.');
     }
 
     public function destroyGroup(int $id): RedirectResponse
@@ -107,6 +128,16 @@ class TicketSettingController extends Controller
         ]);
         TicketReplyTemplate::create($data);
         return back()->with('success', 'Reply template saved.');
+    }
+
+    public function updateTemplate(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'reply_heading' => 'required|string|max:150',
+            'reply_text' => 'required|string',
+        ]);
+        TicketReplyTemplate::findOrFail($id)->update($data);
+        return back()->with('success', 'Reply template updated.');
     }
 
     public function destroyTemplate(int $id): RedirectResponse
