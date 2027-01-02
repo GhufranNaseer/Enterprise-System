@@ -143,3 +143,12 @@ resources/js/Pages/<Domain>/<Module>/
 1. **Sync Before Starting**: Check `git status` and `git fetch origin` so contributor commits on `origin/main` are respected and integrated cleanly without overwriting teammates' work.
 2. **Clean, Atomic Commits**: Group commits logically by module or concern (`feat(hr-leaves): ...`, `refactor(hr-attendance): ...`, `fix(rbac): ...`) with clear messages so every contributor immediately understands what changed and why.
 3. **Zero Repo Pollution**: Keep temporary inspection scripts out of the repository (use scratch directories outside git), never commit `.env` or debug dumps, and ensure `git diff --check` passes cleanly before committing.
+
+## Zero-Gap & Production Parity Rules
+1. **Settings & Config Enforcement (No Dead Toggles)**: Koi bhi setting UI mein tab tak mat dikhao jab tak uska backend controller, service, ya cron mein live enforcement wire na ho (e.g. `week_start_from`, `early_clock_in`, report visibility flags, SMTP test mail).
+2. **No Fake / Half-Wired UI Controls**: Har button, modal, aur link (`Edit`, `Delete`, `Test`, `View Payload`, `Read-By`, `Unmap`, `Export`) ka backend route aur frontend handler 100% working hona chahiye.
+3. **No Hardcoded Limits on Tables**: List, logs, history, aur report tabs mein `limit(50)` ya `limit(200)` use mat karo — hamesha Laravel `->paginate(25)` aur frontend `<PaginationBar />` lagao.
+4. **Exact DB Column Mapping & Full Sync**: `pms_badar` se data sync karte waqt pehle actual column names inspect karo (koi `'0'` ya `'SN-1'` dummy fallback mat rakho) aur poora data (`--limit=0`) sync karo.
+5. **Module Visibility Registration**: Har naye module ko `ModuleSetting::defaultModules()` aur `module_settings` (`admin`, `employee`, `client`) mein valid non-empty `display_name` ke sath register karo.
+6. **No CSV-Only Reports Tab**: Har module ke Reports tab mein filters aur on-screen paginated data table lazmi ho, sirf Export CSV card nahi.
+7. **Console Schedules & Inertia Performance**: Har Artisan command ko `routes/console.php` mein schedule karo, controller dropdowns ko `fn () => ...` lazy closures mein rakho, aur har `router.get()` filter/pagination call mein `only: [...]` partial reload lagao.
