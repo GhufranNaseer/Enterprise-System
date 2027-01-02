@@ -32,7 +32,7 @@ class GatePassController extends Controller
         $scope = method_exists($user, 'getPermissionScope') ? $user->getPermissionScope('view_gate_pass') : 'all';
 
         $query = GatePassRequest::query()
-            ->with(['requester:id,name,email,image', 'department:id,team_name'])
+            ->with(['requester:id,name,email,image', 'department:id,name'])
             ->withCount('items')
             ->orderByDesc('id');
 
@@ -86,7 +86,7 @@ class GatePassController extends Controller
                 'reports' => $user->can('view_gate_pass_reports'),
             ],
             'options' => fn () => [
-                'departments' => Department::orderBy('team_name')->get(['id', 'team_name']),
+                'departments' => Department::orderBy('name')->get(['id', 'name']),
                 'employees' => User::where('status', 'active')->select('id', 'name', 'email', 'image')->orderBy('name')->get(),
             ],
         ]);
@@ -145,7 +145,7 @@ class GatePassController extends Controller
     {
         $gp = GatePassRequest::with([
             'requester:id,name,email,image',
-            'department:id,team_name',
+            'department:id,name',
             'items',
             'approvalLogs.user:id,name',
             'returns.receiver:id,name',
@@ -168,7 +168,7 @@ class GatePassController extends Controller
 
     public function print(int $id): Response
     {
-        $gp = GatePassRequest::with(['requester:id,name,email', 'department:id,team_name', 'items'])->findOrFail($id);
+        $gp = GatePassRequest::with(['requester:id,name,email', 'department:id,name', 'items'])->findOrFail($id);
         return Inertia::render('Operations/GatePass/Print', ['gatePass' => $gp]);
     }
 

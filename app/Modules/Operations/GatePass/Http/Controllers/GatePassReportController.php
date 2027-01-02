@@ -17,7 +17,7 @@ class GatePassReportController extends Controller
         $status = (string) $request->input('status', 'all');
 
         $query = GatePassRequest::query()
-            ->with(['requester:id,name', 'department:id,team_name'])
+            ->with(['requester:id,name', 'department:id,name'])
             ->withCount('items')
             ->whereDate('request_date', '>=', $dateFrom)
             ->whereDate('request_date', '<=', $dateTo)
@@ -34,7 +34,7 @@ class GatePassReportController extends Controller
 
     public function export(Request $request)
     {
-        $rows = GatePassRequest::with(['requester:id,name', 'department:id,team_name'])
+        $rows = GatePassRequest::with(['requester:id,name', 'department:id,name'])
             ->orderByDesc('id')
             ->limit(2000)
             ->get();
@@ -45,7 +45,7 @@ class GatePassReportController extends Controller
             foreach ($rows as $r) {
                 fputcsv($out, [
                     $r->request_number, $r->request_date, $r->requester?->name ?? '-',
-                    $r->department?->team_name ?? '-', $r->type, $r->return_type, $r->status, $r->purpose,
+                    $r->department?->name ?? '-', $r->type, $r->return_type, $r->status, $r->purpose,
                 ]);
             }
             fclose($out);
