@@ -236,6 +236,7 @@ class AttendanceController extends Controller
                 'latest_date' => $latestClockIn ? Carbon::parse($latestClockIn, 'UTC')->setTimezone($tz)->format('d M Y') : 'No records',
             ],
             'policyNotice' => $grid['policyNotice'],
+            'qrCodeEnabled' => (bool) ($setting?->qr_code ?? false),
             'reportingTeamCount' => $reportingTeamCount,
             'filters' => [
                 'search' => $search,

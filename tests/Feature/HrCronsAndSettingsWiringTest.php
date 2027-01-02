@@ -122,5 +122,18 @@ class HrCronsAndSettingsWiringTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('holidays.0.date_label', '2027-08-14')
             );
+
+        // 6. QR Clock-In blocks when qr_code is false and succeeds when qr_code is true
+        $setting = AttendanceSetting::first();
+        $setting->update(['qr_code' => false]);
+        $this->actingAs($this->admin)->get('/attendance/qr-clock-in')
+            ->assertRedirect('/attendance')
+            ->assertSessionHasErrors(['qr_code']);
+
+        Attendance::where('user_id', $this->admin->id)->delete();
+        $setting->update(['qr_code' => true, 'employee_clock_in_out' => true]);
+        $this->actingAs($this->admin)->get('/attendance/qr-clock-in')
+            ->assertRedirect('/attendance')
+            ->assertSessionHasNoErrors();
     }
 }

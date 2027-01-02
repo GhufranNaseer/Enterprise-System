@@ -13,6 +13,7 @@ Route::prefix('attendance')->name('attendance.')->group(function () {
     Route::post('/import', [AttendanceImportExportController::class, 'importStore'])->name('import');
     Route::get('/show-day', [AttendanceController::class, 'showDay'])->name('show-day');
     Route::post('/clock-in', [AttendanceBulkClockController::class, 'selfClockIn'])->name('clock-in');
+    Route::get('/qr-clock-in', [AttendanceBulkClockController::class, 'qrClockIn'])->name('qr-clock-in');
     Route::post('/clock-out', [AttendanceBulkClockController::class, 'selfClockOut'])->name('clock-out');
     Route::post('/biometric/punch', [BiometricWebhookController::class, 'punch'])->name('biometric.punch');
     Route::post('/', [AttendanceController::class, 'store'])->name('store');

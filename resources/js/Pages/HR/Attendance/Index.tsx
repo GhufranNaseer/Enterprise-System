@@ -1,9 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    Copy,
     Download,
     LogIn,
     LogOut,
     Plus,
+    QrCode,
     Settings2,
     ShieldCheck,
     Upload,
@@ -15,6 +17,7 @@ import { ConfirmDialog } from '@/components/erp/ConfirmDialog';
 import { KpiStrip } from '@/components/erp/KpiStrip';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/Layouts/AppLayout';
 import {
@@ -48,11 +51,13 @@ export default function AttendanceIndex({
     stats,
     policyNotice,
     reportingTeamCount = 0,
+    qrCodeEnabled = false,
     filters,
     options,
     can,
-}: AttendancePageProps) {
+}: AttendancePageProps & { qrCodeEnabled?: boolean }) {
     const [search, setSearch] = useState(filters.search ?? '');
+    const [qrOpen, setQrOpen] = useState(false);
     const [markOpen, setMarkOpen] = useState(false);
     const [bulkOpen, setBulkOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
@@ -190,6 +195,11 @@ export default function AttendanceIndex({
                 ]}
                 actions={
                     <>
+                        {qrCodeEnabled && (
+                            <Button size="sm" variant="outline" onClick={() => setQrOpen(true)}>
+                                <QrCode className="h-3.5 w-3.5" /> QR Clock-In
+                            </Button>
+                        )}
                         {selfClock?.enabled && (
                             <>
                                 {selfClock.can_clock_in && (
@@ -441,6 +451,46 @@ export default function AttendanceIndex({
                     onChange={(e) => setDeleteReason(e.target.value)}
                 />
             </ConfirmDialog>
+
+            <Dialog open={qrOpen} onOpenChange={setQrOpen}>
+                <DialogContent className="max-w-sm text-center">
+                    <DialogHeader>
+                        <DialogTitle>QR Code Clock-In</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
+                        <div className="mx-auto flex h-44 w-44 items-center justify-center rounded-lg border border-border bg-card p-3">
+                            <QrCode className="h-32 w-32 text-foreground" />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            Employees can open this link to clock in directly when QR Code Clock-In is enabled in Attendance Settings.
+                        </p>
+                        <div className="flex items-center justify-center gap-2">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                    const url = `${window.location.origin}/attendance/qr-clock-in`;
+                                    navigator.clipboard?.writeText(url);
+                                    toast.success('QR Clock-In URL copied.');
+                                }}
+                            >
+                                <Copy className="mr-1.5 h-3.5 w-3.5" />
+                                Copy Link
+                            </Button>
+                            <Button
+                                size="sm"
+                                onClick={() => {
+                                    setQrOpen(false);
+                                    router.get('/attendance/qr-clock-in');
+                                }}
+                            >
+                                <LogIn className="mr-1.5 h-3.5 w-3.5" />
+                                Clock In Now
+                            </Button>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

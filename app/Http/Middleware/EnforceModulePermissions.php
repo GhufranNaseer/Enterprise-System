@@ -68,6 +68,7 @@ class EnforceModulePermissions
         'attendance.export' => ['view_attendance'],
         'attendance.show-day' => ['view_attendance'],
         'attendance.clock-in' => ['view_attendance', 'add_attendance'],
+        'attendance.qr-clock-in' => ['view_attendance', 'add_attendance'],
         'attendance.clock-out' => ['view_attendance', 'add_attendance'],
         'attendance.import-template' => ['add_attendance'],
         'attendance.import' => ['add_attendance'],

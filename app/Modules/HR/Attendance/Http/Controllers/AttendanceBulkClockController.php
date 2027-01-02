@@ -343,6 +343,25 @@ class AttendanceBulkClockController extends Controller
         return back()->with('success', 'Clocked out at ' . $nowLocal->format('h:i A') . '.');
     }
 
+    public function qrClockIn(Request $request): RedirectResponse
+    {
+        $setting = AttendanceSetting::first();
+        if (!$setting || !$setting->qr_code) {
+            return redirect('/attendance')->withErrors([
+                'qr_code' => 'QR Code Clock-In is disabled in Attendance Settings.',
+            ]);
+        }
+
+        $response = $this->selfClockIn($request);
+        $session = $response->getSession();
+        if ($session && $session->has('errors') && $session->get('errors')->any()) {
+            $bag = $session->get('errors')->getBag('default');
+            return redirect('/attendance')->withErrors($bag);
+        }
+
+        return redirect('/attendance')->with('success', 'QR Code Clock-In recorded.');
+    }
+
     private function haversineMeters(float $lat1, float $lon1, float $lat2, float $lon2): float
     {
         $earthRadius = 6371000.0;
