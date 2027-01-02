@@ -26,7 +26,7 @@ const statusDot: Record<string, string> = {
     open: 'bg-red-500',
     pending: 'bg-amber-500',
     resolved: 'bg-emerald-500',
-    closed: 'bg-slate-400',
+    closed: 'bg-blue-500',
 };
 
 export default function TicketsIndex({ tickets, kpis, filters, can, options }: Props) {

@@ -18,6 +18,13 @@ interface Props {
     options?: TicketOptions;
 }
 
+const statusDot: Record<string, string> = {
+    open: 'bg-red-500',
+    pending: 'bg-amber-500',
+    resolved: 'bg-emerald-500',
+    closed: 'bg-blue-500',
+};
+
 export default function TicketShow({ ticket, ccUsersList = [], can, options }: Props) {
     const [message, setMessage] = useState('');
     const [file, setFile] = useState<File | null>(null);
@@ -199,7 +206,12 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                             <div>
                                 <label className="text-xs text-muted-foreground">Status</label>
                                 <Select value={status} onValueChange={setStatus} disabled={!can.edit}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectTrigger>
+                                        <span className="flex items-center gap-2">
+                                            <span className={`h-2 w-2 rounded-full ${statusDot[status] || 'bg-blue-500'}`} />
+                                            <SelectValue />
+                                        </span>
+                                    </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="open">Open</SelectItem>
                                         <SelectItem value="pending">Pending</SelectItem>
