@@ -147,21 +147,30 @@ class SyncBadarexpoBiometric extends Command
             $this->info('Synced biometric_error_logs: ' . count($errors));
 
             $validAttendanceIds = DB::table('attendances')->pluck('id')->flip()->all();
-            $processed = $badar->query("SELECT * FROM biometric_processed_attendances WHERE biometric_raw_log_id IN ({$in})")->fetchAll();
+            $processed = $badar->query("SELECT * FROM biometric_processed_attendances ORDER BY id DESC{$limitSql}");
+            $pBatch = [];
             $procCount = 0;
-            foreach ($processed as $p) {
+            while ($p = $processed->fetch()) {
                 if (!isset($validAttendanceIds[$p['attendance_id']])) {
                     continue;
                 }
-                DB::table('biometric_processed_attendances')->updateOrInsert(['id' => $p['id']], [
+                $pBatch[] = [
+                    'id' => $p['id'],
                     'biometric_raw_log_id' => $p['biometric_raw_log_id'],
                     'attendance_id' => $p['attendance_id'],
                     'processed_by' => isset($validUserIds[$p['processed_by'] ?? 0]) ? $p['processed_by'] : null,
                     'processing_duration' => $p['processing_duration'] ?? null,
                     'created_at' => $p['created_at'] ?? now(),
                     'updated_at' => $p['updated_at'] ?? now(),
-                ]);
+                ];
                 $procCount++;
+                if (count($pBatch) >= 1000) {
+                    DB::table('biometric_processed_attendances')->upsert($pBatch, ['id'], ['attendance_id', 'processed_by', 'processing_duration', 'updated_at']);
+                    $pBatch = [];
+                }
+            }
+            if (!empty($pBatch)) {
+                DB::table('biometric_processed_attendances')->upsert($pBatch, ['id'], ['attendance_id', 'processed_by', 'processing_duration', 'updated_at']);
             }
             $this->info("Synced biometric_processed_attendances: {$procCount}");
         }

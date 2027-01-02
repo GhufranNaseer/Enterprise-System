@@ -131,7 +131,10 @@ class BiometricController extends Controller
 
         $reportRows = \App\Modules\HR\Attendance\Models\Attendance::query()
             ->with('user:id,name')
-            ->where('clock_in_ip', 'like', 'biometric:%')
+            ->where(function ($q) {
+                $q->where('clock_in_ip', 'like', 'biometric:%')
+                  ->orWhereIn('id', \App\Modules\HR\Biometric\Models\BiometricProcessedAttendance::select('attendance_id'));
+            })
             ->when($request->input('report_date'), fn ($q, $d) => $q->whereDate('clock_in_time', $d))
             ->when($request->input('report_user_id'), fn ($q, $uid) => $q->where('user_id', $uid))
             ->orderByDesc('clock_in_time')
