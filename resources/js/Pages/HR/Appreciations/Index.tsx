@@ -130,25 +130,22 @@ export default function AppreciationsIndex({ appreciations, awards, kpis, filter
                         />
                     </form>
 
-                    <Select
-                        value={awardId}
-                        onValueChange={(v) => {
-                            setAwardId(v);
-                            applyFilter({ award_id: v, page: 1 });
-                        }}
-                    >
-                        <SelectTrigger className="h-9 w-48 text-xs">
-                            <SelectValue placeholder="All Awards" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Awards</SelectItem>
-                            {awards.map((a) => (
-                                <SelectItem key={a.id} value={String(a.id)}>
-                                    {a.title}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <div className="w-52">
+                        <Combobox
+                            value={awardId}
+                            onValueChange={(v) => {
+                                const next = v || 'all';
+                                setAwardId(next);
+                                applyFilter({ award_id: next, page: 1 });
+                            }}
+                            options={[
+                                { value: 'all', label: 'All Awards' },
+                                ...awards.map((a) => ({ value: String(a.id), label: a.title })),
+                            ]}
+                            placeholder="All Awards"
+                            searchPlaceholder="Search award..."
+                        />
+                    </div>
                 </div>
 
                 <Card className="overflow-hidden">
@@ -261,14 +258,13 @@ export default function AppreciationsIndex({ appreciations, awards, kpis, filter
                     >
                         <div className="space-y-1">
                             <Label>Award Type *</Label>
-                            <Select value={form.award_id} onValueChange={(v) => setForm({ ...form, award_id: v })}>
-                                <SelectTrigger><SelectValue placeholder="Select award..." /></SelectTrigger>
-                                <SelectContent>
-                                    {awards.map((a) => (
-                                        <SelectItem key={a.id} value={String(a.id)}>{a.title}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <Combobox
+                                value={form.award_id}
+                                onValueChange={(v) => setForm({ ...form, award_id: v })}
+                                options={awards.map((a) => ({ value: String(a.id), label: a.title }))}
+                                placeholder="Select award..."
+                                searchPlaceholder="Search award..."
+                            />
                         </div>
                         <div className="space-y-1">
                             <Label>Employee *</Label>

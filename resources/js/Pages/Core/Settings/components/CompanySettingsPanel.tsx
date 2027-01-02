@@ -3,6 +3,7 @@ import { Building2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -68,18 +69,21 @@ export function CompanySettingsPanel({ companySetting }: { companySetting: Compa
                     </div>
                     <div>
                         <Label className="text-xs">Default Timezone *</Label>
-                        <Select value={form.data.timezone} onValueChange={(v) => form.setData('timezone', v)}>
-                            <SelectTrigger className="mt-1 h-9 text-xs">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Asia/Karachi">Asia/Karachi (PKT, UTC+5)</SelectItem>
-                                <SelectItem value="UTC">UTC</SelectItem>
-                                <SelectItem value="Asia/Dubai">Asia/Dubai (GST, UTC+4)</SelectItem>
-                                <SelectItem value="Europe/London">Europe/London (GMT/BST)</SelectItem>
-                                <SelectItem value="America/New_York">America/New_York (EST/EDT)</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <div className="mt-1">
+                            <Combobox
+                                value={form.data.timezone}
+                                onValueChange={(v) => form.setData('timezone', v || 'Asia/Karachi')}
+                                options={[
+                                    { value: 'Asia/Karachi', label: 'Asia/Karachi (PKT, UTC+5)' },
+                                    { value: 'UTC', label: 'UTC' },
+                                    { value: 'Asia/Dubai', label: 'Asia/Dubai (GST, UTC+4)' },
+                                    { value: 'Europe/London', label: 'Europe/London (GMT/BST)' },
+                                    { value: 'America/New_York', label: 'America/New_York (EST/EDT)' },
+                                ]}
+                                placeholder="Select timezone..."
+                                searchPlaceholder="Search timezone..."
+                            />
+                        </div>
                     </div>
                     <div>
                         <Label className="text-xs">Date Format *</Label>

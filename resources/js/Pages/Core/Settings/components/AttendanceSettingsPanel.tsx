@@ -100,19 +100,16 @@ export function AttendanceSettingsPanel({
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
                     <div className="space-y-1.5">
                         <Label>Default Employee Shift</Label>
-                        <Select value={form.data.default_shift_id} onValueChange={(v) => form.setData('default_shift_id', v)}>
-                            <SelectTrigger className="h-9">
-                                <SelectValue placeholder="Select default shift" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="none">None (Custom Timings)</SelectItem>
-                                {shifts.map((s) => (
-                                    <SelectItem key={s.id} value={String(s.id)}>
-                                        {s.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <Combobox
+                            value={form.data.default_shift_id}
+                            onValueChange={(v) => form.setData('default_shift_id', v || 'none')}
+                            options={[
+                                { value: 'none', label: 'None (Custom Timings)' },
+                                ...shifts.map((s) => ({ value: String(s.id), label: s.name })),
+                            ]}
+                            placeholder="Select default shift"
+                            searchPlaceholder="Search shift..."
+                        />
                     </div>
                     <div className="space-y-1.5">
                         <Label>Office Start Time</Label>
