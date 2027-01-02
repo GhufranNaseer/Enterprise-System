@@ -81,3 +81,8 @@ Route::middleware('auth')->group(function () {
 });
 
 require app_path('Modules/Operations/Tickets/routes.php');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::redirect('/attendance-settings', '/settings?tab=attendance');
+    Route::redirect('/leave-settings', '/settings?tab=leaves');
+});
