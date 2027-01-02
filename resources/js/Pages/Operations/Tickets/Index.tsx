@@ -305,7 +305,7 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                         <UserSelectWithAvatar users={options?.employees ?? []} value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })} placeholder="Select Requester" />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-muted-foreground block mb-1.5">Assign Group</label>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">Assign Group *</label>
                                         <Select value={form.group_id} onValueChange={(v) => setForm({ ...form, group_id: v })}>
                                             <SelectTrigger><SelectValue placeholder="Select Group" /></SelectTrigger>
                                             <SelectContent>

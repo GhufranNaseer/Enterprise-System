@@ -30,11 +30,22 @@ class TicketsModuleTest extends TestCase
             'priority' => 'low',
         ])->assertForbidden();
 
+        $group = \App\Modules\Operations\Tickets\Models\TicketGroup::create(['group_name' => 'IT Support']);
+
+        // Validation: missing user_id or group_id must fail
+        $this->actingAs($user)->post('/tickets', [
+            'subject' => 'Missing Group',
+            'description' => 'Should fail validation',
+            'priority' => 'high',
+        ])->assertSessionHasErrors(['user_id', 'group_id']);
+
         // Create Ticket
         $this->actingAs($user)->post('/tickets', [
             'subject' => 'Printer Not Working',
             'description' => 'Office printer offline',
             'priority' => 'high',
+            'user_id' => $user->id,
+            'group_id' => $group->id,
             'agent_id' => $user->id,
         ])->assertRedirect();
 
