@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface Props {
     types: { id: number; type: string }[];
@@ -21,6 +22,7 @@ export default function TicketSettings({ types, channels, groups, agents, templa
     const [typeName, setTypeName] = useState('');
     const [channelName, setChannelName] = useState('');
     const [groupName, setGroupName] = useState('');
+    const [editItem, setEditItem] = useState<{ kind: 'type' | 'channel' | 'group' | 'template'; id: number; name: string; extra?: string } | null>(null);
 
     return (
         <AppLayout title="Ticket Settings">
@@ -33,6 +35,7 @@ export default function TicketSettings({ types, channels, groups, agents, templa
 
                 <Tabs defaultValue="types">
                     <TabsList className="flex flex-wrap h-auto gap-1">
+                        <TabsTrigger value="general">General</TabsTrigger>
                         <TabsTrigger value="types">Types ({types.length})</TabsTrigger>
                         <TabsTrigger value="channels">Channels ({channels.length})</TabsTrigger>
                         <TabsTrigger value="groups">Groups ({groups.length})</TabsTrigger>
@@ -41,6 +44,22 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                         <TabsTrigger value="email">Email / IMAP</TabsTrigger>
                         <TabsTrigger value="forms">Custom Form ({customForms.length})</TabsTrigger>
                     </TabsList>
+
+                    <TabsContent value="general">
+                        <Card>
+                            <CardHeader className="pb-2"><CardTitle className="text-sm">General Ticket Settings</CardTitle></CardHeader>
+                            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                <div>
+                                    <label className="text-muted-foreground block mb-1">Ticket Number Prefix</label>
+                                    <Input defaultValue="TKT-" readOnly />
+                                </div>
+                                <div>
+                                    <label className="text-muted-foreground block mb-1">Default Priority</label>
+                                    <Input defaultValue="medium" readOnly />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
 
                     <TabsContent value="types">
                         <Card>
@@ -53,7 +72,10 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                                 {types.map((t) => (
                                     <div key={t.id} className="flex items-center justify-between border-b pb-2 text-sm">
                                         <span>{t.type}</span>
-                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/types/${t.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        <div className="flex items-center gap-1">
+                                            <Button size="sm" variant="ghost" onClick={() => setEditItem({ kind: 'type', id: t.id, name: t.type })}><Pencil className="h-3.5 w-3.5" /></Button>
+                                            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/types/${t.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        </div>
                                     </div>
                                 ))}
                             </CardContent>
@@ -71,7 +93,10 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                                 {channels.map((c) => (
                                     <div key={c.id} className="flex items-center justify-between border-b pb-2 text-sm">
                                         <span>{c.channel_name}</span>
-                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/channels/${c.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        <div className="flex items-center gap-1">
+                                            <Button size="sm" variant="ghost" onClick={() => setEditItem({ kind: 'channel', id: c.id, name: c.channel_name })}><Pencil className="h-3.5 w-3.5" /></Button>
+                                            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/channels/${c.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        </div>
                                     </div>
                                 ))}
                             </CardContent>
@@ -89,7 +114,10 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                                 {groups.map((g) => (
                                     <div key={g.id} className="flex items-center justify-between border-b pb-2 text-sm">
                                         <span>{g.group_name}</span>
-                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/groups/${g.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        <div className="flex items-center gap-1">
+                                            <Button size="sm" variant="ghost" onClick={() => setEditItem({ kind: 'group', id: g.id, name: g.group_name })}><Pencil className="h-3.5 w-3.5" /></Button>
+                                            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/groups/${g.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        </div>
                                     </div>
                                 ))}
                             </CardContent>
@@ -132,7 +160,10 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                                 {templates.map((tpl) => (
                                     <div key={tpl.id} className="flex items-center justify-between border-b pb-2 text-sm">
                                         <div><div className="font-medium">{tpl.reply_heading}</div><div className="text-xs text-muted-foreground">{tpl.reply_text}</div></div>
-                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/templates/${tpl.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        <div className="flex items-center gap-1">
+                                            <Button size="sm" variant="ghost" onClick={() => setEditItem({ kind: 'template', id: tpl.id, name: tpl.reply_heading, extra: tpl.reply_text })}><Pencil className="h-3.5 w-3.5" /></Button>
+                                            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/templates/${tpl.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        </div>
                                     </div>
                                 ))}
                             </CardContent>
@@ -182,6 +213,37 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                         </Card>
                     </TabsContent>
                 </Tabs>
+
+                <Dialog open={!!editItem} onOpenChange={(o) => !o && setEditItem(null)}>
+                    <DialogContent>
+                        <DialogHeader><DialogTitle>Edit {editItem?.kind}</DialogTitle></DialogHeader>
+                        {editItem && (
+                            <form className="space-y-3" onSubmit={(e) => {
+                                e.preventDefault();
+                                const urlMap = {
+                                    type: `/tickets/settings/types/${editItem.id}`,
+                                    channel: `/tickets/settings/channels/${editItem.id}`,
+                                    group: `/tickets/settings/groups/${editItem.id}`,
+                                    template: `/tickets/settings/templates/${editItem.id}`,
+                                };
+                                const payload = editItem.kind === 'type' ? { type: editItem.name }
+                                    : editItem.kind === 'channel' ? { channel_name: editItem.name }
+                                    : editItem.kind === 'group' ? { group_name: editItem.name }
+                                    : { reply_heading: editItem.name, reply_text: editItem.extra || '' };
+                                router.put(urlMap[editItem.kind], payload, { preserveScroll: true, onSuccess: () => setEditItem(null) });
+                            }}>
+                                <Input value={editItem.name} onChange={(e) => setEditItem({ ...editItem, name: e.target.value })} required />
+                                {editItem.kind === 'template' && (
+                                    <Input value={editItem.extra || ''} onChange={(e) => setEditItem({ ...editItem, extra: e.target.value })} required />
+                                )}
+                                <div className="flex justify-end gap-2">
+                                    <Button type="button" variant="outline" onClick={() => setEditItem(null)}>Cancel</Button>
+                                    <Button type="submit">Save</Button>
+                                </div>
+                            </form>
+                        )}
+                    </DialogContent>
+                </Dialog>
             </div>
         </AppLayout>
     );
