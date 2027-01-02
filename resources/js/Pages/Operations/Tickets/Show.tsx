@@ -213,10 +213,10 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                                         </span>
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="open">Open</SelectItem>
-                                        <SelectItem value="pending">Pending</SelectItem>
-                                        <SelectItem value="resolved">Resolved</SelectItem>
-                                        <SelectItem value="closed">Closed</SelectItem>
+                                        <SelectItem value="open"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-red-500" />Open</span></SelectItem>
+                                        <SelectItem value="pending"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-amber-500" />Pending</span></SelectItem>
+                                        <SelectItem value="resolved"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-500" />Resolved</span></SelectItem>
+                                        <SelectItem value="closed"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-blue-500" />Closed</span></SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
