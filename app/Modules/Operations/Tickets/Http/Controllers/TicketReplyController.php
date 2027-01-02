@@ -48,6 +48,18 @@ class TicketReplyController extends Controller
             );
         }
 
+        if (preg_match_all('/@([A-Za-z0-9_.\-]+)/', $data['message'], $matches) && class_exists(SystemNotificationService::class)) {
+            $mentionedIds = \App\Models\User::whereIn('name', $matches[1])->pluck('id')->all();
+            if (!empty($mentionedIds)) {
+                app(SystemNotificationService::class)->notifyUsers(
+                    $mentionedIds,
+                    'Mentioned in Ticket',
+                    "You were mentioned on {$ticket->ticket_number}: {$ticket->subject}",
+                    "/tickets/{$ticket->id}"
+                );
+            }
+        }
+
         return back()->with('success', 'Reply posted.');
     }
 

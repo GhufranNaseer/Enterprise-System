@@ -128,6 +128,7 @@ class EnforceModulePermissions
 
         // Tickets
         'tickets.index' => ['view_tickets', 'view_ticket_dashboard'],
+        'tickets.reports' => ['view_task_ticket_report'],
         'tickets.export' => ['view_tickets'],
         'tickets.tags.add' => ['edit_tickets', 'manage_ticket_tags'],
         'tickets.tags.remove' => ['edit_tickets', 'manage_ticket_tags'],

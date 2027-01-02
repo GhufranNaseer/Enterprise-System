@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Operations\Tickets\Http\Controllers\TaskTicketReportController;
 use App\Modules\Operations\Tickets\Http\Controllers\TicketController;
 use App\Modules\Operations\Tickets\Http\Controllers\TicketFileController;
 use App\Modules\Operations\Tickets\Http\Controllers\TicketReplyController;
@@ -8,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+    Route::get('/tickets/reports', [TaskTicketReportController::class, 'index'])->name('tickets.reports');
     Route::get('/tickets/export', [TicketController::class, 'export'])->name('tickets.export');
     Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
     Route::post('/tickets/quick-action', [TicketController::class, 'applyQuickAction'])->name('tickets.quick-action');
@@ -37,3 +39,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/tickets/replies/{id}', [TicketReplyController::class, 'destroy'])->name('tickets.replies.destroy');
     Route::get('/tickets/files/{id}/download', [TicketFileController::class, 'download'])->name('tickets.files.download');
 });
+
+Route::get('/ticket-form', [TicketController::class, 'publicForm'])->name('tickets.public-form');
+Route::post('/ticket-form', [TicketController::class, 'storePublicForm'])->name('tickets.public-form.store');

@@ -159,6 +159,15 @@ class TicketController extends Controller
             );
         }
 
+        if ($ticket->user_id && class_exists(SystemNotificationService::class)) {
+            app(SystemNotificationService::class)->notifyUsers(
+                [$ticket->user_id],
+                'Ticket Received',
+                "Your ticket {$ticket->ticket_number} ({$ticket->subject}) has been received.",
+                "/tickets/{$ticket->id}"
+            );
+        }
+
         return back()->with('success', "Ticket {$ticket->ticket_number} created.");
     }
 
@@ -305,5 +314,38 @@ class TicketController extends Controller
     {
         \App\Modules\Operations\Tickets\Models\TicketTag::where('ticket_id', $id)->where('tag_id', $tagId)->delete();
         return back()->with('success', 'Tag removed.');
+    }
+
+    public function publicForm(): Response
+    {
+        $fields = \App\Modules\Operations\Tickets\Models\TicketCustomForm::where('status', 'active')
+            ->orderBy('field_order')
+            ->get();
+        return Inertia::render('Operations/Tickets/PublicForm', ['fields' => $fields]);
+    }
+
+    public function storePublicForm(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'subject' => 'required|string|max:255',
+            'description' => 'required|string',
+        ]);
+
+        $ticket = Ticket::create([
+            'hash' => Str::random(16),
+            'ticket_number' => 'TKT-' . strtoupper(Str::random(6)),
+            'user_id' => $request->user()?->id,
+            'subject' => $data['subject'],
+            'status' => 'open',
+            'priority' => 'medium',
+        ]);
+
+        TicketReply::create([
+            'ticket_id' => $ticket->id,
+            'user_id' => $request->user()?->id,
+            'message' => $data['description'],
+        ]);
+
+        return back()->with('success', 'Ticket submitted.');
     }
 }

@@ -16,3 +16,4 @@ Schedule::command('hr:send-monthly-attendance-report')->monthlyOn(1, '08:00')->t
 Schedule::command('biometric:retry-failed-logs')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('biometric:reconcile-attendance')->dailyAt('23:55')->withoutOverlapping();
 Schedule::command('biometric:check-health')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('tickets:sync-imap')->everyFiveMinutes()->withoutOverlapping();
