@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Combobox } from '@/components/ui/combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { RefreshCw, Trash2, UserPlus } from 'lucide-react';
@@ -129,14 +130,16 @@ export const BiometricMappingsTab: React.FC<Props> = React.memo(({
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={handleMap} className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                            <Select value={userId} onValueChange={setUserId}>
-                                <SelectTrigger><SelectValue placeholder="Select Employee *" /></SelectTrigger>
-                                <SelectContent>
-                                    {employees.map((emp) => (
-                                        <SelectItem key={emp.id} value={String(emp.id)}>{emp.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <Combobox
+                                value={userId}
+                                onValueChange={setUserId}
+                                options={employees.map((emp) => ({
+                                    value: String(emp.id),
+                                    label: emp.name,
+                                }))}
+                                placeholder="Select Employee *"
+                                searchPlaceholder="Search employee..."
+                            />
                             <Input placeholder="Biometric User ID *" value={bioId} onChange={(e) => setBioId(e.target.value)} required />
                             <Select value={deviceId} onValueChange={setDeviceId}>
                                 <SelectTrigger><SelectValue placeholder="Any Device" /></SelectTrigger>

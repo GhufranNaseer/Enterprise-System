@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Combobox } from '@/components/ui/combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download, RotateCcw, Trash2, XCircle } from 'lucide-react';
 import { BiometricCommandItem, BiometricReportRow, BiometricSyncHistory, Paginated } from '../types';
@@ -160,13 +161,18 @@ export const BiometricHistoryCommandsTab: React.FC<Props> = React.memo(({
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
                     <Input type="date" className="w-40" value={reportDate} onChange={(e) => setReportDate(e.target.value)} />
-                    <Select value={reportUserId} onValueChange={setReportUserId}>
-                        <SelectTrigger className="w-48"><SelectValue placeholder="All Employees" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Employees</SelectItem>
-                            {employees.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
+                    <div className="w-52">
+                        <Combobox
+                            value={reportUserId}
+                            onValueChange={(v) => setReportUserId(v || 'all')}
+                            options={[
+                                { value: 'all', label: 'All Employees' },
+                                ...employees.map((e) => ({ value: String(e.id), label: e.name })),
+                            ]}
+                            placeholder="All Employees"
+                            searchPlaceholder="Search employee..."
+                        />
+                    </div>
                     <Button size="sm" variant="outline" onClick={() => router.get('/biometric', {
                         tab: 'reports',
                         report_date: reportDate,

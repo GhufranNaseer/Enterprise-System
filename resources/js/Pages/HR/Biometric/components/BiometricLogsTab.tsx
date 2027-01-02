@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Combobox } from '@/components/ui/combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -51,13 +52,22 @@ export const BiometricLogsTab: React.FC<Props> = React.memo(({ rawLogs, devices,
                         <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
                         <Input className="pl-8 w-48" placeholder="Search ID, SN, Employee..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyFilter()} />
                     </div>
-                    <Select value={deviceSn} onValueChange={(v) => { setDeviceSn(v); applyFilter({ device_sn: v }); }}>
-                        <SelectTrigger className="w-40"><SelectValue placeholder="All Devices" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Devices</SelectItem>
-                            {devices.map((d) => <SelectItem key={d.id} value={d.serial_number}>{d.name}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
+                    <div className="w-44">
+                        <Combobox
+                            value={deviceSn}
+                            onValueChange={(v) => {
+                                const next = v || 'all';
+                                setDeviceSn(next);
+                                applyFilter({ device_sn: next });
+                            }}
+                            options={[
+                                { value: 'all', label: 'All Devices' },
+                                ...devices.map((d) => ({ value: d.serial_number, label: d.name })),
+                            ]}
+                            placeholder="All Devices"
+                            searchPlaceholder="Search device..."
+                        />
+                    </div>
                     <Input type="date" className="w-36" value={date} onChange={(e) => { setDate(e.target.value); applyFilter({ date: e.target.value }); }} />
                     <Select value={status} onValueChange={(v) => { setStatus(v); applyFilter({ status: v }); }}>
                         <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
