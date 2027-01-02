@@ -206,12 +206,7 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                             <div>
                                 <label className="text-xs text-muted-foreground">Status</label>
                                 <Select value={status} onValueChange={setStatus} disabled={!can.edit}>
-                                    <SelectTrigger>
-                                        <span className="flex items-center gap-2">
-                                            <span className={`h-2 w-2 rounded-full ${statusDot[status] || 'bg-blue-500'}`} />
-                                            <SelectValue />
-                                        </span>
-                                    </SelectTrigger>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="open"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-red-500" />Open</span></SelectItem>
                                         <SelectItem value="pending"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-amber-500" />Pending</span></SelectItem>

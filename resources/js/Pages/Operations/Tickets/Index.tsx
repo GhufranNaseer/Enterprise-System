@@ -233,10 +233,7 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                         <td className="p-3">
                                             <Select value={t.status} disabled={!can.edit} onValueChange={(v) => router.post(`/tickets/${t.id}/update-meta`, { status: v }, { preserveScroll: true, only: ['tickets'] })}>
                                                 <SelectTrigger className="w-28 h-8 text-xs">
-                                                    <span className="flex items-center gap-1.5">
-                                                        <span className={`h-2 w-2 rounded-full ${statusDot[t.status] || 'bg-slate-400'}`} />
-                                                        <SelectValue />
-                                                    </span>
+                                                    <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value="open"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-red-500" />Open</span></SelectItem>
