@@ -15,6 +15,7 @@ Route::prefix('employees')->name('employees.')->group(function () {
     Route::get('/export', [EmployeeImportExportController::class, 'export'])->name('export');
     Route::get('/import-template', [EmployeeImportExportController::class, 'template'])->name('import-template');
     Route::post('/import', [EmployeeImportExportController::class, 'import'])->name('import');
+    Route::post('/invite', [EmployeeController::class, 'invite'])->name('invite');
     Route::post('/', [EmployeeController::class, 'store'])->name('store');
     Route::get('/{employee}', [EmployeeController::class, 'show'])->whereNumber('employee')->name('show');
     Route::put('/{employee}', [EmployeeController::class, 'update'])->whereNumber('employee')->name('update');
@@ -42,6 +43,13 @@ Route::prefix('employees')->name('employees.')->group(function () {
     Route::post('/{employee}/contacts', [EmployeeContactController::class, 'store'])->name('contacts.store');
     Route::put('/{employee}/contacts/{contact}', [EmployeeContactController::class, 'update'])->name('contacts.update');
     Route::delete('/{employee}/contacts/{contact}', [EmployeeContactController::class, 'destroy'])->name('contacts.destroy');
+
+    // Skills & Immigration (Passport / Visa)
+    Route::post('/{employee}/skills', [EmployeeController::class, 'syncSkills'])->name('skills.sync');
+    Route::post('/{employee}/passports', [EmployeeController::class, 'storePassport'])->name('passports.store');
+    Route::delete('/{employee}/passports/{passportId}', [EmployeeController::class, 'destroyPassport'])->name('passports.destroy');
+    Route::post('/{employee}/visas', [EmployeeController::class, 'storeVisa'])->name('visas.store');
+    Route::delete('/{employee}/visas/{visaId}', [EmployeeController::class, 'destroyVisa'])->name('visas.destroy');
 });
 
 Route::prefix('departments')->name('departments.')->group(function () {

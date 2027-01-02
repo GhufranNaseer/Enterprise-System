@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmployeeLeaveQuotasPanel } from '@/components/erp/EmployeeLeaveQuotasPanel';
 import { PageHeader } from '@/components/erp/PageHeader';
+import { Input } from '@/components/ui/input';
 import {
     PermissionMatrixTable,
     type PermissionSlotItem,
@@ -52,13 +53,29 @@ export default function EmployeeShow({
     attendances = [],
     attendanceStats,
     shifts,
+    skills = [],
+    appreciations = [],
+    passports = [],
+    visas = [],
+    tickets = [],
     permissionModules,
     roles,
     can,
-}: EmployeeShowProps) {
+}: EmployeeShowProps & {
+    skills?: string[];
+    appreciations?: { id: number; award_title: string; color_code?: string; award_date: string; summary?: string }[];
+    passports?: { id: number; passport_number: string; issue_date?: string; expiry_date?: string; country_name?: string }[];
+    visas?: { id: number; visa_number: string; issue_date?: string; expiry_date?: string; country_name?: string }[];
+    tickets?: { id: number; ticket_number: string; subject: string; status: string; priority: string }[];
+}) {
     const [activeTab, setActiveTab] = useState(tab || 'profile');
     const [savingPermId, setSavingPermId] = useState<number | null>(null);
     const [resetting, setResetting] = useState(false);
+    const [skillInput, setSkillInput] = useState('');
+    const [passportNumber, setPassportNumber] = useState('');
+    const [passportExpiry, setPassportExpiry] = useState('');
+    const [visaNumber, setVisaNumber] = useState('');
+    const [visaExpiry, setVisaExpiry] = useState('');
 
     const handleTabChange = (next: string) => {
         setActiveTab(next);
@@ -172,7 +189,9 @@ export default function EmployeeShow({
                     <TabsTrigger value="profile">
                         <UserIcon className="mr-1.5 h-3.5 w-3.5" /> Profile
                     </TabsTrigger>
-                    <TabsTrigger value="tickets">Tickets</TabsTrigger>
+                    <TabsTrigger value="tickets">Tickets ({tickets.length})</TabsTrigger>
+                    <TabsTrigger value="appreciations">Appreciations ({appreciations.length})</TabsTrigger>
+                    <TabsTrigger value="immigration">Immigration</TabsTrigger>
                     <TabsTrigger value="activity">Activity</TabsTrigger>
                     <TabsTrigger value="attendance">
                         <Clock className="mr-1.5 h-3.5 w-3.5" /> Attendance ({attendanceStats?.total ?? attendances.length})
@@ -277,6 +296,68 @@ export default function EmployeeShow({
                                 </div>
                             </Card>
                         )}
+                        <Card className="lg:col-span-2 p-4 space-y-3">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-semibold">Skills ({skills.length})</span>
+                                {can.edit_profile && (
+                                    <form
+                                        className="flex items-center gap-2"
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            const next = skillInput.trim();
+                                            if (!next || skills.includes(next)) return;
+                                            router.post(
+                                                `/employees/${employee.id}/skills`,
+                                                { skills: [...skills, next] },
+                                                {
+                                                    preserveScroll: true,
+                                                    onSuccess: () => {
+                                                        toast.success('Skill added.');
+                                                        setSkillInput('');
+                                                    },
+                                                },
+                                            );
+                                        }}
+                                    >
+                                        <Input
+                                            value={skillInput}
+                                            onChange={(e) => setSkillInput(e.target.value)}
+                                            placeholder="Add skill..."
+                                            className="h-7 w-40 text-xs"
+                                        />
+                                        <Button type="submit" size="sm" className="h-7 text-xs">
+                                            Add
+                                        </Button>
+                                    </form>
+                                )}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                                {skills.length === 0 ? (
+                                    <span className="text-xs text-muted-foreground">No skills added yet.</span>
+                                ) : (
+                                    skills.map((sk) => (
+                                        <Badge key={sk} variant="secondary" className="text-xs gap-1">
+                                            {sk}
+                                            {can.edit_profile && (
+                                                <button
+                                                    type="button"
+                                                    className="ml-1 text-muted-foreground hover:text-destructive"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            `/employees/${employee.id}/skills`,
+                                                            { skills: skills.filter((s) => s !== sk) },
+                                                            { preserveScroll: true },
+                                                        )
+                                                    }
+                                                >
+                                                    ×
+                                                </button>
+                                            )}
+                                        </Badge>
+                                    ))
+                                )}
+                            </div>
+                        </Card>
                     </div>
                 </TabsContent>
 
@@ -469,9 +550,142 @@ export default function EmployeeShow({
                     </TabsContent>
                 )}
                 <TabsContent value="tickets">
-                    <Card className="p-4 text-sm text-muted-foreground">
-                        View tickets for this employee in <a href="/tickets" className="text-primary underline">Support Tickets</a>.
+                    <Card className="p-4">
+                        {tickets.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">No tickets found for this employee.</p>
+                        ) : (
+                            <div className="divide-y text-xs">
+                                {tickets.map((t) => (
+                                    <div key={t.id} className="flex items-center justify-between py-2">
+                                        <Link href={`/tickets/${t.id}`} className="font-medium text-primary hover:underline">
+                                            #{t.ticket_number} — {t.subject}
+                                        </Link>
+                                        <div className="flex items-center gap-2">
+                                            <Badge variant="outline" className="capitalize">{t.priority}</Badge>
+                                            <Badge variant="secondary" className="capitalize">{t.status}</Badge>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </Card>
+                </TabsContent>
+                <TabsContent value="appreciations">
+                    <Card className="p-4">
+                        {appreciations.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">No appreciations recorded yet.</p>
+                        ) : (
+                            <div className="divide-y text-xs">
+                                {appreciations.map((ap) => (
+                                    <div key={ap.id} className="flex items-center justify-between py-2">
+                                        <div>
+                                            <div className="font-medium">{ap.award_title}</div>
+                                            {ap.summary && <div className="text-muted-foreground">{ap.summary}</div>}
+                                        </div>
+                                        <span className="text-muted-foreground">{ap.award_date}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </Card>
+                </TabsContent>
+                <TabsContent value="immigration">
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <Card className="p-4 space-y-3">
+                            <div className="text-xs font-semibold">Passport Details ({passports.length})</div>
+                            {can.edit_profile && (
+                                <form
+                                    className="flex flex-wrap gap-2"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        router.post(
+                                            `/employees/${employee.id}/passports`,
+                                            { passport_number: passportNumber, expiry_date: passportExpiry || null },
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: () => {
+                                                    toast.success('Passport added.');
+                                                    setPassportNumber('');
+                                                    setPassportExpiry('');
+                                                },
+                                            },
+                                        );
+                                    }}
+                                >
+                                    <Input required placeholder="Passport #" value={passportNumber} onChange={(e) => setPassportNumber(e.target.value)} className="h-8 flex-1 text-xs" />
+                                    <Input type="date" value={passportExpiry} onChange={(e) => setPassportExpiry(e.target.value)} className="h-8 w-36 text-xs" />
+                                    <Button type="submit" size="sm" className="h-8 text-xs">Add</Button>
+                                </form>
+                            )}
+                            <div className="divide-y text-xs">
+                                {passports.map((p) => (
+                                    <div key={p.id} className="flex items-center justify-between py-2">
+                                        <div>
+                                            <div className="font-medium">{p.passport_number}</div>
+                                            <div className="text-muted-foreground">Expiry: {p.expiry_date || '—'}</div>
+                                        </div>
+                                        {can.edit_profile && (
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                className="text-destructive h-7 text-xs"
+                                                onClick={() => router.delete(`/employees/${employee.id}/passports/${p.id}`, { preserveScroll: true })}
+                                            >
+                                                Delete
+                                            </Button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </Card>
+                        <Card className="p-4 space-y-3">
+                            <div className="text-xs font-semibold">Visa Details ({visas.length})</div>
+                            {can.edit_profile && (
+                                <form
+                                    className="flex flex-wrap gap-2"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        router.post(
+                                            `/employees/${employee.id}/visas`,
+                                            { visa_number: visaNumber, expiry_date: visaExpiry || null },
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: () => {
+                                                    toast.success('Visa added.');
+                                                    setVisaNumber('');
+                                                    setVisaExpiry('');
+                                                },
+                                            },
+                                        );
+                                    }}
+                                >
+                                    <Input required placeholder="Visa #" value={visaNumber} onChange={(e) => setVisaNumber(e.target.value)} className="h-8 flex-1 text-xs" />
+                                    <Input type="date" value={visaExpiry} onChange={(e) => setVisaExpiry(e.target.value)} className="h-8 w-36 text-xs" />
+                                    <Button type="submit" size="sm" className="h-8 text-xs">Add</Button>
+                                </form>
+                            )}
+                            <div className="divide-y text-xs">
+                                {visas.map((v) => (
+                                    <div key={v.id} className="flex items-center justify-between py-2">
+                                        <div>
+                                            <div className="font-medium">{v.visa_number}</div>
+                                            <div className="text-muted-foreground">Expiry: {v.expiry_date || '—'}</div>
+                                        </div>
+                                        {can.edit_profile && (
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                className="text-destructive h-7 text-xs"
+                                                onClick={() => router.delete(`/employees/${employee.id}/visas/${v.id}`, { preserveScroll: true })}
+                                            >
+                                                Delete
+                                            </Button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </Card>
+                    </div>
                 </TabsContent>
                 <TabsContent value="activity">
                     <Card className="p-4 text-sm text-muted-foreground">

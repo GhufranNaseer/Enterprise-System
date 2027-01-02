@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Download, Plus, Search, Upload } from 'lucide-react';
+import { Download, Mail, Plus, Search, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/erp/ConfirmDialog';
@@ -8,7 +8,10 @@ import { KpiStrip } from '@/components/erp/KpiStrip';
 import { PageHeader } from '@/components/erp/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
     Select,
     SelectContent,
@@ -43,6 +46,10 @@ export default function EmployeesIndex({
     const [editingRow, setEditingRow] = useState<EmployeeRow | null>(null);
     const [detailRow, setDetailRow] = useState<EmployeeRow | null>(null);
     const [deactivatingRow, setDeactivatingRow] = useState<EmployeeRow | null>(null);
+    const [inviteOpen, setInviteOpen] = useState(false);
+    const [inviteEmail, setInviteEmail] = useState('');
+    const [inviteName, setInviteName] = useState('');
+    const [inviteMessage, setInviteMessage] = useState('');
 
     const applyFilter = (patch: Partial<typeof filters>) => {
         router.get(
@@ -72,6 +79,11 @@ export default function EmployeesIndex({
                 ]}
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
+                        {(!can || can.add) && (
+                            <Button variant="outline" size="sm" onClick={() => setInviteOpen(true)}>
+                                <Mail className="mr-1.5 h-3.5 w-3.5" /> Invite
+                            </Button>
+                        )}
                         {(!can || can.add) && (
                             <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
                                 <Upload className="mr-1.5 h-3.5 w-3.5" /> Import CSV
@@ -207,6 +219,52 @@ export default function EmployeesIndex({
             />
 
             <EmployeeImportDrawer open={importOpen} onOpenChange={setImportOpen} />
+
+            <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Invite Member</DialogTitle>
+                    </DialogHeader>
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            router.post(
+                                '/employees/invite',
+                                { email: inviteEmail, name: inviteName, message: inviteMessage },
+                                {
+                                    preserveScroll: true,
+                                    onSuccess: () => {
+                                        toast.success('Invitation sent.');
+                                        setInviteOpen(false);
+                                        setInviteEmail('');
+                                        setInviteName('');
+                                        setInviteMessage('');
+                                    },
+                                    onError: () => toast.error('Failed to send invitation.'),
+                                },
+                            );
+                        }}
+                        className="space-y-3"
+                    >
+                        <div className="space-y-1">
+                            <Label>Email *</Label>
+                            <Input type="email" required value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="colleague@badarexpo.com" />
+                        </div>
+                        <div className="space-y-1">
+                            <Label>Name (optional)</Label>
+                            <Input value={inviteName} onChange={(e) => setInviteName(e.target.value)} placeholder="Full name" />
+                        </div>
+                        <div className="space-y-1">
+                            <Label>Message (optional)</Label>
+                            <Textarea rows={2} value={inviteMessage} onChange={(e) => setInviteMessage(e.target.value)} placeholder="Welcome to Badar Expo ERP..." />
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <Button type="button" variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button>
+                            <Button type="submit">Send Invite</Button>
+                        </div>
+                    </form>
+                </DialogContent>
+            </Dialog>
 
             <EmployeeQuickDrawer
                 row={detailRow}

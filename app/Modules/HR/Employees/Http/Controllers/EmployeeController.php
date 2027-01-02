@@ -352,6 +352,35 @@ class EmployeeController extends Controller
                 'half_day' => Attendance::where('user_id', $employee->user_id)->where('half_day', true)->count(),
             ],
             'shifts' => $shifts,
+            'skills' => DB::table('employee_skills')
+                ->join('skills', 'skills.id', '=', 'employee_skills.skill_id')
+                ->where('employee_skills.user_id', $employee->user_id)
+                ->orderBy('skills.name')
+                ->pluck('skills.name')
+                ->values(),
+            'allSkills' => DB::table('skills')->orderBy('name')->pluck('name')->values(),
+            'appreciations' => DB::table('appreciations')
+                ->join('awards', 'awards.id', '=', 'appreciations.award_id')
+                ->where('appreciations.award_to', $employee->user_id)
+                ->orderByDesc('appreciations.award_date')
+                ->get(['appreciations.id', 'awards.title as award_title', 'awards.color_code', 'appreciations.award_date', 'appreciations.summary']),
+            'passports' => DB::table('passport_details')
+                ->leftJoin('countries', 'countries.id', '=', 'passport_details.country_id')
+                ->where('passport_details.user_id', $employee->user_id)
+                ->orderByDesc('passport_details.id')
+                ->get(['passport_details.*', 'countries.nicename as country_name']),
+            'visas' => DB::table('visa_details')
+                ->leftJoin('countries', 'countries.id', '=', 'visa_details.country_id')
+                ->where('visa_details.user_id', $employee->user_id)
+                ->orderByDesc('visa_details.id')
+                ->get(['visa_details.*', 'countries.nicename as country_name']),
+            'countries' => DB::table('countries')->orderBy('nicename')->get(['id', 'nicename']),
+            'tickets' => DB::table('tickets')
+                ->whereNull('deleted_at')
+                ->where(fn ($q) => $q->where('user_id', $employee->user_id)->orWhere('agent_id', $employee->user_id))
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get(['id', 'ticket_number', 'subject', 'status', 'priority', 'created_at']),
             'permissionModules' => $canManagePermissions ? PermissionScope::buildMatrix($currentScopes) : [],
             'roles' => Role::where('name', '!=', 'client')->orderBy('id')->get(['id', 'name', 'display_name']),
             'can' => [
@@ -457,5 +486,130 @@ class EmployeeController extends Controller
             'recent_leaves' => $recentLeaves,
             'can_update_quotas' => $canUpdateLeaveQuota,
         ]);
+    }
+
+    public function invite(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'unique:users,email'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'message' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $name = trim((string) ($data['name'] ?? '')) ?: strstr($data['email'], '@', true) ?: $data['email'];
+        $employee = $this->directory->createEmployee([
+            'name' => $name,
+            'email' => $data['email'],
+            'password' => \Illuminate\Support\Str::random(12),
+            'status' => 'active',
+            'login_allowed' => true,
+        ], null, $request->user()?->id);
+
+        if (class_exists(\App\Modules\Core\Notifications\Services\SystemNotificationService::class)) {
+            app(\App\Modules\Core\Notifications\Services\SystemNotificationService::class)->notifyUsers(
+                [$employee->user_id],
+                'Workspace Invitation',
+                $data['message'] ?? 'You have been invited to join Badar Expo ERP.',
+                '/dashboard'
+            );
+        }
+
+        return back()->with('success', "Invitation sent to {$data['email']}.");
+    }
+
+    public function syncSkills(Request $request, Employee $employee): RedirectResponse
+    {
+        $data = $request->validate([
+            'skills' => ['array'],
+            'skills.*' => ['string', 'max:100'],
+        ]);
+
+        $skillIds = [];
+        foreach ($data['skills'] ?? [] as $rawName) {
+            $name = trim($rawName);
+            if ($name === '') {
+                continue;
+            }
+            $existing = DB::table('skills')->where('name', $name)->first();
+            if ($existing) {
+                $skillIds[] = $existing->id;
+            } else {
+                $skillIds[] = DB::table('skills')->insertGetId([
+                    'name' => $name,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        DB::table('employee_skills')->where('user_id', $employee->user_id)->delete();
+        foreach (array_unique($skillIds) as $sid) {
+            DB::table('employee_skills')->insert([
+                'user_id' => $employee->user_id,
+                'skill_id' => $sid,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', 'Employee skills updated.');
+    }
+
+    public function storePassport(Request $request, Employee $employee): RedirectResponse
+    {
+        $data = $request->validate([
+            'passport_number' => ['required', 'string', 'max:100'],
+            'issue_date' => ['nullable', 'date'],
+            'expiry_date' => ['nullable', 'date'],
+            'country_id' => ['nullable', 'integer'],
+        ]);
+
+        DB::table('passport_details')->insert([
+            'user_id' => $employee->user_id,
+            'passport_number' => $data['passport_number'],
+            'issue_date' => $data['issue_date'] ?? null,
+            'expiry_date' => $data['expiry_date'] ?? null,
+            'country_id' => $data['country_id'] ?? null,
+            'added_by' => $request->user()?->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Passport added.');
+    }
+
+    public function destroyPassport(Employee $employee, int $passportId): RedirectResponse
+    {
+        DB::table('passport_details')->where('id', $passportId)->where('user_id', $employee->user_id)->delete();
+        return back()->with('success', 'Passport deleted.');
+    }
+
+    public function storeVisa(Request $request, Employee $employee): RedirectResponse
+    {
+        $data = $request->validate([
+            'visa_number' => ['required', 'string', 'max:100'],
+            'issue_date' => ['nullable', 'date'],
+            'expiry_date' => ['nullable', 'date'],
+            'country_id' => ['nullable', 'integer'],
+        ]);
+
+        DB::table('visa_details')->insert([
+            'user_id' => $employee->user_id,
+            'visa_number' => $data['visa_number'],
+            'issue_date' => $data['issue_date'] ?? null,
+            'expiry_date' => $data['expiry_date'] ?? null,
+            'country_id' => $data['country_id'] ?? null,
+            'added_by' => $request->user()?->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Visa added.');
+    }
+
+    public function destroyVisa(Employee $employee, int $visaId): RedirectResponse
+    {
+        DB::table('visa_details')->where('id', $visaId)->where('user_id', $employee->user_id)->delete();
+        return back()->with('success', 'Visa deleted.');
     }
 }
