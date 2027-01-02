@@ -12,6 +12,11 @@ class Ticket extends Model
 {
     use SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::observe(\App\Modules\Operations\Tickets\Observers\TicketObserver::class);
+    }
+
     protected $fillable = [
         'hash',
         'ticket_number',

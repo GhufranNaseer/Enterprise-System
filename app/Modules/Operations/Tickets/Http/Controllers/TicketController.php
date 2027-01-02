@@ -180,6 +180,15 @@ class TicketController extends Controller
             );
         }
 
+        if (!empty($ticket->cc_users) && class_exists(SystemNotificationService::class)) {
+            app(SystemNotificationService::class)->notifyUsers(
+                array_map('intval', $ticket->cc_users),
+                'Added as CC on Ticket',
+                "You were CC'd on {$ticket->ticket_number}: {$ticket->subject}",
+                "/tickets/{$ticket->id}"
+            );
+        }
+
         return back()->with('success', "Ticket {$ticket->ticket_number} created.");
     }
 
@@ -234,6 +243,11 @@ class TicketController extends Controller
         ]);
 
         if (($data['status'] ?? null) === 'closed' && $ticket->status !== 'closed') {
+            $restricted = (bool) \Illuminate\Support\Facades\DB::table('company_settings')->value('ticket_closing_restriction');
+            $u = $request->user();
+            if ($restricted && !$u->hasRole(['Super Admin', 'Admin']) && (int) $u->id !== (int) $ticket->agent_assigned_by && (int) $u->id !== (int) $ticket->added_by) {
+                abort(403, 'Only the ticket creator or assigner can close this ticket.');
+            }
             $data['close_date'] = now();
         }
         $data['last_updated_by'] = $request->user()->id;

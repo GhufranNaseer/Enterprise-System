@@ -46,7 +46,8 @@ class TicketReplyController extends Controller
             ]);
         }
 
-        $recipients = array_filter(array_unique([$ticket->user_id, $ticket->agent_id]), fn ($id) => $id && (int) $id !== (int) $request->user()->id);
+        $ccIds = is_array($ticket->cc_users) ? $ticket->cc_users : [];
+        $recipients = array_filter(array_unique(array_merge([$ticket->user_id, $ticket->agent_id], $ccIds)), fn ($id) => $id && (int) $id !== (int) $request->user()->id);
         if (!empty($recipients) && class_exists(SystemNotificationService::class)) {
             app(SystemNotificationService::class)->notifyUsers(
                 array_values($recipients),
