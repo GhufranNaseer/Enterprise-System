@@ -16,9 +16,10 @@ interface Props {
     agents: { id: number; status: 'enabled' | 'disabled'; agent?: { name: string }; group?: { group_name: string } }[];
     templates: { id: number; reply_heading: string; reply_text: string }[];
     customForms: { id: number; field_display_name: string; field_type: string; status: string }[];
+    ticketClosingRestriction?: boolean;
 }
 
-export default function TicketSettings({ types, channels, groups, agents, templates, customForms }: Props) {
+export default function TicketSettings({ types, channels, groups, agents, templates, customForms, ticketClosingRestriction = false }: Props) {
     const [typeName, setTypeName] = useState('');
     const [channelName, setChannelName] = useState('');
     const [groupName, setGroupName] = useState('');
@@ -56,6 +57,20 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                                 <div>
                                     <label className="text-muted-foreground block mb-1">Default Priority</label>
                                     <Input defaultValue="medium" readOnly />
+                                </div>
+                                <div className="md:col-span-2 flex items-center justify-between border-t pt-3">
+                                    <div>
+                                        <div className="font-medium text-sm">Ticket Closing Restriction</div>
+                                        <div className="text-muted-foreground">Only allow ticket creator, assigner, or Admin to close tickets.</div>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={ticketClosingRestriction ? 'default' : 'outline'}
+                                        onClick={() => router.post('/tickets/settings/general', { ticket_closing_restriction: !ticketClosingRestriction }, { preserveScroll: true })}
+                                    >
+                                        {ticketClosingRestriction ? 'Enabled' : 'Disabled'}
+                                    </Button>
                                 </div>
                             </CardContent>
                         </Card>

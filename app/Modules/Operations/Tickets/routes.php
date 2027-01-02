@@ -14,6 +14,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
     Route::post('/tickets/quick-action', [TicketController::class, 'applyQuickAction'])->name('tickets.quick-action');
     Route::get('/tickets/settings', [TicketSettingController::class, 'index'])->name('tickets.settings');
+    Route::post('/tickets/settings/general', [TicketSettingController::class, 'updateGeneral'])->name('tickets.settings.general.update');
 
     Route::post('/tickets/settings/types', [TicketSettingController::class, 'storeType'])->name('tickets.settings.types.store');
     Route::put('/tickets/settings/types/{id}', [TicketSettingController::class, 'updateType'])->name('tickets.settings.types.update');

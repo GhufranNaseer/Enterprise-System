@@ -28,6 +28,7 @@ class TicketSettingController extends Controller
             'templates' => TicketReplyTemplate::orderBy('reply_heading')->get(),
             'emailSetting' => TicketEmailSetting::first(),
             'customForms' => TicketCustomForm::orderBy('field_order')->get(),
+            'ticketClosingRestriction' => (bool) \Illuminate\Support\Facades\DB::table('company_settings')->value('ticket_closing_restriction'),
             'employees' => fn () => User::where('status', 'active')->select('id', 'name', 'email')->orderBy('name')->get(),
         ]);
     }
@@ -182,5 +183,14 @@ class TicketSettingController extends Controller
             TicketCustomForm::where('id', $id)->update(['field_order' => $index + 1]);
         }
         return back()->with('success', 'Custom form order updated.');
+    }
+
+    public function updateGeneral(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['ticket_closing_restriction' => 'required|boolean']);
+        \Illuminate\Support\Facades\DB::table('company_settings')->update([
+            'ticket_closing_restriction' => $data['ticket_closing_restriction'],
+        ]);
+        return back()->with('success', 'General ticket settings updated.');
     }
 }

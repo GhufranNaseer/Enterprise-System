@@ -142,6 +142,7 @@ class EnforceModulePermissions
         'tickets.replies.destroy' => ['delete_tickets'],
         'tickets.files.download' => ['view_tickets'],
         'tickets.settings' => ['manage_ticket_setting'],
+        'tickets.settings.general.update' => ['manage_ticket_setting'],
         'tickets.settings.types.store' => ['manage_ticket_setting', 'manage_ticket_type'],
         'tickets.settings.types.update' => ['manage_ticket_setting', 'manage_ticket_type'],
         'tickets.settings.types.destroy' => ['manage_ticket_setting', 'manage_ticket_type'],
