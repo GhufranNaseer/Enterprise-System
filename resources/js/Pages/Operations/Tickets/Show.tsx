@@ -4,7 +4,9 @@ import { AppLayout } from '@/layouts/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Combobox } from '@/components/ui/combobox';
 import { FileUpload } from '@/components/ui/file-upload';
+import { MultiSelect } from '@/components/ui/multi-select';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Bell, Copy, Download, Send, Trash2 } from 'lucide-react';
@@ -125,12 +127,21 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                                     <CardTitle className="text-sm">To: {ticket.requester?.name || 'Requester'}</CardTitle>
                                 </div>
                                 {(options?.templates ?? []).length > 0 && (
-                                    <Select onValueChange={(v) => setMessage((prev) => prev ? `${prev}\n${v}` : v)}>
-                                        <SelectTrigger className="w-48 h-8 text-xs"><SelectValue placeholder="Apply Template..." /></SelectTrigger>
-                                        <SelectContent>
-                                            {options!.templates!.map((tpl) => <SelectItem key={tpl.id} value={tpl.reply_text}>{tpl.reply_heading}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                    <div className="w-52">
+                                        <Combobox
+                                            value=""
+                                            onValueChange={(v) => {
+                                                if (!v) return;
+                                                setMessage((prev) => (prev ? `${prev}\n${v}` : v));
+                                            }}
+                                            options={options!.templates!.map((tpl) => ({
+                                                value: tpl.reply_text,
+                                                label: tpl.reply_heading,
+                                            }))}
+                                            placeholder="Apply Template..."
+                                            searchPlaceholder="Search template..."
+                                        />
+                                    </div>
                                 )}
                             </CardHeader>
                             <CardContent>
@@ -206,58 +217,79 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                             </div>
                             <div>
                                 <label className="text-xs text-muted-foreground">Assigned Agent</label>
-                                <UserSelectWithAvatar users={options?.employees ?? []} value={agentId} onValueChange={setAgentId} placeholder="Unassigned" disabled={!can.edit} />
+                                <Combobox
+                                    value={agentId}
+                                    onValueChange={setAgentId}
+                                    disabled={!can.edit}
+                                    options={(options?.employees ?? []).map((e) => ({
+                                        value: String(e.id),
+                                        label: e.name,
+                                        sublabel: e.email || undefined,
+                                        avatar: e.image_url,
+                                        initials: e.initials,
+                                    }))}
+                                    placeholder="Unassigned"
+                                    searchPlaceholder="Search agent..."
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-xs text-muted-foreground">CC Users</label>
-                                {can.edit && (
-                                    <UserSelectWithAvatar
-                                        users={(options?.employees ?? []).filter((e) => !ccUsers.includes(e.id))}
-                                        value=""
-                                        onValueChange={(v) => setCcUsers([...ccUsers, Number(v)])}
-                                        placeholder="Add CC User..."
-                                    />
-                                )}
-                                <div className="flex flex-wrap gap-1.5 pt-1">
-                                    {ccUsers.map((uid) => {
-                                        const u = (options?.employees ?? []).find((e) => e.id === uid) || ccUsersList.find((e) => e.id === uid);
-                                        return (
-                                            <div key={uid} className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs">
-                                                <UserAvatar user={u} size="sm" />
-                                                <span>{u?.name || `User #${uid}`}</span>
-                                                {can.edit && <button type="button" onClick={() => setCcUsers(ccUsers.filter((x) => x !== uid))}>×</button>}
-                                            </div>
-                                        );
-                                    })}
-                                    {ccUsers.length === 0 && <span className="text-xs text-muted-foreground">No CC users</span>}
-                                </div>
+                                <MultiSelect
+                                    disabled={!can.edit}
+                                    options={(options?.employees ?? []).map((e) => ({
+                                        value: String(e.id),
+                                        label: e.name,
+                                        sublabel: e.email || undefined,
+                                        avatar: e.image_url,
+                                        initials: e.initials,
+                                    }))}
+                                    value={ccUsers.map(String)}
+                                    onChange={(vals) => setCcUsers(vals.map(Number))}
+                                    placeholder="Select CC users..."
+                                    searchPlaceholder="Search employee..."
+                                />
                             </div>
                             <div>
                                 <label className="text-xs text-muted-foreground">Group</label>
-                                <Select value={groupId} onValueChange={setGroupId} disabled={!can.edit}>
-                                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.groups ?? []).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.group_name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                                <Combobox
+                                    value={groupId}
+                                    onValueChange={setGroupId}
+                                    disabled={!can.edit}
+                                    options={(options?.groups ?? []).map((g) => ({
+                                        value: String(g.id),
+                                        label: g.group_name,
+                                    }))}
+                                    placeholder="None"
+                                    searchPlaceholder="Search group..."
+                                />
                             </div>
                             <div>
                                 <label className="text-xs text-muted-foreground">Type</label>
-                                <Select value={typeId} onValueChange={setTypeId} disabled={!can.edit}>
-                                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.types ?? []).map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.type}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                                <Combobox
+                                    value={typeId}
+                                    onValueChange={setTypeId}
+                                    disabled={!can.edit}
+                                    options={(options?.types ?? []).map((t) => ({
+                                        value: String(t.id),
+                                        label: t.type,
+                                    }))}
+                                    placeholder="None"
+                                    searchPlaceholder="Search type..."
+                                />
                             </div>
                             <div>
                                 <label className="text-xs text-muted-foreground">Channel</label>
-                                <Select value={channelId} onValueChange={setChannelId} disabled={!can.edit}>
-                                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.channels ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.channel_name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                                <Combobox
+                                    value={channelId}
+                                    onValueChange={setChannelId}
+                                    disabled={!can.edit}
+                                    options={(options?.channels ?? []).map((c) => ({
+                                        value: String(c.id),
+                                        label: c.channel_name,
+                                    }))}
+                                    placeholder="None"
+                                    searchPlaceholder="Search channel..."
+                                />
                             </div>
                             {can.edit && (
                                 <Button className="w-full" size="sm" onClick={handleUpdateMeta}>Update Ticket</Button>

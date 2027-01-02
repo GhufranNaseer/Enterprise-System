@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -139,34 +140,75 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                 <SelectItem value="urgent">Urgent</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Select value={agentId} onValueChange={(v) => { setAgentId(v); applyFilter({ agent_id: v, page: 1 }); }}>
-                            <SelectTrigger className="w-36"><SelectValue placeholder="Agent" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Agents</SelectItem>
-                                {(options?.employees ?? []).map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={groupId} onValueChange={(v) => { setGroupId(v); applyFilter({ group_id: v, page: 1 }); }}>
-                            <SelectTrigger className="w-32"><SelectValue placeholder="Group" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Groups</SelectItem>
-                                {(options?.groups ?? []).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.group_name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={typeId} onValueChange={(v) => { setTypeId(v); applyFilter({ type_id: v, page: 1 }); }}>
-                            <SelectTrigger className="w-32"><SelectValue placeholder="Type" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Types</SelectItem>
-                                {(options?.types ?? []).map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.type}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={channelId} onValueChange={(v) => { setChannelId(v); applyFilter({ channel_id: v, page: 1 }); }}>
-                            <SelectTrigger className="w-32"><SelectValue placeholder="Channel" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Channels</SelectItem>
-                                {(options?.channels ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.channel_name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
+                        <div className="w-44">
+                            <Combobox
+                                value={agentId}
+                                onValueChange={(v) => {
+                                    const next = v || 'all';
+                                    setAgentId(next);
+                                    applyFilter({ agent_id: next, page: 1 });
+                                }}
+                                options={[
+                                    { value: 'all', label: 'All Agents' },
+                                    ...(options?.employees ?? []).map((e) => ({
+                                        value: String(e.id),
+                                        label: e.name,
+                                        avatar: e.image_url,
+                                        initials: e.initials,
+                                    })),
+                                ]}
+                                placeholder="All Agents"
+                                searchPlaceholder="Search agent..."
+                            />
+                        </div>
+                        <div className="w-40">
+                            <Combobox
+                                value={groupId}
+                                onValueChange={(v) => {
+                                    const next = v || 'all';
+                                    setGroupId(next);
+                                    applyFilter({ group_id: next, page: 1 });
+                                }}
+                                options={[
+                                    { value: 'all', label: 'All Groups' },
+                                    ...(options?.groups ?? []).map((g) => ({ value: String(g.id), label: g.group_name })),
+                                ]}
+                                placeholder="All Groups"
+                                searchPlaceholder="Search group..."
+                            />
+                        </div>
+                        <div className="w-40">
+                            <Combobox
+                                value={typeId}
+                                onValueChange={(v) => {
+                                    const next = v || 'all';
+                                    setTypeId(next);
+                                    applyFilter({ type_id: next, page: 1 });
+                                }}
+                                options={[
+                                    { value: 'all', label: 'All Types' },
+                                    ...(options?.types ?? []).map((t) => ({ value: String(t.id), label: t.type })),
+                                ]}
+                                placeholder="All Types"
+                                searchPlaceholder="Search type..."
+                            />
+                        </div>
+                        <div className="w-40">
+                            <Combobox
+                                value={channelId}
+                                onValueChange={(v) => {
+                                    const next = v || 'all';
+                                    setChannelId(next);
+                                    applyFilter({ channel_id: next, page: 1 });
+                                }}
+                                options={[
+                                    { value: 'all', label: 'All Channels' },
+                                    ...(options?.channels ?? []).map((c) => ({ value: String(c.id), label: c.channel_name })),
+                                ]}
+                                placeholder="All Channels"
+                                searchPlaceholder="Search channel..."
+                            />
+                        </div>
                     </div>
 
                     {selected.length > 0 && (
@@ -307,23 +349,51 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                     </div>
                                     <div>
                                         <label className="text-xs text-muted-foreground block mb-1.5">Requester Name *</label>
-                                        <UserSelectWithAvatar users={options?.employees ?? []} value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })} placeholder="Select Requester" />
+                                        <Combobox
+                                            value={form.user_id}
+                                            onValueChange={(v) => setForm({ ...form, user_id: v })}
+                                            options={(options?.employees ?? []).map((e) => ({
+                                                value: String(e.id),
+                                                label: e.name,
+                                                sublabel: e.email || undefined,
+                                                avatar: e.image_url,
+                                                initials: e.initials,
+                                            }))}
+                                            placeholder="Select Requester"
+                                            searchPlaceholder="Search requester..."
+                                        />
                                     </div>
                                     <div>
                                         <label className="text-xs text-muted-foreground block mb-1.5">Assign Group *</label>
-                                        <Select value={form.group_id} onValueChange={(v) => setForm({ ...form, group_id: v })}>
-                                            <SelectTrigger><SelectValue placeholder="Select Group" /></SelectTrigger>
-                                            <SelectContent>
-                                                {(options?.groups ?? []).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.group_name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
+                                        <Combobox
+                                            value={form.group_id}
+                                            onValueChange={(v) => setForm({ ...form, group_id: v })}
+                                            options={(options?.groups ?? []).map((g) => ({
+                                                value: String(g.id),
+                                                label: g.group_name,
+                                            }))}
+                                            placeholder="Select Group"
+                                            searchPlaceholder="Search group..."
+                                        />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
                                         <label className="text-xs text-muted-foreground block mb-1.5">Agent</label>
-                                        <UserSelectWithAvatar users={options?.employees ?? []} value={form.agent_id} onValueChange={(v) => setForm({ ...form, agent_id: v })} placeholder="Select Agent" />
+                                        <Combobox
+                                            value={form.agent_id}
+                                            onValueChange={(v) => setForm({ ...form, agent_id: v })}
+                                            options={(options?.employees ?? []).map((e) => ({
+                                                value: String(e.id),
+                                                label: e.name,
+                                                sublabel: e.email || undefined,
+                                                avatar: e.image_url,
+                                                initials: e.initials,
+                                            }))}
+                                            placeholder="Select Agent"
+                                            searchPlaceholder="Search agent..."
+                                        />
                                     </div>
                                     <div>
                                         <label className="text-xs text-muted-foreground block mb-1.5">CC Users</label>
@@ -383,21 +453,29 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                     </div>
                                     <div>
                                         <label className="text-xs text-muted-foreground block mb-1.5">Type</label>
-                                        <Select value={form.type_id} onValueChange={(v) => setForm({ ...form, type_id: v })}>
-                                            <SelectTrigger><SelectValue placeholder="Select Type" /></SelectTrigger>
-                                            <SelectContent>
-                                                {(options?.types ?? []).map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.type}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
+                                        <Combobox
+                                            value={form.type_id}
+                                            onValueChange={(v) => setForm({ ...form, type_id: v })}
+                                            options={(options?.types ?? []).map((t) => ({
+                                                value: String(t.id),
+                                                label: t.type,
+                                            }))}
+                                            placeholder="Select Type"
+                                            searchPlaceholder="Search type..."
+                                        />
                                     </div>
                                     <div>
                                         <label className="text-xs text-muted-foreground block mb-1.5">Channel Name</label>
-                                        <Select value={form.channel_id} onValueChange={(v) => setForm({ ...form, channel_id: v })}>
-                                            <SelectTrigger><SelectValue placeholder="Select Channel" /></SelectTrigger>
-                                            <SelectContent>
-                                                {(options?.channels ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.channel_name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
+                                        <Combobox
+                                            value={form.channel_id}
+                                            onValueChange={(v) => setForm({ ...form, channel_id: v })}
+                                            options={(options?.channels ?? []).map((c) => ({
+                                                value: String(c.id),
+                                                label: c.channel_name,
+                                            }))}
+                                            placeholder="Select Channel"
+                                            searchPlaceholder="Search channel..."
+                                        />
                                     </div>
                                 </div>
                                 <div>
