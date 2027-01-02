@@ -53,6 +53,11 @@ class User extends Authenticatable
         return \App\Modules\Core\Models\PermissionScope::permission($this, $permissionName);
     }
 
+    public function isMainAdmin(): bool
+    {
+        return (int) $this->id === 1;
+    }
+
     public function employee(): HasOne
     {
         return $this->hasOne(Employee::class, 'user_id');

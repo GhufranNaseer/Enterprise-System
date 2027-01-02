@@ -360,7 +360,11 @@ export function EmployeeFormDrawer({
                         </div>
                         <div className="space-y-1.5">
                             <Label>User Role</Label>
-                            <Select value={form.data.role} onValueChange={(v) => form.setData('role', v)}>
+                            <Select
+                                value={form.data.role}
+                                onValueChange={(v) => form.setData('role', v)}
+                                disabled={editingRow?.user_id === 1}
+                            >
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {roles.map((r) => (
@@ -370,6 +374,11 @@ export function EmployeeFormDrawer({
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {editingRow?.user_id === 1 && (
+                                <p className="text-[11px] text-muted-foreground">
+                                    Main Admin role is protected and cannot be changed.
+                                </p>
+                            )}
                         </div>
                         {editingRow && (
                             <div className="space-y-1.5">

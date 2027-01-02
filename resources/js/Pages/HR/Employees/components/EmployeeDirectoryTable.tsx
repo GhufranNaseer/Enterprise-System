@@ -96,7 +96,7 @@ export function EmployeeDirectoryTable({
                                     <td className="px-4 py-2.5 text-muted-foreground">{row.department}</td>
                                     <td className="px-4 py-2.5 text-muted-foreground">{row.designation}</td>
                                     <td className="px-4 py-2.5">
-                                        {!can || can.change_role ? (
+                                        {row.user_id !== 1 && (!can || can.change_role) ? (
                                             <Select
                                                 value={row.role}
                                                 onValueChange={(newRole) => {

@@ -138,6 +138,12 @@ class EmployeeDirectoryService
 
     public function assignWorksuiteRole(User $user, string $roleName): void
     {
+        if ($user->isMainAdmin() && strtolower($roleName) !== 'admin') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'role' => 'Main Admin role cannot be changed or removed.',
+            ]);
+        }
+
         $rolesToAssign = strtolower($roleName) === 'employee'
             ? ['employee']
             : array_values(array_unique(['employee', $roleName]));
