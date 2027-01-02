@@ -121,6 +121,9 @@ export default function SettingsIndex({
                             <UserCheck className="h-3.5 w-3.5" />
                             Profile & Security
                         </TabsTrigger>
+                        <a href="/tickets/settings" className="inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+                            Ticket Settings →
+                        </a>
                     </TabsList>
 
                     {canManageAttendance && (

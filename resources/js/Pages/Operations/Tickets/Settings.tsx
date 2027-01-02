@@ -98,7 +98,13 @@ export default function TicketSettings({ types, channels, groups, agents, templa
 
                     <TabsContent value="agents">
                         <Card>
-                            <CardContent className="p-4 space-y-2">
+                            <CardHeader className="pb-2"><CardTitle className="text-sm">Ticket Agents</CardTitle></CardHeader>
+                            <CardContent className="p-4 space-y-3">
+                                <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); router.post('/tickets/settings/agents', Object.fromEntries(fd.entries()), { preserveScroll: true }); }}>
+                                    <Input name="agent_id" type="number" placeholder="Agent User ID *" className="w-40" required />
+                                    <Input name="group_id" type="number" placeholder="Group ID (optional)" className="w-40" />
+                                    <Button type="submit" size="sm"><Plus className="h-4 w-4 mr-1" /> Add Agent</Button>
+                                </form>
                                 {agents.map((a) => (
                                     <div key={a.id} className="flex items-center justify-between border-b pb-2 text-sm">
                                         <span>{a.agent?.name || 'Agent'} <span className="text-xs text-muted-foreground">({a.group?.group_name || 'All'})</span></span>
@@ -116,7 +122,13 @@ export default function TicketSettings({ types, channels, groups, agents, templa
 
                     <TabsContent value="templates">
                         <Card>
-                            <CardContent className="p-4 space-y-2">
+                            <CardHeader className="pb-2"><CardTitle className="text-sm">Reply Templates</CardTitle></CardHeader>
+                            <CardContent className="p-4 space-y-3">
+                                <form className="grid grid-cols-1 md:grid-cols-3 gap-2" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); router.post('/tickets/settings/templates', Object.fromEntries(fd.entries()), { preserveScroll: true }); e.currentTarget.reset(); }}>
+                                    <Input name="reply_heading" placeholder="Template Heading *" required />
+                                    <Input name="reply_text" placeholder="Template Text *" required />
+                                    <Button type="submit" size="sm"><Plus className="h-4 w-4 mr-1" /> Add Template</Button>
+                                </form>
                                 {templates.map((tpl) => (
                                     <div key={tpl.id} className="flex items-center justify-between border-b pb-2 text-sm">
                                         <div><div className="font-medium">{tpl.reply_heading}</div><div className="text-xs text-muted-foreground">{tpl.reply_text}</div></div>
