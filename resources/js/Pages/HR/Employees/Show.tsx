@@ -172,6 +172,8 @@ export default function EmployeeShow({
                     <TabsTrigger value="profile">
                         <UserIcon className="mr-1.5 h-3.5 w-3.5" /> Profile
                     </TabsTrigger>
+                    <TabsTrigger value="tickets">Tickets</TabsTrigger>
+                    <TabsTrigger value="activity">Activity</TabsTrigger>
                     <TabsTrigger value="attendance">
                         <Clock className="mr-1.5 h-3.5 w-3.5" /> Attendance ({attendanceStats?.total ?? attendances.length})
                     </TabsTrigger>
@@ -466,6 +468,16 @@ export default function EmployeeShow({
                         )}
                     </TabsContent>
                 )}
+                <TabsContent value="tickets">
+                    <Card className="p-4 text-sm text-muted-foreground">
+                        View tickets for this employee in <a href="/tickets" className="text-primary underline">Support Tickets</a>.
+                    </Card>
+                </TabsContent>
+                <TabsContent value="activity">
+                    <Card className="p-4 text-sm text-muted-foreground">
+                        Employee attendance, leave, and shift activity logs are tracked in their respective modules.
+                    </Card>
+                </TabsContent>
             </Tabs>
         </AppLayout>
     );
