@@ -91,7 +91,7 @@ class TicketController extends Controller
             'pending' => Ticket::where('status', 'pending')->count(),
             'resolved' => Ticket::where('status', 'resolved')->count(),
             'closed' => Ticket::where('status', 'closed')->count(),
-            'cc' => 0,
+            'cc' => Ticket::whereNotNull('cc_users')->count(),
         ];
 
         $user = $request->user();
@@ -108,7 +108,7 @@ class TicketController extends Controller
                 'reminder' => $user->can('send_ticket_reminder'),
             ],
             'options' => fn () => [
-                'employees' => User::where('status', 'active')->select('id', 'name', 'email')->orderBy('name')->get(),
+                'employees' => User::where('status', 'active')->select('id', 'name', 'email', 'image')->orderBy('name')->get(),
                 'types' => TicketType::orderBy('type')->get(['id', 'type']),
                 'channels' => TicketChannel::orderBy('channel_name')->get(['id', 'channel_name']),
                 'groups' => TicketGroup::orderBy('group_name')->get(['id', 'group_name']),
@@ -124,6 +124,7 @@ class TicketController extends Controller
             'priority' => 'required|in:low,medium,high,urgent',
             'user_id' => 'nullable|exists:users,id',
             'agent_id' => 'nullable|exists:users,id',
+            'cc_users' => 'nullable|array',
             'type_id' => 'nullable|exists:ticket_types,id',
             'channel_id' => 'nullable|exists:ticket_channels,id',
             'group_id' => 'nullable|exists:ticket_groups,id',
@@ -139,6 +140,7 @@ class TicketController extends Controller
             'status' => 'open',
             'priority' => $data['priority'],
             'agent_id' => $data['agent_id'] ?? null,
+            'cc_users' => $data['cc_users'] ?? null,
             'agent_assigned_by' => !empty($data['agent_id']) ? $request->user()->id : null,
             'type_id' => $data['type_id'] ?? null,
             'channel_id' => $data['channel_id'] ?? null,
@@ -207,15 +209,20 @@ class TicketController extends Controller
 
         $user = $request->user();
 
+        $ccUsersList = !empty($ticket->cc_users)
+            ? User::whereIn('id', $ticket->cc_users)->select('id', 'name', 'email', 'image')->get()
+            : collect();
+
         return Inertia::render('Operations/Tickets/Show', [
             'ticket' => $ticket,
+            'ccUsersList' => $ccUsersList,
             'can' => [
                 'edit' => $user->can('edit_tickets'),
                 'delete' => $user->can('delete_tickets'),
                 'reminder' => $user->can('send_ticket_reminder'),
             ],
             'options' => fn () => [
-                'employees' => User::where('status', 'active')->select('id', 'name', 'email')->orderBy('name')->get(),
+                'employees' => User::where('status', 'active')->select('id', 'name', 'email', 'image')->orderBy('name')->get(),
                 'types' => TicketType::orderBy('type')->get(['id', 'type']),
                 'channels' => TicketChannel::orderBy('channel_name')->get(['id', 'channel_name']),
                 'groups' => TicketGroup::orderBy('group_name')->get(['id', 'group_name']),

@@ -8,15 +8,17 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Bell, Copy, Download, Send, Trash2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { UserAvatar, UserSelectWithAvatar } from '@/components/UserSelectWithAvatar';
 import { TicketItem, TicketOptions } from './types';
 
 interface Props {
     ticket: TicketItem;
+    ccUsersList?: { id: number; name: string; email?: string; image?: string | null }[];
     can: { edit: boolean; delete: boolean; reminder: boolean };
     options?: TicketOptions;
 }
 
-export default function TicketShow({ ticket, can, options }: Props) {
+export default function TicketShow({ ticket, ccUsersList = [], can, options }: Props) {
     const [message, setMessage] = useState('');
     const [file, setFile] = useState<File | null>(null);
     const [status, setStatus] = useState<string>(ticket.status);
@@ -176,13 +178,21 @@ export default function TicketShow({ ticket, can, options }: Props) {
                             </div>
                             <div>
                                 <label className="text-xs text-muted-foreground">Assigned Agent</label>
-                                <Select value={agentId} onValueChange={setAgentId} disabled={!can.edit}>
-                                    <SelectTrigger><SelectValue placeholder="Unassigned" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.employees ?? []).map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                                <UserSelectWithAvatar users={options?.employees ?? []} value={agentId} onValueChange={setAgentId} placeholder="Unassigned" disabled={!can.edit} />
                             </div>
+                            {ccUsersList.length > 0 && (
+                                <div className="space-y-1.5">
+                                    <label className="text-xs text-muted-foreground">CC Users</label>
+                                    <div className="space-y-1">
+                                        {ccUsersList.map((u) => (
+                                            <div key={u.id} className="flex items-center gap-2 text-xs">
+                                                <UserAvatar user={u} size="sm" />
+                                                <span>{u.name}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                             <div>
                                 <label className="text-xs text-muted-foreground">Group</label>
                                 <Select value={groupId} onValueChange={setGroupId} disabled={!can.edit}>

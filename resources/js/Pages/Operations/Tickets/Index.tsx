@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
+import { UserAvatar, UserSelectWithAvatar } from '@/components/UserSelectWithAvatar';
 import { Download, Eye, FileText, MoreVertical, Plus, Search, Settings, Trash2 } from 'lucide-react';
 import { TicketItem, TicketOptions } from './types';
 
@@ -41,7 +42,7 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
     const [selected, setSelected] = useState<number[]>([]);
     const [bulkAction, setBulkAction] = useState('closed');
     const [createOpen, setCreateOpen] = useState(false);
-    const [form, setForm] = useState({ requester_type: 'employee', subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', cc_users: '', type_id: '', channel_id: '', group_id: '', tags: '' });
+    const [form, setForm] = useState({ requester_type: 'employee', subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', cc_users: [] as number[], type_id: '', channel_id: '', group_id: '', tags: '' });
     const [createFile, setCreateFile] = useState<File | null>(null);
 
     const applyFilter = (next: Record<string, string | number> = {}) => {
@@ -63,7 +64,7 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
         }, {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => { setCreateOpen(false); setCreateFile(null); setForm({ requester_type: 'employee', subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', cc_users: '', type_id: '', channel_id: '', group_id: '', tags: '' }); },
+            onSuccess: () => { setCreateOpen(false); setCreateFile(null); setForm({ requester_type: 'employee', subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', cc_users: [], type_id: '', channel_id: '', group_id: '', tags: '' }); },
         });
     };
 
@@ -282,70 +283,125 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                 </Card>
 
                 <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-                    <DialogContent className="max-w-lg">
-                        <DialogHeader><DialogTitle>Create Ticket</DialogTitle></DialogHeader>
-                        <form onSubmit={handleCreate} className="space-y-3">
-                            <div className="flex items-center gap-4 text-xs">
-                                <span className="text-muted-foreground">Requester:</span>
-                                <label className="flex items-center gap-1 cursor-pointer">
-                                    <input type="radio" name="requester_type" checked={form.requester_type === 'client'} onChange={() => setForm({ ...form, requester_type: 'client' })} /> Client
-                                </label>
-                                <label className="flex items-center gap-1 cursor-pointer">
-                                    <input type="radio" name="requester_type" checked={form.requester_type === 'employee'} onChange={() => setForm({ ...form, requester_type: 'employee' })} /> Employee
-                                </label>
+                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-6">
+                        <DialogHeader className="pb-4 border-b"><DialogTitle>Create Ticket</DialogTitle></DialogHeader>
+                        <form onSubmit={handleCreate} className="space-y-5 pt-4">
+                            <div className="space-y-4">
+                                <h3 className="text-sm font-semibold">Ticket Details</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">Requester</label>
+                                        <div className="flex items-center gap-4 h-9 text-xs">
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input type="radio" name="requester_type" checked={form.requester_type === 'client'} onChange={() => setForm({ ...form, requester_type: 'client' })} /> Client
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input type="radio" name="requester_type" checked={form.requester_type === 'employee'} onChange={() => setForm({ ...form, requester_type: 'employee' })} /> Employee
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">Requester Name *</label>
+                                        <UserSelectWithAvatar users={options?.employees ?? []} value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })} placeholder="Select Requester" />
+                                    </div>
+                                    <div>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">Assign Group</label>
+                                        <Select value={form.group_id} onValueChange={(v) => setForm({ ...form, group_id: v })}>
+                                            <SelectTrigger><SelectValue placeholder="Select Group" /></SelectTrigger>
+                                            <SelectContent>
+                                                {(options?.groups ?? []).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.group_name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">Agent</label>
+                                        <UserSelectWithAvatar users={options?.employees ?? []} value={form.agent_id} onValueChange={(v) => setForm({ ...form, agent_id: v })} placeholder="Select Agent" />
+                                    </div>
+                                    <div>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">CC Users</label>
+                                        <UserSelectWithAvatar
+                                            users={(options?.employees ?? []).filter((e) => !form.cc_users.includes(e.id))}
+                                            value=""
+                                            onValueChange={(v) => setForm({ ...form, cc_users: [...form.cc_users, Number(v)] })}
+                                            placeholder="Add CC User..."
+                                        />
+                                        {form.cc_users.length > 0 && (
+                                            <div className="flex flex-wrap gap-1.5 mt-2">
+                                                {form.cc_users.map((uid) => {
+                                                    const u = (options?.employees ?? []).find((e) => e.id === uid);
+                                                    return (
+                                                        <Badge key={uid} variant="secondary" className="gap-1.5 py-0.5 pl-1 pr-2">
+                                                            <UserAvatar user={u} size="sm" />
+                                                            <span className="text-xs">{u?.name || uid}</span>
+                                                            <button type="button" onClick={() => setForm({ ...form, cc_users: form.cc_users.filter((x) => x !== uid) })}>×</button>
+                                                        </Badge>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="text-xs text-muted-foreground block mb-1.5">Ticket Subject *</label>
+                                    <Input placeholder="Ticket Subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required />
+                                </div>
+                                <div>
+                                    <label className="text-xs text-muted-foreground block mb-1.5">Description *</label>
+                                    <Textarea placeholder="Describe the issue..." rows={5} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
+                                </div>
+                                <div>
+                                    <label className="text-xs text-muted-foreground block mb-1.5">Upload File</label>
+                                    <input type="file" className="text-xs" onChange={(e) => setCreateFile(e.target.files?.[0] || null)} />
+                                </div>
                             </div>
-                            <Input placeholder="Subject *" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required />
-                            <Textarea placeholder="Description *" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
-                            <Input placeholder="CC Users (comma-separated emails)" value={form.cc_users} onChange={(e) => setForm({ ...form, cc_users: e.target.value })} />
-                            <Input placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
-                            <div>
-                                <label className="text-xs text-muted-foreground block mb-1">Upload File</label>
-                                <input type="file" className="text-xs" onChange={(e) => setCreateFile(e.target.files?.[0] || null)} />
+
+                            <div className="space-y-4 pt-4 border-t">
+                                <h3 className="text-sm font-semibold">Other Details</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">Priority</label>
+                                        <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
+                                            <SelectTrigger><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="low">Low</SelectItem>
+                                                <SelectItem value="medium">Medium</SelectItem>
+                                                <SelectItem value="high">High</SelectItem>
+                                                <SelectItem value="urgent">Urgent</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">Type</label>
+                                        <Select value={form.type_id} onValueChange={(v) => setForm({ ...form, type_id: v })}>
+                                            <SelectTrigger><SelectValue placeholder="Select Type" /></SelectTrigger>
+                                            <SelectContent>
+                                                {(options?.types ?? []).map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.type}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div>
+                                        <label className="text-xs text-muted-foreground block mb-1.5">Channel Name</label>
+                                        <Select value={form.channel_id} onValueChange={(v) => setForm({ ...form, channel_id: v })}>
+                                            <SelectTrigger><SelectValue placeholder="Select Channel" /></SelectTrigger>
+                                            <SelectContent>
+                                                {(options?.channels ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.channel_name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="text-xs text-muted-foreground block mb-1.5">Tags</label>
+                                    <Input placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
+                                </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-2">
-                                <Select value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })}>
-                                    <SelectTrigger><SelectValue placeholder="Requester" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.employees ?? []).map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <Select value={form.agent_id} onValueChange={(v) => setForm({ ...form, agent_id: v })}>
-                                    <SelectTrigger><SelectValue placeholder="Assign Agent" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.employees ?? []).map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
-                                    <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="low">Low</SelectItem>
-                                        <SelectItem value="medium">Medium</SelectItem>
-                                        <SelectItem value="high">High</SelectItem>
-                                        <SelectItem value="urgent">Urgent</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Select value={form.type_id} onValueChange={(v) => setForm({ ...form, type_id: v })}>
-                                    <SelectTrigger><SelectValue placeholder="Type" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.types ?? []).map((t) => <SelectItem key={t.id} value={String(t.id)}>{t.type}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <Select value={form.channel_id} onValueChange={(v) => setForm({ ...form, channel_id: v })}>
-                                    <SelectTrigger><SelectValue placeholder="Channel" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.channels ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.channel_name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <Select value={form.group_id} onValueChange={(v) => setForm({ ...form, group_id: v })}>
-                                    <SelectTrigger><SelectValue placeholder="Group" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.groups ?? []).map((g) => <SelectItem key={g.id} value={String(g.id)}>{g.group_name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex justify-end gap-2">
+
+                            <div className="flex justify-end gap-2 pt-4 border-t">
                                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-                                <Button type="submit">Create Ticket</Button>
+                                <Button type="submit">Save</Button>
                             </div>
                         </form>
                     </DialogContent>

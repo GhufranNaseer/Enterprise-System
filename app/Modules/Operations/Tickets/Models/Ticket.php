@@ -21,6 +21,7 @@ class Ticket extends Model
         'status',
         'priority',
         'agent_id',
+        'cc_users',
         'agent_assigned_by',
         'channel_id',
         'type_id',
@@ -34,6 +35,7 @@ class Ticket extends Model
 
     protected $casts = [
         'close_date' => 'datetime',
+        'cc_users' => 'array',
     ];
 
     public function requester(): BelongsTo
