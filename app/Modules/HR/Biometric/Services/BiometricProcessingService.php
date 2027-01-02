@@ -61,6 +61,16 @@ class BiometricProcessingService
                 ->whereDate('clock_in_time', $punchTime->toDateString())
                 ->first();
 
+            // Overnight shift pairing: check previous day's open clock_in within 18 hours
+            if (!$attendance) {
+                $attendance = Attendance::where('user_id', $userId)
+                    ->whereNull('clock_out_time')
+                    ->where('clock_in_time', '>=', $punchTime->copy()->subHours(18))
+                    ->where('clock_in_time', '<', $punchTime)
+                    ->orderByDesc('clock_in_time')
+                    ->first();
+            }
+
             $isCheckOut = in_array(strtolower((string) $log->state), ['check_out', 'out', '1'], true);
 
             if (!$attendance) {

@@ -13,6 +13,7 @@ class SyncBadarexpoBiometric extends Command
 
     public function handle(): int
     {
+        ini_set('memory_limit', '512M');
         $limit = max(0, (int) $this->option('limit'));
         $host = config('database.connections.mysql.host', '127.0.0.1');
         $user = config('database.connections.mysql.username', 'root');
@@ -21,6 +22,7 @@ class SyncBadarexpoBiometric extends Command
         $badar = new PDO("mysql:host={$host};dbname=pms_badar;charset=utf8mb4", $user, $pass, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => false,
         ]);
 
         // 1. Devices

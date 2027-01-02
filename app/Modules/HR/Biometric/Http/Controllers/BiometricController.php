@@ -90,8 +90,8 @@ class BiometricController extends Controller
 
         $errorLogs = \App\Modules\HR\Biometric\Models\BiometricErrorLog::query()
             ->orderByDesc('created_at')
-            ->limit(50)
-            ->get();
+            ->paginate(25, ['*'], 'errors_page')
+            ->withQueryString();
 
         $mappedByBioId = $mappings->keyBy('biometric_user_id');
         $machineUsers = BiometricRawLog::query()

@@ -8,6 +8,7 @@ import { BiometricDevicesTab } from './components/BiometricDevicesTab';
 import { BiometricMappingsTab } from './components/BiometricMappingsTab';
 import { BiometricLogsTab } from './components/BiometricLogsTab';
 import { BiometricHistoryCommandsTab } from './components/BiometricHistoryCommandsTab';
+import { PaginationBar } from './components/PaginationBar';
 
 export default function BiometricIndex({
     activeTab,
@@ -53,7 +54,7 @@ export default function BiometricIndex({
                         {can.view_logs && <TabsTrigger value="logs">Raw Logs ({rawLogs.total})</TabsTrigger>}
                         {can.view_history && <TabsTrigger value="history">Sync History</TabsTrigger>}
                         {can.view_commands && <TabsTrigger value="commands">Commands ({commands.length})</TabsTrigger>}
-                        {can.view_logs && <TabsTrigger value="errors">Error Logs ({errorLogs.length})</TabsTrigger>}
+                        {can.view_logs && <TabsTrigger value="errors">Error Logs ({errorLogs.total})</TabsTrigger>}
                         {can.view_reports && <TabsTrigger value="reports">Reports</TabsTrigger>}
                     </TabsList>
 
@@ -105,7 +106,7 @@ export default function BiometricIndex({
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {errorLogs.map((e) => (
+                                        {errorLogs.data.map((e) => (
                                             <tr key={e.id} className="border-b last:border-0">
                                                 <td className="p-3 font-medium">#{e.biometric_raw_log_id ?? '-'}</td>
                                                 <td className="p-3 text-xs">{e.error_type}</td>
@@ -113,11 +114,12 @@ export default function BiometricIndex({
                                                 <td className="p-3 text-xs text-muted-foreground">{e.created_at}</td>
                                             </tr>
                                         ))}
-                                        {errorLogs.length === 0 && (
+                                        {errorLogs.data.length === 0 && (
                                             <tr><td colSpan={4} className="p-4 text-center text-xs text-muted-foreground">No biometric error logs.</td></tr>
                                         )}
                                     </tbody>
                                 </table>
+                                <PaginationBar currentPage={errorLogs.current_page} lastPage={errorLogs.last_page} total={errorLogs.total} pageParam="errors_page" tab="errors" onlyProp="errorLogs" />
                             </div>
                         </TabsContent>
                     )}
