@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { KeyRound, Plus, RotateCcw, Search, ShieldAlert, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/Layouts/AppLayout';
@@ -40,9 +40,10 @@ interface RoleRow {
 interface Props {
     roles: RoleRow[];
     modules: PermissionModuleRow[];
+    customUsers?: { id: number; name: string; email: string; employee_id: number | null }[];
 }
 
-export default function RolesIndex({ roles, modules }: Props) {
+export default function RolesIndex({ roles, modules, customUsers = [] }: Props) {
     // Default to 'employee' role first (just like Badarexpo Roles & Permissions), else first role
     const defaultRole = roles.find((r) => r.name === 'employee') ?? roles[0];
     const [selectedRoleId, setSelectedRoleId] = useState<number>(defaultRole?.id ?? 0);
@@ -220,6 +221,28 @@ export default function RolesIndex({ roles, modules }: Props) {
                             </div>
                         );
                     })}
+                    {customUsers.length > 0 && (
+                        <div className="pt-3 border-t border-border space-y-2">
+                            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1">
+                                Custom User Overrides ({customUsers.length})
+                            </div>
+                            <div className="max-h-48 overflow-y-auto space-y-1">
+                                {customUsers.map((cu) => (
+                                    <div key={cu.id} className="flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs">
+                                        <div className="min-w-0">
+                                            <div className="font-medium truncate">{cu.name}</div>
+                                            <div className="text-[10px] text-muted-foreground truncate">{cu.email}</div>
+                                        </div>
+                                        {cu.employee_id && (
+                                            <Link href={`/employees/${cu.employee_id}?tab=permissions`} className="text-primary hover:underline shrink-0 ml-2">
+                                                Edit
+                                            </Link>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </Card>
 
                 {/* Scoped Permission Matrix */}

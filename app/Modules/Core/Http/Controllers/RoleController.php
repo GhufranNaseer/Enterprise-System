@@ -78,10 +78,16 @@ class RoleController extends Controller
         // Build canonical module catalog (standard 4 CRUD slots + custom "More" sub-permissions)
         $modules = PermissionScope::buildMatrix([]);
 
+        $customUsers = User::where('customised_permissions', true)
+            ->leftJoin('employees', 'employees.user_id', '=', 'users.id')
+            ->orderBy('users.name')
+            ->get(['users.id', 'users.name', 'users.email', 'employees.id as employee_id']);
+
         return Inertia::render('System/Roles/Index', [
             'roles' => $roles,
             'modules' => $modules,
             'catalog' => RbacSeeder::CATALOG,
+            'customUsers' => $customUsers,
         ]);
     }
 

@@ -381,6 +381,25 @@ class EmployeeController extends Controller
                 ->orderByDesc('id')
                 ->limit(25)
                 ->get(['id', 'ticket_number', 'subject', 'status', 'priority', 'created_at']),
+            'activities' => collect()
+                ->merge(
+                    $attendances->take(10)->map(fn ($a) => [
+                        'type' => 'attendance',
+                        'title' => 'Attendance: ' . ($a['clock_in'] ?? '—') . ' → ' . ($a['clock_out'] ?? '—'),
+                        'date' => $a['date'] ?? '—',
+                        'meta' => $a['shift'] ?? '',
+                    ])
+                )
+                ->merge(
+                    $leaves->take(10)->map(fn ($l) => [
+                        'type' => 'leave',
+                        'title' => 'Leave (' . ($l['type'] ?? '—') . ') — ' . ucfirst((string) ($l['status'] ?? '')),
+                        'date' => $l['date'] ?? '—',
+                        'meta' => $l['reason'] ?? '',
+                    ])
+                )
+                ->values()
+                ->all(),
             'permissionModules' => $canManagePermissions ? PermissionScope::buildMatrix($currentScopes) : [],
             'roles' => Role::where('name', '!=', 'client')->orderBy('id')->get(['id', 'name', 'display_name']),
             'can' => [

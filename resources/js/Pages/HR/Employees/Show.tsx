@@ -58,6 +58,7 @@ export default function EmployeeShow({
     passports = [],
     visas = [],
     tickets = [],
+    activities = [],
     permissionModules,
     roles,
     can,
@@ -67,6 +68,7 @@ export default function EmployeeShow({
     passports?: { id: number; passport_number: string; issue_date?: string; expiry_date?: string; country_name?: string }[];
     visas?: { id: number; visa_number: string; issue_date?: string; expiry_date?: string; country_name?: string }[];
     tickets?: { id: number; ticket_number: string; subject: string; status: string; priority: string }[];
+    activities?: { type: string; title: string; date: string; meta?: string }[];
 }) {
     const [activeTab, setActiveTab] = useState(tab || 'profile');
     const [savingPermId, setSavingPermId] = useState<number | null>(null);
@@ -688,8 +690,22 @@ export default function EmployeeShow({
                     </div>
                 </TabsContent>
                 <TabsContent value="activity">
-                    <Card className="p-4 text-sm text-muted-foreground">
-                        Employee attendance, leave, and shift activity logs are tracked in their respective modules.
+                    <Card className="p-4">
+                        {activities.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">No recent activity recorded for this employee.</p>
+                        ) : (
+                            <div className="space-y-3 text-xs">
+                                {activities.map((act, idx) => (
+                                    <div key={idx} className="flex items-start justify-between border-l-2 border-primary/40 pl-3">
+                                        <div>
+                                            <div className="font-medium">{act.title}</div>
+                                            {act.meta && <div className="text-muted-foreground">{act.meta}</div>}
+                                        </div>
+                                        <span className="text-muted-foreground shrink-0">{act.date}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </Card>
                 </TabsContent>
             </Tabs>
