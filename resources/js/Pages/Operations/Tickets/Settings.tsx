@@ -161,12 +161,21 @@ export default function TicketSettings({ types, channels, groups, agents, templa
                     <TabsContent value="forms">
                         <Card>
                             <CardContent className="p-4 space-y-2">
-                                {customForms.map((f) => (
+                                {customForms.map((f, idx) => (
                                     <div key={f.id} className="flex items-center justify-between border-b pb-2 text-sm">
                                         <span>{f.field_display_name} <span className="text-xs text-muted-foreground">({f.field_type})</span></span>
-                                        <Button size="sm" variant="outline" onClick={() => router.post(`/tickets/settings/custom-forms/${f.id}/toggle`)}>
-                                            <Badge variant={f.status === 'active' ? 'default' : 'secondary'}>{f.status}</Badge>
-                                        </Button>
+                                        <div className="flex items-center gap-1.5">
+                                            {idx > 0 && (
+                                                <Button size="sm" variant="ghost" onClick={() => {
+                                                    const ids = customForms.map((x) => x.id);
+                                                    [ids[idx - 1], ids[idx]] = [ids[idx], ids[idx - 1]];
+                                                    router.post('/tickets/settings/custom-forms/sort', { ids }, { preserveScroll: true });
+                                                }}>↑</Button>
+                                            )}
+                                            <Button size="sm" variant="outline" onClick={() => router.post(`/tickets/settings/custom-forms/${f.id}/toggle`)}>
+                                                <Badge variant={f.status === 'active' ? 'default' : 'secondary'}>{f.status}</Badge>
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
                             </CardContent>

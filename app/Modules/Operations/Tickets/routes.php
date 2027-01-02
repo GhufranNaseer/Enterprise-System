@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/tickets/settings/templates/{id}', [TicketSettingController::class, 'destroyTemplate'])->name('tickets.settings.templates.destroy');
     Route::post('/tickets/settings/email', [TicketSettingController::class, 'updateEmailSetting'])->name('tickets.settings.email.update');
     Route::post('/tickets/settings/custom-forms/{id}/toggle', [TicketSettingController::class, 'toggleCustomForm'])->name('tickets.settings.custom-forms.toggle');
+    Route::post('/tickets/settings/custom-forms/sort', [TicketSettingController::class, 'sortCustomForms'])->name('tickets.settings.custom-forms.sort');
 
     Route::get('/tickets/{id}', [TicketController::class, 'show'])->name('tickets.show');
     Route::post('/tickets/{id}/update-meta', [TicketController::class, 'updateOtherData'])->name('tickets.update-meta');

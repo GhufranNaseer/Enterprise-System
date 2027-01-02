@@ -293,7 +293,11 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                                 </TabsContent>
                                 <TabsContent value="other" className="pt-2 text-xs space-y-2">
                                     <div className="font-medium flex items-center gap-1"><Bell className="h-3.5 w-3.5" /> Reminder Timeline</div>
-                                    <div className="text-muted-foreground">No reminders sent yet.</div>
+                                    <div className="text-muted-foreground">
+                                        {(ticket as unknown as { last_reminded_at?: string | null }).last_reminded_at
+                                            ? `Last Sent: ${(ticket as unknown as { last_reminded_at?: string }).last_reminded_at}`
+                                            : 'No reminders sent yet.'}
+                                    </div>
                                 </TabsContent>
                             </Tabs>
                         </CardContent>

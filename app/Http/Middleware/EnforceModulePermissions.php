@@ -155,6 +155,7 @@ class EnforceModulePermissions
         'tickets.settings.templates.destroy' => ['manage_ticket_setting'],
         'tickets.settings.email.update' => ['manage_ticket_setting'],
         'tickets.settings.custom-forms.toggle' => ['manage_ticket_setting'],
+        'tickets.settings.custom-forms.sort' => ['manage_ticket_setting'],
 
         // HR & System Reports
         'reports.index' => ['view_attendance_report', 'view_leave_report'],

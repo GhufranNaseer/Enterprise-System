@@ -143,4 +143,13 @@ class TicketSettingController extends Controller
         $form->update(['status' => $form->status === 'active' ? 'inactive' : 'active']);
         return back()->with('success', 'Custom form field updated.');
     }
+
+    public function sortCustomForms(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['ids' => 'required|array']);
+        foreach ($data['ids'] as $index => $id) {
+            TicketCustomForm::where('id', $id)->update(['field_order' => $index + 1]);
+        }
+        return back()->with('success', 'Custom form order updated.');
+    }
 }

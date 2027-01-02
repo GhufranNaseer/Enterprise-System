@@ -282,6 +282,7 @@ class TicketController extends Controller
     public function reminder(int $id): RedirectResponse
     {
         $ticket = Ticket::findOrFail($id);
+        $ticket->update(['last_reminded_at' => now()]);
         if ($ticket->agent_id && class_exists(SystemNotificationService::class)) {
             app(SystemNotificationService::class)->notifyUsers(
                 [$ticket->agent_id],
