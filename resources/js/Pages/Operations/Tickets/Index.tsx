@@ -99,11 +99,11 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-bold">{kpis.total}</p></CardContent></Card>
-                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Closed</p><p className="text-xl font-bold text-muted-foreground">{kpis.closed}</p></CardContent></Card>
-                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Open</p><p className="text-xl font-bold text-red-600">{kpis.open}</p></CardContent></Card>
-                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Pending</p><p className="text-xl font-bold text-amber-600">{kpis.pending}</p></CardContent></Card>
-                    <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Resolved</p><p className="text-xl font-bold text-emerald-600">{kpis.resolved}</p></CardContent></Card>
+                    <Card className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => { setStatus('all'); applyFilter({ status: 'all', page: 1 }); }}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-bold">{kpis.total}</p></CardContent></Card>
+                    <Card className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => { setStatus('closed'); applyFilter({ status: 'closed', page: 1 }); }}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Closed</p><p className="text-xl font-bold text-muted-foreground">{kpis.closed}</p></CardContent></Card>
+                    <Card className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => { setStatus('open'); applyFilter({ status: 'open', page: 1 }); }}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Open</p><p className="text-xl font-bold text-red-600">{kpis.open}</p></CardContent></Card>
+                    <Card className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => { setStatus('pending'); applyFilter({ status: 'pending', page: 1 }); }}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Pending</p><p className="text-xl font-bold text-amber-600">{kpis.pending}</p></CardContent></Card>
+                    <Card className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => { setStatus('resolved'); applyFilter({ status: 'resolved', page: 1 }); }}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Resolved</p><p className="text-xl font-bold text-emerald-600">{kpis.resolved}</p></CardContent></Card>
                     <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">CC Tickets</p><p className="text-xl font-bold text-blue-600">{kpis.cc ?? 0}</p></CardContent></Card>
                 </div>
 
