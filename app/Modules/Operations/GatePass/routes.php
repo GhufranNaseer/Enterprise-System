@@ -11,6 +11,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/gate-pass/reports', [GatePassReportController::class, 'index'])->name('gatepass.reports');
     Route::get('/gate-pass/reports/export', [GatePassReportController::class, 'export'])->name('gatepass.reports.export');
     Route::get('/gate-pass/{id}', [GatePassController::class, 'show'])->name('gatepass.show');
+    Route::put('/gate-pass/{id}', [GatePassController::class, 'update'])->name('gatepass.update');
+    Route::post('/gate-pass/{id}/attachments', [GatePassController::class, 'uploadAttachment'])->name('gatepass.attachments.store');
+    Route::get('/gate-pass/attachments/{attachment}/download', [GatePassController::class, 'downloadAttachment'])->name('gatepass.attachments.download');
     Route::get('/gate-pass/{id}/print', [GatePassController::class, 'print'])->name('gatepass.print');
     Route::delete('/gate-pass/{id}', [GatePassController::class, 'destroy'])->name('gatepass.destroy');
 

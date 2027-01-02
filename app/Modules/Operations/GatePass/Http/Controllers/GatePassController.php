@@ -172,6 +172,74 @@ class GatePassController extends Controller
         return Inertia::render('Operations/GatePass/Print', ['gatePass' => $gp]);
     }
 
+    public function update(StoreGatePassRequest $request, int $id): RedirectResponse
+    {
+        $gatePass = GatePassRequest::findOrFail($id);
+
+        if (!in_array($gatePass->status, ['pending_hod', 'rejected_hod', 'rejected_store', 'rejected_security'], true)) {
+            return back()->withErrors(['status' => 'Only pending or rejected gate passes can be edited.']);
+        }
+
+        $data = $request->validated();
+
+        DB::transaction(function () use ($gatePass, $data) {
+            $gatePass->update([
+                'type' => $data['type'],
+                'return_type' => $data['return_type'],
+                'request_date' => $data['request_date'],
+                'expected_return_date' => $data['return_type'] === 'returnable' ? ($data['expected_return_date'] ?? null) : null,
+                'department_id' => $data['department_id'] ?? null,
+                'from_location' => $data['from_location'] ?? null,
+                'to_location' => $data['to_location'] ?? null,
+                'vehicle_number' => $data['vehicle_number'] ?? null,
+                'driver_name' => $data['driver_name'] ?? null,
+                'purpose' => $data['purpose'],
+                'remarks' => $data['remarks'] ?? null,
+            ]);
+
+            $gatePass->items()->delete();
+            foreach ($data['items'] as $item) {
+                $gatePass->items()->create([
+                    'item_name' => $item['item_name'],
+                    'quantity' => $item['quantity'],
+                    'unit' => $item['unit'] ?? null,
+                    'serial_number' => $item['serial_number'] ?? null,
+                    'asset_tag' => $item['asset_tag'] ?? null,
+                    'condition' => $item['condition'] ?? 'Good',
+                    'remarks' => $item['remarks'] ?? null,
+                ]);
+            }
+        });
+
+        return back()->with('success', 'Gate Pass updated.');
+    }
+
+    public function uploadAttachment(Request $request, int $id): RedirectResponse
+    {
+        $gatePass = GatePassRequest::findOrFail($id);
+        $request->validate(['file' => ['required', 'file', 'max:10240']]);
+
+        $file = $request->file('file');
+        $hashName = $file->store('gate-pass', 'public');
+
+        $gatePass->attachments()->create([
+            'user_id' => $request->user()->id,
+            'filename' => $file->getClientOriginalName(),
+            'hashname' => $hashName,
+            'size' => (string) $file->getSize(),
+        ]);
+
+        return back()->with('success', 'Attachment uploaded.');
+    }
+
+    public function downloadAttachment(\App\Modules\Operations\GatePass\Models\GatePassAttachment $attachment)
+    {
+        $path = storage_path('app/public/' . $attachment->hashname);
+        abort_unless(file_exists($path), 404, 'Attachment file not found.');
+
+        return response()->download($path, $attachment->filename);
+    }
+
     public function destroy(int $id): RedirectResponse
     {
         GatePassRequest::findOrFail($id)->delete();
