@@ -32,8 +32,17 @@ class SendMonthlyAttendanceReport extends Command
             ? $setting->monthly_report_roles
             : ['admin', 'Super Admin', 'human-resource'];
 
-        $admins = User::whereHas('roles', fn ($q) => $q->whereIn('name', $targetRoles))
-            ->where('status', 'active')
+        $selectedIds = ($setting && is_array($setting->selected_report_employees))
+            ? array_filter(array_map('intval', $setting->selected_report_employees))
+            : [];
+
+        $admins = User::where('status', 'active')
+            ->where(function ($q) use ($targetRoles, $selectedIds) {
+                $q->whereHas('roles', fn ($rq) => $rq->whereIn('name', $targetRoles));
+                if ($selectedIds !== []) {
+                    $q->orWhereIn('id', $selectedIds);
+                }
+            })
             ->get();
 
         if ($admins->isEmpty()) {

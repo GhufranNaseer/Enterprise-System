@@ -98,9 +98,16 @@ class SettingsPageController extends Controller
                 'allow_shift_change' => (bool) ($attendanceSetting?->allow_shift_change ?? false),
                 'alert_after_status' => (bool) ($attendanceSetting?->alert_after_status ?? true),
                 'alert_after' => (int) ($attendanceSetting?->alert_after ?? 60),
+                'monthly_report' => (bool) ($attendanceSetting?->monthly_report ?? true),
+                'monthly_report_roles' => $attendanceSetting?->monthly_report_roles ?? ['admin', 'human-resource'],
+                'selected_report_employees' => $attendanceSetting?->selected_report_employees ?? [],
                 'default_shift_id' => $attendanceSetting?->default_shift_id,
                 'office_open_days' => $openDays,
             ],
+            'reportEmployees' => fn () => \App\Models\User::where('status', 'active')
+                ->where('is_employee', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'image']),
             'leaveSetting' => [
                 'leaves_start_from' => $leaveSetting?->leaves_start_from ?? 'year_start',
                 'year_starts_from' => (int) ($leaveSetting?->year_starts_from ?? 7),

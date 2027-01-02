@@ -44,6 +44,8 @@ class UpdateAttendanceSettingRequest extends FormRequest
             'monthly_report' => ['boolean'],
             'monthly_report_roles' => ['nullable', 'array'],
             'monthly_report_roles.*' => ['string', 'max:80'],
+            'selected_report_employees' => ['nullable', 'array'],
+            'selected_report_employees.*' => ['integer'],
             'default_shift_id' => ['nullable', 'integer', 'exists:shifts,id'],
             'office_open_days' => ['required', 'array', 'min:1'],
             'office_open_days.*' => ['integer', 'min:0', 'max:6'],

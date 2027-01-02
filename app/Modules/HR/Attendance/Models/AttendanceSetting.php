@@ -29,6 +29,9 @@ class AttendanceSetting extends Model
         'allow_shift_change',
         'alert_after_status',
         'alert_after',
+        'monthly_report',
+        'monthly_report_roles',
+        'selected_report_employees',
         'office_open_days',
         'default_shift_id',
     ];
@@ -38,6 +41,9 @@ class AttendanceSetting extends Model
         return [
             'office_open_days' => 'array',
             'ip_address' => 'array',
+            'monthly_report' => 'boolean',
+            'monthly_report_roles' => 'array',
+            'selected_report_employees' => 'array',
             'employee_clock_in_out' => 'boolean',
             'show_clock_in_button' => 'boolean',
             'auto_clock_in' => 'boolean',
