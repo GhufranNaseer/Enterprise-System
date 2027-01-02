@@ -5,6 +5,7 @@ namespace App\Modules\Operations\Tickets\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Core\Notifications\Services\SystemNotificationService;
+use App\Modules\Operations\Tickets\Http\Requests\StoreTicketRequest;
 use App\Modules\Operations\Tickets\Models\Ticket;
 use App\Modules\Operations\Tickets\Models\TicketChannel;
 use App\Modules\Operations\Tickets\Models\TicketGroup;
@@ -116,21 +117,9 @@ class TicketController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreTicketRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'subject' => 'required|string|max:255',
-            'description' => 'required|string',
-            'priority' => 'required|in:low,medium,high,urgent',
-            'user_id' => 'nullable|exists:users,id',
-            'agent_id' => 'nullable|exists:users,id',
-            'cc_users' => 'nullable|array',
-            'type_id' => 'nullable|exists:ticket_types,id',
-            'channel_id' => 'nullable|exists:ticket_channels,id',
-            'group_id' => 'nullable|exists:ticket_groups,id',
-            'tags' => 'nullable|string|max:255',
-            'file' => 'nullable|file|max:10240',
-        ]);
+        $data = $request->validated();
 
         $ticket = Ticket::create([
             'hash' => Str::random(16),
