@@ -21,6 +21,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MultiSelect } from '@/components/ui/multi-select';
 import {
     Select,
     SelectContent,
@@ -369,15 +370,19 @@ export function AttendanceMarkAndBulkDrawers({
                                 {bulkForm.data.user_ids.length === options.employees.length ? 'Deselect All' : 'Select All'}
                             </button>
                         </div>
-                        <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-md border border-border bg-card p-2.5 text-xs">
-                            {options.employees.map((emp) => (
-                                <label key={emp.id} className="flex items-center gap-2 cursor-pointer">
-                                    <Checkbox checked={bulkForm.data.user_ids.includes(emp.id)} onCheckedChange={() => toggleBulkUser(emp.id)} />
-                                    <span className="truncate font-medium">{emp.name}</span>
-                                    {emp.code && <span className="text-[10px] text-muted-foreground">({emp.code})</span>}
-                                </label>
-                            ))}
-                        </div>
+                        <MultiSelect
+                            options={options.employees.map((emp) => ({
+                                value: String(emp.id),
+                                label: emp.name,
+                                sublabel: emp.code || undefined,
+                                avatar: emp.image_url,
+                                initials: emp.initials,
+                            }))}
+                            value={bulkForm.data.user_ids.map(String)}
+                            onChange={(vals) => bulkForm.setData('user_ids', vals.map(Number))}
+                            placeholder="Select employees..."
+                            searchPlaceholder="Search employee..."
+                        />
                     </div>
 
                     {bulkForm.data.mark_by === 'month' ? (

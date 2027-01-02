@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MultiSelect } from '@/components/ui/multi-select';
 import {
     Select,
     SelectContent,
@@ -450,18 +451,13 @@ export function LeaveTypeFormDrawer({
                                     <button type="button" onClick={() => form.setData('role', [])} className="text-muted-foreground hover:underline cursor-pointer">Clear</button>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                {roles.map((r) => (
-                                    <label key={r.id} className="inline-flex items-center gap-2 text-xs cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={form.data.role.includes(String(r.id))}
-                                            onChange={() => toggleArrayItem('role', String(r.id))}
-                                        />
-                                        <span className="truncate">{r.display_name || r.name}</span>
-                                    </label>
-                                ))}
-                            </div>
+                            <MultiSelect
+                                options={roles.map((r) => ({ value: String(r.id), label: r.display_name || r.name }))}
+                                value={form.data.role}
+                                onChange={(vals) => form.setData('role', vals)}
+                                placeholder="Select roles..."
+                                searchPlaceholder="Search role..."
+                            />
                         </Card>
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -473,22 +469,13 @@ export function LeaveTypeFormDrawer({
                                         <button type="button" onClick={() => form.setData('department', [])} className="text-muted-foreground hover:underline cursor-pointer">Clear</button>
                                     </div>
                                 </div>
-                                <div className="relative">
-                                    <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                                    <Input value={deptSearch} onChange={(e) => setDeptSearch(e.target.value)} placeholder="Search department..." className="h-8 pl-8 text-xs" />
-                                </div>
-                                <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
-                                    {filteredDepts.map((d) => (
-                                        <label key={d.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={form.data.department.includes(String(d.id))}
-                                                onChange={() => toggleArrayItem('department', String(d.id))}
-                                            />
-                                            <span className="truncate">{d.name}</span>
-                                        </label>
-                                    ))}
-                                </div>
+                                <MultiSelect
+                                    options={departments.map((d) => ({ value: String(d.id), label: d.name }))}
+                                    value={form.data.department}
+                                    onChange={(vals) => form.setData('department', vals)}
+                                    placeholder="Select departments..."
+                                    searchPlaceholder="Search department..."
+                                />
                             </Card>
 
                             <Card className="p-3.5 space-y-2.5">
@@ -499,22 +486,13 @@ export function LeaveTypeFormDrawer({
                                         <button type="button" onClick={() => form.setData('designation', [])} className="text-muted-foreground hover:underline cursor-pointer">Clear</button>
                                     </div>
                                 </div>
-                                <div className="relative">
-                                    <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                                    <Input value={desigSearch} onChange={(e) => setDesigSearch(e.target.value)} placeholder="Search designation..." className="h-8 pl-8 text-xs" />
-                                </div>
-                                <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
-                                    {filteredDesignations.map((d) => (
-                                        <label key={d.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={form.data.designation.includes(String(d.id))}
-                                                onChange={() => toggleArrayItem('designation', String(d.id))}
-                                            />
-                                            <span className="truncate">{d.name}</span>
-                                        </label>
-                                    ))}
-                                </div>
+                                <MultiSelect
+                                    options={designations.map((d) => ({ value: String(d.id), label: d.name }))}
+                                    value={form.data.designation}
+                                    onChange={(vals) => form.setData('designation', vals)}
+                                    placeholder="Select designations..."
+                                    searchPlaceholder="Search designation..."
+                                />
                             </Card>
                         </div>
                     </TabsContent>

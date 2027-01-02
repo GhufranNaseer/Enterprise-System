@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Combobox } from '@/components/ui/combobox';
+import { MultiSelect } from '@/components/ui/multi-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -287,75 +288,33 @@ export function AttendanceSettingsPanel({
                         />
                     </div>
                     {form.data.monthly_report && (
-                        <div className="space-y-3 rounded-lg border border-border p-3 sm:col-span-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[11px] font-medium text-muted-foreground mr-1">Report Roles:</span>
-                                {['admin', 'human-resource', 'System Admin', 'Project Manager'].map((roleName) => {
-                                    const roles = form.data.monthly_report_roles ?? [];
-                                    const active = roles.includes(roleName);
-                                    return (
-                                        <Button
-                                            key={roleName}
-                                            type="button"
-                                            size="sm"
-                                            variant={active ? 'default' : 'outline'}
-                                            className="h-7 px-2.5 text-[11px]"
-                                            onClick={() => {
-                                                const next = active ? roles.filter((r) => r !== roleName) : [...roles, roleName];
-                                                form.setData('monthly_report_roles', next);
-                                            }}
-                                        >
-                                            {roleName}
-                                        </Button>
-                                    );
-                                })}
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-lg border border-border p-3 sm:col-span-2">
+                            <div className="space-y-1.5">
+                                <span className="text-[11px] font-medium text-muted-foreground">Report Roles:</span>
+                                <MultiSelect
+                                    options={['admin', 'human-resource', 'System Admin', 'Project Manager'].map((r) => ({
+                                        value: r,
+                                        label: r,
+                                    }))}
+                                    value={form.data.monthly_report_roles ?? []}
+                                    onChange={(vals) => form.setData('monthly_report_roles', vals)}
+                                    placeholder="Select report roles..."
+                                    searchPlaceholder="Search role..."
+                                />
                             </div>
-                            <div className="space-y-2 border-t pt-2.5">
+                            <div className="space-y-1.5">
                                 <span className="text-[11px] font-medium text-muted-foreground">Selected Report Recipients (Employees):</span>
-                                <div className="max-w-xs">
-                                    <Combobox
-                                        value=""
-                                        onValueChange={(v) => {
-                                            const id = Number(v);
-                                            if (!id) return;
-                                            const current = form.data.selected_report_employees ?? [];
-                                            if (!current.includes(id)) {
-                                                form.setData('selected_report_employees', [...current, id]);
-                                            }
-                                        }}
-                                        options={reportEmployees.map((emp) => ({
-                                            value: String(emp.id),
-                                            label: emp.name,
-                                            sublabel: emp.email,
-                                        }))}
-                                        placeholder="Add employee recipient..."
-                                        searchPlaceholder="Search employee..."
-                                    />
-                                </div>
-                                {(form.data.selected_report_employees ?? []).length > 0 && (
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {(form.data.selected_report_employees ?? []).map((empId) => {
-                                            const emp = reportEmployees.find((e) => e.id === empId);
-                                            return (
-                                                <Badge key={empId} variant="secondary" className="text-[11px] gap-1">
-                                                    {emp?.name ?? `User #${empId}`}
-                                                    <button
-                                                        type="button"
-                                                        className="ml-1 hover:text-destructive"
-                                                        onClick={() =>
-                                                            form.setData(
-                                                                'selected_report_employees',
-                                                                (form.data.selected_report_employees ?? []).filter((id) => id !== empId),
-                                                            )
-                                                        }
-                                                    >
-                                                        ×
-                                                    </button>
-                                                </Badge>
-                                            );
-                                        })}
-                                    </div>
-                                )}
+                                <MultiSelect
+                                    options={reportEmployees.map((emp) => ({
+                                        value: String(emp.id),
+                                        label: emp.name,
+                                        sublabel: emp.email,
+                                    }))}
+                                    value={(form.data.selected_report_employees ?? []).map(String)}
+                                    onChange={(vals) => form.setData('selected_report_employees', vals.map(Number))}
+                                    placeholder="Select employee recipients..."
+                                    searchPlaceholder="Search employee..."
+                                />
                             </div>
                         </div>
                     )}

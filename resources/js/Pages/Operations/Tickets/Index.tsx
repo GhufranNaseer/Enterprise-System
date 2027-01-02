@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { FileUpload } from '@/components/ui/file-upload';
+import { MultiSelect } from '@/components/ui/multi-select';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { TagInput } from '@/components/ui/tag-input';
 import { UserAvatar, UserSelectWithAvatar } from '@/components/UserSelectWithAvatar';
@@ -326,26 +327,19 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                     </div>
                                     <div>
                                         <label className="text-xs text-muted-foreground block mb-1.5">CC Users</label>
-                                        <UserSelectWithAvatar
-                                            users={(options?.employees ?? []).filter((e) => !form.cc_users.includes(e.id))}
-                                            value=""
-                                            onValueChange={(v) => setForm({ ...form, cc_users: [...form.cc_users, Number(v)] })}
-                                            placeholder="Add CC User..."
+                                        <MultiSelect
+                                            options={(options?.employees ?? []).map((e) => ({
+                                                value: String(e.id),
+                                                label: e.name,
+                                                sublabel: e.email || undefined,
+                                                avatar: e.image_url,
+                                                initials: e.initials,
+                                            }))}
+                                            value={form.cc_users.map(String)}
+                                            onChange={(vals) => setForm({ ...form, cc_users: vals.map(Number) })}
+                                            placeholder="Select CC users..."
+                                            searchPlaceholder="Search employee..."
                                         />
-                                        {form.cc_users.length > 0 && (
-                                            <div className="flex flex-wrap gap-1.5 mt-2">
-                                                {form.cc_users.map((uid) => {
-                                                    const u = (options?.employees ?? []).find((e) => e.id === uid);
-                                                    return (
-                                                        <Badge key={uid} variant="secondary" className="gap-1.5 py-0.5 pl-1 pr-2">
-                                                            <UserAvatar user={u} size="sm" />
-                                                            <span className="text-xs">{u?.name || uid}</span>
-                                                            <button type="button" onClick={() => setForm({ ...form, cc_users: form.cc_users.filter((x) => x !== uid) })}>×</button>
-                                                        </Badge>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
 
