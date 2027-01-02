@@ -41,7 +41,8 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
     const [selected, setSelected] = useState<number[]>([]);
     const [bulkAction, setBulkAction] = useState('closed');
     const [createOpen, setCreateOpen] = useState(false);
-    const [form, setForm] = useState({ requester_type: 'employee', subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', cc_users: '', type_id: '', channel_id: '', group_id: '' });
+    const [form, setForm] = useState({ requester_type: 'employee', subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', cc_users: '', type_id: '', channel_id: '', group_id: '', tags: '' });
+    const [createFile, setCreateFile] = useState<File | null>(null);
 
     const applyFilter = (next: Record<string, string | number> = {}) => {
         router.get('/tickets', {
@@ -53,14 +54,16 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
         e.preventDefault();
         router.post('/tickets', {
             ...form,
+            file: createFile,
             user_id: form.user_id ? Number(form.user_id) : null,
             agent_id: form.agent_id ? Number(form.agent_id) : null,
             type_id: form.type_id ? Number(form.type_id) : null,
             channel_id: form.channel_id ? Number(form.channel_id) : null,
             group_id: form.group_id ? Number(form.group_id) : null,
         }, {
+            forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => { setCreateOpen(false); setForm({ subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', type_id: '', channel_id: '', group_id: '' }); },
+            onSuccess: () => { setCreateOpen(false); setCreateFile(null); setForm({ requester_type: 'employee', subject: '', description: '', priority: 'medium', user_id: '', agent_id: '', cc_users: '', type_id: '', channel_id: '', group_id: '', tags: '' }); },
         });
     };
 
@@ -294,6 +297,11 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                             <Input placeholder="Subject *" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required />
                             <Textarea placeholder="Description *" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
                             <Input placeholder="CC Users (comma-separated emails)" value={form.cc_users} onChange={(e) => setForm({ ...form, cc_users: e.target.value })} />
+                            <Input placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
+                            <div>
+                                <label className="text-xs text-muted-foreground block mb-1">Upload File</label>
+                                <input type="file" className="text-xs" onChange={(e) => setCreateFile(e.target.files?.[0] || null)} />
+                            </div>
                             <div className="grid grid-cols-2 gap-2">
                                 <Select value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })}>
                                     <SelectTrigger><SelectValue placeholder="Requester" /></SelectTrigger>

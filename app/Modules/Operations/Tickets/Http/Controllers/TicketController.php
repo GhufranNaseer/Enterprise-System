@@ -127,6 +127,8 @@ class TicketController extends Controller
             'type_id' => 'nullable|exists:ticket_types,id',
             'channel_id' => 'nullable|exists:ticket_channels,id',
             'group_id' => 'nullable|exists:ticket_groups,id',
+            'tags' => 'nullable|string|max:255',
+            'file' => 'nullable|file|max:10240',
         ]);
 
         $ticket = Ticket::create([
@@ -144,11 +146,30 @@ class TicketController extends Controller
             'added_by' => $request->user()->id,
         ]);
 
-        TicketReply::create([
+        $reply = TicketReply::create([
             'ticket_id' => $ticket->id,
             'user_id' => $request->user()->id,
             'message' => $data['description'],
         ]);
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $path = $file->store('ticket-files', 'public');
+            \App\Modules\Operations\Tickets\Models\TicketFile::create([
+                'user_id' => $request->user()->id,
+                'ticket_reply_id' => $reply->id,
+                'filename' => $file->getClientOriginalName(),
+                'hashname' => $path,
+                'size' => (string) $file->getSize(),
+            ]);
+        }
+
+        if (!empty($data['tags'])) {
+            foreach (array_filter(array_map('trim', explode(',', $data['tags']))) as $tagName) {
+                $tag = \App\Modules\Operations\Tickets\Models\TicketTagList::firstOrCreate(['tag_name' => $tagName]);
+                \App\Modules\Operations\Tickets\Models\TicketTag::firstOrCreate(['ticket_id' => $ticket->id, 'tag_id' => $tag->id]);
+            }
+        }
 
         if ($ticket->agent_id && class_exists(SystemNotificationService::class)) {
             app(SystemNotificationService::class)->notifyUsers(
