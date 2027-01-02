@@ -9,7 +9,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Textarea } from '@/components/ui/textarea';
+import { FileUpload } from '@/components/ui/file-upload';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import { TagInput } from '@/components/ui/tag-input';
 import { UserAvatar, UserSelectWithAvatar } from '@/components/UserSelectWithAvatar';
 import { Download, Eye, FileText, MoreVertical, Plus, Search, Settings, Trash2 } from 'lucide-react';
 import { TicketItem, TicketOptions } from './types';
@@ -353,11 +355,20 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                 </div>
                                 <div>
                                     <label className="text-xs text-muted-foreground block mb-1.5">Description *</label>
-                                    <Textarea placeholder="Describe the issue..." rows={5} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required />
+                                    <RichTextEditor
+                                        value={form.description}
+                                        onChange={(html) => setForm({ ...form, description: html })}
+                                        placeholder="Describe the issue..."
+                                    />
                                 </div>
                                 <div>
                                     <label className="text-xs text-muted-foreground block mb-1.5">Upload File</label>
-                                    <input type="file" className="text-xs" onChange={(e) => setCreateFile(e.target.files?.[0] || null)} />
+                                    <FileUpload
+                                        files={createFile ? [createFile] : []}
+                                        onChange={(files) => setCreateFile(files[0] ?? null)}
+                                        multiple={false}
+                                        hint="Attach screenshot or document (optional)"
+                                    />
                                 </div>
                             </div>
 
@@ -397,7 +408,11 @@ export default function TicketsIndex({ tickets, kpis, filters, can, options }: P
                                 </div>
                                 <div>
                                     <label className="text-xs text-muted-foreground block mb-1.5">Tags</label>
-                                    <Input placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
+                                    <TagInput
+                                        value={form.tags ? form.tags.split(',').map((t) => t.trim()).filter(Boolean) : []}
+                                        onChange={(tags) => setForm({ ...form, tags: tags.join(', ') })}
+                                        placeholder="Type tag and press Enter..."
+                                    />
                                 </div>
                             </div>
 

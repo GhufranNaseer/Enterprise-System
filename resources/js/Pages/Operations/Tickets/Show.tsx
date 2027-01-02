@@ -4,7 +4,8 @@ import { AppLayout } from '@/layouts/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
+import { FileUpload } from '@/components/ui/file-upload';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Bell, Copy, Download, Send, Trash2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -134,47 +135,23 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                             </CardHeader>
                             <CardContent>
                                 <form onSubmit={handleReply} className="space-y-3 relative">
-                                    <div className="flex items-center gap-1 border rounded-t-md px-2 py-1 bg-muted/40 text-xs">
-                                        <button type="button" className="px-2 py-0.5 rounded hover:bg-muted font-bold" onClick={() => setMessage((m) => `${m}<b></b>`)}>B</button>
-                                        <button type="button" className="px-2 py-0.5 rounded hover:bg-muted italic" onClick={() => setMessage((m) => `${m}<i></i>`)}>I</button>
-                                        <button type="button" className="px-2 py-0.5 rounded hover:bg-muted underline" onClick={() => setMessage((m) => `${m}<u></u>`)}>U</button>
-                                        <button type="button" className="px-2 py-0.5 rounded hover:bg-muted" onClick={() => setMessage((m) => `${m}\n• `)}>• List</button>
-                                    </div>
-                                    <Textarea
-                                        rows={4}
-                                        placeholder="Write your reply... (type @ to mention)"
+                                    <RichTextEditor
                                         value={message}
-                                        onChange={(e) => {
-                                            const val = e.target.value;
-                                            setMessage(val);
-                                            const m = val.match(/@([A-Za-z0-9_.\-]*)$/);
-                                            setMentionQuery(m ? m[1].toLowerCase() : null);
-                                        }}
-                                        required
+                                        onChange={setMessage}
+                                        placeholder="Write your reply... (type @ to mention)"
+                                        mentionUsers={(options?.employees ?? []).map((u) => ({
+                                            id: u.id,
+                                            name: u.name,
+                                            avatar: u.image_url,
+                                        }))}
                                     />
-                                    {mentionQuery !== null && (
-                                        <div className="absolute z-20 bottom-12 left-0 w-64 max-h-44 overflow-y-auto rounded-md border bg-popover shadow-md p-1">
-                                            {(options?.employees ?? [])
-                                                .filter((u) => u.name.toLowerCase().includes(mentionQuery))
-                                                .slice(0, 6)
-                                                .map((u) => (
-                                                    <button
-                                                        key={u.id}
-                                                        type="button"
-                                                        className="w-full flex items-center gap-2 px-2 py-1.5 text-xs hover:bg-muted rounded text-left"
-                                                        onClick={() => {
-                                                            setMessage(message.replace(/@([A-Za-z0-9_.\-]*)$/, `@${u.name} `));
-                                                            setMentionQuery(null);
-                                                        }}
-                                                    >
-                                                        <UserAvatar user={u} size="sm" />
-                                                        <span>{u.name}</span>
-                                                    </button>
-                                                ))}
-                                        </div>
-                                    )}
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <input type="file" className="text-xs" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+                                    <FileUpload
+                                        files={file ? [file] : []}
+                                        onChange={(files) => setFile(files[0] ?? null)}
+                                        multiple={false}
+                                        hint="Attach screenshot or document (optional, max 10 MB)"
+                                    />
+                                    <div className="flex flex-wrap items-center justify-end gap-2">
                                         <div className="flex items-center gap-1.5">
                                             <Button type="submit" size="sm"><Send className="h-3.5 w-3.5 mr-1" /> Submit</Button>
                                             <Select onValueChange={(st) => handleReply({ preventDefault: () => {} } as React.FormEvent, st)}>
