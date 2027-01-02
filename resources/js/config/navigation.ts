@@ -85,6 +85,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { label: 'Notice Board', href: '/notices', icon: Megaphone, permission: 'view_notice' },
             { label: 'Biometric', href: '/biometric', icon: Fingerprint, permission: ['view_biometric_dashboard', 'view_biometric_devices', 'view_biometric_mappings', 'view_biometric_logs', 'view_biometric_history', 'view_biometric_commands', 'view_biometric_reports'] },
             { label: 'Tickets', href: '/tickets', icon: Ticket, permission: ['view_tickets', 'view_ticket_dashboard'], moduleKey: 'tickets' },
+            { label: 'Gate Pass', href: '/gate-pass', icon: ShieldCheck, permission: ['view_gate_pass'], moduleKey: 'gate_pass' },
         ],
     },
     {

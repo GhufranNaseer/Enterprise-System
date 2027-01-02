@@ -162,6 +162,20 @@ class EnforceModulePermissions
         'tickets.settings.custom-forms.toggle' => ['manage_ticket_setting'],
         'tickets.settings.custom-forms.sort' => ['manage_ticket_setting'],
 
+        // Gate Pass
+        'gatepass.index' => ['view_gate_pass'],
+        'gatepass.store' => ['add_gate_pass'],
+        'gatepass.show' => ['view_gate_pass'],
+        'gatepass.print' => ['view_gate_pass'],
+        'gatepass.destroy' => ['delete_gate_pass'],
+        'gatepass.approve' => ['approve_gate_pass'],
+        'gatepass.authorize' => ['authorize_gate_pass'],
+        'gatepass.verify' => ['verify_gate_pass'],
+        'gatepass.reject' => ['approve_gate_pass', 'authorize_gate_pass', 'verify_gate_pass'],
+        'gatepass.return' => ['verify_gate_pass', 'edit_gate_pass'],
+        'gatepass.reports' => ['view_gate_pass_reports'],
+        'gatepass.reports.export' => ['view_gate_pass_reports'],
+
         // HR & System Reports
         'reports.index' => ['view_attendance_report', 'view_leave_report'],
         'reports.attendance.export' => ['view_attendance_report'],

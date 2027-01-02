@@ -36,6 +36,7 @@ class ModuleSetting extends Model
             'notices' => 'Notice Board',
             'biometric' => 'Biometric',
             'tickets' => 'Tickets',
+            'gate_pass' => 'Gate Pass',
             'reports' => 'HR Reports',
             'leads' => 'Leads & CRM',
             'clients' => 'Clients',

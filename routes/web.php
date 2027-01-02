@@ -86,3 +86,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('/attendance-settings', '/settings?tab=attendance');
     Route::redirect('/leave-settings', '/settings?tab=leaves');
 });
+require app_path('Modules/Operations/GatePass/routes.php');
