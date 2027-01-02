@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { UserAvatar } from '@/components/UserSelectWithAvatar';
-import { BarChart3, Eye, Plus, Printer, Search, Trash2 } from 'lucide-react';
+import { BarChart3, Eye, Pencil, Plus, Printer, Search, Trash2 } from 'lucide-react';
 import { GatePassItemRow, GatePassRecord } from './types';
 
 interface Props {
@@ -17,7 +18,11 @@ interface Props {
     kpis: { total: number; pending: number; open: number; completed: number; rejected: number };
     filters: Record<string, string>;
     can: { add: boolean; edit: boolean; delete: boolean; reports: boolean };
-    options?: { departments: { id: number; team_name: string }[] };
+    options?: {
+        departments: { id: number; name: string }[];
+        nextNumberOut?: string;
+        nextNumberIn?: string;
+    };
 }
 
 export default function GatePassIndex({ gatePasses, kpis, filters, can, options }: Props) {
@@ -25,8 +30,10 @@ export default function GatePassIndex({ gatePasses, kpis, filters, can, options 
     const [status, setStatus] = useState(filters.status || 'all');
     const [type, setType] = useState(filters.type || 'all');
     const [createOpen, setCreateOpen] = useState(false);
+    const [editingId, setEditingId] = useState<number | null>(null);
     const [form, setForm] = useState({
         request_date: new Date().toISOString().slice(0, 10),
+        expected_return_date: '',
         type: 'out',
         return_type: 'returnable',
         department_id: '',
@@ -44,13 +51,29 @@ export default function GatePassIndex({ gatePasses, kpis, filters, can, options 
 
     const handleCreate = (e: React.FormEvent) => {
         e.preventDefault();
-        router.post('/gate-pass', {
+        const payload = {
             ...form,
             department_id: form.department_id ? Number(form.department_id) : null,
+            expected_return_date: form.return_type === 'returnable' ? form.expected_return_date || null : null,
             items,
-        }, {
+        };
+        if (editingId) {
+            router.put(`/gate-pass/${editingId}`, payload, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setCreateOpen(false);
+                    setEditingId(null);
+                    setItems([{ item_name: '', quantity: 1, unit: 'pcs', serial_number: '' }]);
+                },
+            });
+            return;
+        }
+        router.post('/gate-pass', payload, {
             preserveScroll: true,
-            onSuccess: () => { setCreateOpen(false); setItems([{ item_name: '', quantity: 1, unit: 'pcs', serial_number: '' }]); },
+            onSuccess: () => {
+                setCreateOpen(false);
+                setItems([{ item_name: '', quantity: 1, unit: 'pcs', serial_number: '' }]);
+            },
         });
     };
 
@@ -68,7 +91,28 @@ export default function GatePassIndex({ gatePasses, kpis, filters, can, options 
                             <Link href="/gate-pass/reports"><Button variant="outline" size="sm"><BarChart3 className="h-4 w-4 mr-1" /> Reports</Button></Link>
                         )}
                         {can.add && (
-                            <Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4 mr-1" /> New Gate Pass</Button>
+                            <Button
+                                size="sm"
+                                onClick={() => {
+                                    setEditingId(null);
+                                    setForm({
+                                        request_date: new Date().toISOString().slice(0, 10),
+                                        expected_return_date: '',
+                                        type: 'out',
+                                        return_type: 'returnable',
+                                        department_id: '',
+                                        purpose: '',
+                                        from_location: '',
+                                        to_location: '',
+                                        vehicle_number: '',
+                                        driver_name: '',
+                                    });
+                                    setItems([{ item_name: '', quantity: 1, unit: 'pcs', serial_number: '' }]);
+                                    setCreateOpen(true);
+                                }}
+                            >
+                                <Plus className="h-4 w-4 mr-1" /> New Gate Pass
+                            </Button>
                         )}
                     </div>
                 </div>
@@ -141,6 +185,35 @@ export default function GatePassIndex({ gatePasses, kpis, filters, can, options 
                                         <td className="p-3"><Badge variant="secondary">{gp.status}</Badge></td>
                                         <td className="p-3 text-right space-x-1">
                                             <Link href={`/gate-pass/${gp.id}`}><Button size="sm" variant="ghost"><Eye className="h-3.5 w-3.5" /></Button></Link>
+                                            {can.edit && ['pending_hod', 'rejected_hod', 'rejected_store', 'rejected_security'].includes(gp.status) && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => {
+                                                        setEditingId(gp.id);
+                                                        setForm({
+                                                            request_date: gp.request_date,
+                                                            expected_return_date: gp.expected_return_date || '',
+                                                            type: gp.type,
+                                                            return_type: gp.return_type,
+                                                            department_id: gp.department_id ? String(gp.department_id) : '',
+                                                            purpose: gp.purpose,
+                                                            from_location: gp.from_location || '',
+                                                            to_location: gp.to_location || '',
+                                                            vehicle_number: gp.vehicle_number || '',
+                                                            driver_name: gp.driver_name || '',
+                                                        });
+                                                        setItems(
+                                                            gp.items && gp.items.length > 0
+                                                                ? gp.items
+                                                                : [{ item_name: '', quantity: 1, unit: 'pcs', serial_number: '' }],
+                                                        );
+                                                        setCreateOpen(true);
+                                                    }}
+                                                >
+                                                    <Pencil className="h-3.5 w-3.5" />
+                                                </Button>
+                                            )}
                                             <Link href={`/gate-pass/${gp.id}/print`}><Button size="sm" variant="ghost"><Printer className="h-3.5 w-3.5" /></Button></Link>
                                             {can.delete && (
                                                 <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/gate-pass/${gp.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
@@ -155,8 +228,18 @@ export default function GatePassIndex({ gatePasses, kpis, filters, can, options 
 
                 <Dialog open={createOpen} onOpenChange={setCreateOpen}>
                     <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-6">
-                        <DialogHeader className="pb-3 border-b"><DialogTitle>Create Gate Pass</DialogTitle></DialogHeader>
+                        <DialogHeader className="pb-3 border-b">
+                            <DialogTitle>{editingId ? 'Edit Gate Pass' : 'Create Gate Pass'}</DialogTitle>
+                        </DialogHeader>
                         <form onSubmit={handleCreate} className="space-y-4 pt-3">
+                            {!editingId && (
+                                <div className="rounded-md border bg-muted/40 px-3 py-2 text-xs flex items-center justify-between">
+                                    <span className="text-muted-foreground">Request Number (Auto)</span>
+                                    <span className="font-mono font-semibold">
+                                        {form.type === 'in' ? (options?.nextNumberIn || 'GP-IN-AUTO') : (options?.nextNumberOut || 'GP-OUT-AUTO')}
+                                    </span>
+                                </div>
+                            )}
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                                 <Input type="date" value={form.request_date} onChange={(e) => setForm({ ...form, request_date: e.target.value })} required />
                                 <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
@@ -173,13 +256,29 @@ export default function GatePassIndex({ gatePasses, kpis, filters, can, options 
                                         <SelectItem value="non-returnable">Non-Returnable</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                <Select value={form.department_id} onValueChange={(v) => setForm({ ...form, department_id: v })}>
-                                    <SelectTrigger><SelectValue placeholder="Department" /></SelectTrigger>
-                                    <SelectContent>
-                                        {(options?.departments ?? []).map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.team_name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                                <Combobox
+                                    value={form.department_id}
+                                    onValueChange={(v) => setForm({ ...form, department_id: v })}
+                                    options={(options?.departments ?? []).map((d) => ({
+                                        value: String(d.id),
+                                        label: d.name,
+                                    }))}
+                                    placeholder="Department"
+                                    searchPlaceholder="Search department..."
+                                />
                             </div>
+                            {form.return_type === 'returnable' && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="text-[11px] font-medium text-muted-foreground">Expected Return Date</label>
+                                        <Input
+                                            type="date"
+                                            value={form.expected_return_date}
+                                            onChange={(e) => setForm({ ...form, expected_return_date: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+                            )}
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                                 <Input placeholder="From Location" value={form.from_location} onChange={(e) => setForm({ ...form, from_location: e.target.value })} />
                                 <Input placeholder="To Location" value={form.to_location} onChange={(e) => setForm({ ...form, to_location: e.target.value })} />
