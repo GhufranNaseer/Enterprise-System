@@ -1,124 +1,331 @@
-import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { AppLayout } from '@/layouts/AppLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import {
+    ArrowLeft,
+    Ban,
+    CheckCircle2,
+    Download,
+    MapPin,
+    Paperclip,
+    Printer,
+    RotateCcw,
+    Truck,
+    Upload,
+    XCircle,
+} from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, CheckCircle2, Printer, RotateCcw, XCircle } from 'lucide-react';
-import { GatePassRecord } from './types';
+import { AppLayout } from '@/Layouts/AppLayout';
+import type { GatePassRequestRow } from './types';
 
 interface Props {
-    gatePass: GatePassRecord;
-    can: { approve: boolean; authorize: boolean; verify: boolean; edit: boolean; delete: boolean };
+    gatePass: GatePassRequestRow;
+    can: {
+        approve: boolean;
+        authorize: boolean;
+        verify: boolean;
+        edit: boolean;
+        delete: boolean;
+    };
 }
 
 export default function GatePassShow({ gatePass, can }: Props) {
     const [remarks, setRemarks] = useState('');
     const [returnQtys, setReturnQtys] = useState<Record<number, string>>({});
+    const [uploading, setUploading] = useState(false);
+
+    const isRejected = ['rejected_hod', 'rejected_store', 'rejected_security'].includes(gatePass.status);
+
+    const postAction = (url: string, label: string) => {
+        router.post(
+            url,
+            { remarks },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success(`${label} completed.`);
+                    setRemarks('');
+                },
+                onError: () => toast.error(`Failed to ${label.toLowerCase()}.`),
+            },
+        );
+    };
+
+    const submitReturn = () => {
+        const items = Object.entries(returnQtys)
+            .map(([id, qty]) => ({ id: Number(id), quantity: Number(qty) }))
+            .filter((i) => i.quantity > 0);
+        if (items.length === 0) {
+            toast.error('Enter return quantity for at least one item.');
+            return;
+        }
+        router.post(
+            `/gate-pass/${gatePass.id}/return`,
+            { items, remarks },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Return recorded.');
+                    setReturnQtys({});
+                    setRemarks('');
+                },
+            },
+        );
+    };
+
+    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploading(true);
+        router.post(
+            `/gate-pass/${gatePass.id}/attachments`,
+            { file },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => toast.success('Attachment uploaded.'),
+                onError: () => toast.error('Failed to upload attachment.'),
+                onFinish: () => {
+                    setUploading(false);
+                    e.target.value = '';
+                },
+            },
+        );
+    };
 
     return (
-        <AppLayout title={gatePass.request_number}>
-            <Head title={gatePass.request_number} />
-            <div className="p-4 md:p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <Link href="/gate-pass"><Button variant="outline" size="sm"><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button></Link>
+        <AppLayout>
+            <Head title={`Gate Pass ${gatePass.request_number}`} />
+            <div className="space-y-4">
+                {/* Top Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href="/gate-pass">
+                                <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
+                                Back
+                            </Link>
+                        </Button>
                         <div>
-                            <h1 className="text-lg font-semibold">{gatePass.request_number}</h1>
-                            <p className="text-xs text-muted-foreground">{gatePass.request_date} • {gatePass.requester?.name || '-'} • <Badge variant="secondary">{gatePass.status}</Badge></p>
+                            <div className="flex items-center gap-2">
+                                <h1 className="text-lg font-semibold">Gate Pass Detail: {gatePass.request_number}</h1>
+                                <Badge variant="secondary" className="uppercase">
+                                    {gatePass.status.replaceAll('_', ' ')}
+                                </Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                {gatePass.request_date} • {gatePass.requester?.name}
+                            </p>
                         </div>
                     </div>
+
                     <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`/gate-pass/${gatePass.id}/print`}><Button size="sm" variant="outline"><Printer className="h-3.5 w-3.5 mr-1" /> Print</Button></Link>
-                        {can.approve && gatePass.status === 'pending_hod' && (
-                            <Button size="sm" onClick={() => router.post(`/gate-pass/${gatePass.id}/approve`, { remarks }, { preserveScroll: true })}>
-                                <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> HOD Approve
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={`/gate-pass/${gatePass.id}/print`} target="_blank" rel="noreferrer">
+                                <Printer className="mr-1.5 h-3.5 w-3.5" />
+                                Print Pass
+                            </a>
+                        </Button>
+                        {gatePass.status === 'pending_hod' && can.approve && (
+                            <Button size="sm" onClick={() => postAction(`/gate-pass/${gatePass.id}/approve`, 'HOD Approve')}>
+                                <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                                HOD Approve
                             </Button>
                         )}
-                        {can.authorize && gatePass.status === 'pending_store' && (
-                            <Button size="sm" onClick={() => router.post(`/gate-pass/${gatePass.id}/authorize`, { remarks }, { preserveScroll: true })}>
-                                <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Store Authorize
+                        {gatePass.status === 'pending_store' && can.authorize && (
+                            <Button size="sm" onClick={() => postAction(`/gate-pass/${gatePass.id}/authorize`, 'Store Authorize')}>
+                                <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                                Store Authorize
                             </Button>
                         )}
-                        {can.verify && gatePass.status === 'pending_security' && (
-                            <Button size="sm" onClick={() => router.post(`/gate-pass/${gatePass.id}/verify`, { remarks }, { preserveScroll: true })}>
-                                <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Security Verify
+                        {gatePass.status === 'pending_security' && can.verify && (
+                            <Button size="sm" onClick={() => postAction(`/gate-pass/${gatePass.id}/verify`, 'Security Verify')}>
+                                <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                                Allow Exit / Verify
                             </Button>
                         )}
-                        {(can.approve || can.authorize || can.verify) && !['completed', 'rejected'].includes(gatePass.status) && (
-                            <Button size="sm" variant="destructive" onClick={() => router.post(`/gate-pass/${gatePass.id}/reject`, { remarks }, { preserveScroll: true })}>
-                                <XCircle className="h-3.5 w-3.5 mr-1" /> Reject
+                        {['pending_hod', 'pending_store', 'pending_security'].includes(gatePass.status) &&
+                            (can.approve || can.authorize || can.verify) && (
+                                <Button size="sm" variant="destructive" onClick={() => postAction(`/gate-pass/${gatePass.id}/reject`, 'Reject')}>
+                                    <XCircle className="mr-1.5 h-3.5 w-3.5" />
+                                    Reject
+                                </Button>
+                            )}
+                        {isRejected && can.edit && (
+                            <Button size="sm" variant="outline" onClick={() => postAction(`/gate-pass/${gatePass.id}/resubmit`, 'Resubmit')}>
+                                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                                Resubmit
+                            </Button>
+                        )}
+                        {gatePass.status === 'pending_hod' && can.edit && (
+                            <Button size="sm" variant="outline" onClick={() => postAction(`/gate-pass/${gatePass.id}/cancel`, 'Cancel')}>
+                                <Ban className="mr-1.5 h-3.5 w-3.5" />
+                                Cancel
                             </Button>
                         )}
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <div className="lg:col-span-2 space-y-4">
-                        <Card>
-                            <CardHeader className="pb-2"><CardTitle className="text-sm">Items</CardTitle></CardHeader>
-                            <CardContent className="p-0 overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b text-left text-xs text-muted-foreground">
-                                            <th className="p-3">Item</th>
-                                            <th className="p-3">Qty</th>
-                                            <th className="p-3">Returned</th>
-                                            <th className="p-3">Serial #</th>
-                                            {gatePass.status === 'open' && <th className="p-3">Return Qty</th>}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(gatePass.items ?? []).map((it) => (
-                                            <tr key={it.id} className="border-b last:border-0">
-                                                <td className="p-3 font-medium">{it.item_name}</td>
-                                                <td className="p-3">{it.quantity} {it.unit}</td>
-                                                <td className="p-3">{it.returned_quantity ?? 0}</td>
-                                                <td className="p-3 text-xs text-muted-foreground">{it.serial_number || '-'}</td>
-                                                {gatePass.status === 'open' && it.id && (
-                                                    <td className="p-3">
-                                                        <Input type="number" className="w-24 h-8" placeholder="0" value={returnQtys[it.id] || ''} onChange={(e) => setReturnQtys({ ...returnQtys, [it.id!]: e.target.value })} />
-                                                    </td>
-                                                )}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </CardContent>
-                        </Card>
-
-                        {gatePass.status === 'open' && (
-                            <div className="flex justify-end">
-                                <Button size="sm" onClick={() => router.post(`/gate-pass/${gatePass.id}/return`, {
-                                    items: (gatePass.items ?? []).map((it) => ({ id: it.id, quantity: Number(returnQtys[it.id!] || 0) })),
-                                    remarks,
-                                }, { preserveScroll: true })}>
-                                    <RotateCcw className="h-3.5 w-3.5 mr-1" /> Record Return
-                                </Button>
+                {/* Metadata & Locations Card */}
+                <Card>
+                    <CardContent className="grid gap-4 p-4 sm:grid-cols-4">
+                        <div>
+                            <p className="text-[11px] font-medium uppercase text-muted-foreground">Gate Pass Creator</p>
+                            <p className="mt-1 text-sm font-medium">{gatePass.requester?.name ?? '—'}</p>
+                            <p className="text-xs text-muted-foreground">{gatePass.requester?.email ?? ''}</p>
+                        </div>
+                        <div>
+                            <p className="text-[11px] font-medium uppercase text-muted-foreground">Department</p>
+                            <p className="mt-1 text-sm font-medium">{gatePass.department?.name ?? '—'}</p>
+                        </div>
+                        <div>
+                            <p className="text-[11px] font-medium uppercase text-muted-foreground">Type & Return</p>
+                            <div className="mt-1 flex items-center gap-1.5">
+                                <Badge variant="outline" className="uppercase">{gatePass.type}</Badge>
+                                <Badge variant="secondary" className="capitalize">{gatePass.return_type}</Badge>
                             </div>
-                        )}
-                    </div>
+                        </div>
+                        <div>
+                            <p className="text-[11px] font-medium uppercase text-muted-foreground">Expected Return</p>
+                            <p className="mt-1 text-sm font-medium">{gatePass.expected_return_date || '—'}</p>
+                        </div>
+                        <div className="sm:col-span-4 border-t pt-3">
+                            <p className="text-[11px] font-medium uppercase text-muted-foreground">Purpose / Reason</p>
+                            <p className="mt-1 text-sm">{gatePass.purpose}</p>
+                        </div>
+                        <div className="sm:col-span-2 flex items-center gap-2 rounded-md border bg-muted/30 p-2.5 text-xs">
+                            <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span>
+                                <strong>From:</strong> {gatePass.from_location || '—'} → <strong>To:</strong> {gatePass.to_location || '—'}
+                            </span>
+                        </div>
+                        <div className="sm:col-span-2 flex items-center gap-2 rounded-md border bg-muted/30 p-2.5 text-xs">
+                            <Truck className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span>
+                                <strong>Vehicle:</strong> {gatePass.vehicle_number || '—'} • <strong>Driver:</strong> {gatePass.driver_name || '—'}
+                            </span>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <div className="grid gap-4 lg:grid-cols-3">
+                    <Card className="lg:col-span-2">
+                        <CardHeader>
+                            <CardTitle className="text-sm">Dispatched Items</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <table className="w-full text-xs">
+                                <thead className="border-b bg-muted/40">
+                                    <tr>
+                                        <th className="px-3 py-2 text-left">Item</th>
+                                        <th className="px-3 py-2 text-left">Qty</th>
+                                        <th className="px-3 py-2 text-left">Returned</th>
+                                        <th className="px-3 py-2 text-left">Serial #</th>
+                                        <th className="px-3 py-2 text-left">Condition</th>
+                                        {gatePass.return_type === 'returnable' && gatePass.status === 'verified' && (
+                                            <th className="px-3 py-2 text-left">Return Now</th>
+                                        )}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {(gatePass.items ?? []).map((item) => (
+                                        <tr key={item.id}>
+                                            <td className="px-3 py-2 font-medium">{item.item_name}</td>
+                                            <td className="px-3 py-2">
+                                                {item.quantity} {item.unit || ''}
+                                            </td>
+                                            <td className="px-3 py-2">{item.returned_quantity}</td>
+                                            <td className="px-3 py-2">{item.serial_number || item.asset_tag || '—'}</td>
+                                            <td className="px-3 py-2">{item.condition || 'Good'}</td>
+                                            {gatePass.return_type === 'returnable' && gatePass.status === 'verified' && (
+                                                <td className="px-3 py-2">
+                                                    <Input
+                                                        type="number"
+                                                        className="h-7 w-20 text-xs"
+                                                        value={returnQtys[item.id] ?? ''}
+                                                        onChange={(e) => setReturnQtys({ ...returnQtys, [item.id]: e.target.value })}
+                                                    />
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            {gatePass.return_type === 'returnable' && gatePass.status === 'verified' && (
+                                <div className="flex justify-end border-t p-3">
+                                    <Button size="sm" onClick={submitReturn}>
+                                        Record Return
+                                    </Button>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
 
                     <div className="space-y-4">
                         <Card>
-                            <CardHeader className="pb-2"><CardTitle className="text-sm">Details & Remarks</CardTitle></CardHeader>
+                            <CardHeader>
+                                <CardTitle className="text-sm">Action Remarks</CardTitle>
+                            </CardHeader>
                             <CardContent className="space-y-2 text-xs">
-                                <div><span className="text-muted-foreground">Type:</span> {gatePass.type.toUpperCase()} ({gatePass.return_type})</div>
-                                <div><span className="text-muted-foreground">From:</span> {gatePass.from_location || '-'}</div>
-                                <div><span className="text-muted-foreground">To:</span> {gatePass.to_location || '-'}</div>
-                                <div><span className="text-muted-foreground">Purpose:</span> {gatePass.purpose}</div>
-                                <Input placeholder="Approval / Action remarks..." value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+                                <Input
+                                    placeholder="Approval / Action remarks..."
+                                    value={remarks}
+                                    onChange={(e) => setRemarks(e.target.value)}
+                                />
                             </CardContent>
                         </Card>
 
                         <Card>
-                            <CardHeader className="pb-2"><CardTitle className="text-sm">Approval Timeline</CardTitle></CardHeader>
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm">Attachments</CardTitle>
+                                <label className="cursor-pointer">
+                                    <input type="file" className="hidden" onChange={handleFileUpload} disabled={uploading} />
+                                    <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs hover:bg-muted">
+                                        <Upload className="h-3 w-3" />
+                                        {uploading ? 'Uploading...' : 'Upload'}
+                                    </span>
+                                </label>
+                            </CardHeader>
+                            <CardContent className="space-y-1.5 text-xs">
+                                {(gatePass.attachments ?? []).length === 0 ? (
+                                    <p className="text-muted-foreground">No attachments uploaded.</p>
+                                ) : (
+                                    (gatePass.attachments ?? []).map((att) => (
+                                        <div key={att.id} className="flex items-center justify-between rounded border px-2 py-1.5">
+                                            <span className="flex items-center gap-1.5 truncate">
+                                                <Paperclip className="h-3 w-3 shrink-0 text-muted-foreground" />
+                                                <span className="truncate">{att.filename}</span>
+                                            </span>
+                                            <a
+                                                href={`/gate-pass/attachments/${att.id}/download`}
+                                                className="text-primary hover:underline"
+                                                title="Download"
+                                            >
+                                                <Download className="h-3.5 w-3.5" />
+                                            </a>
+                                        </div>
+                                    ))
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-sm">Approval History</CardTitle>
+                            </CardHeader>
                             <CardContent className="space-y-2 text-xs">
                                 {(gatePass.approval_logs ?? []).map((log) => (
-                                    <div key={log.id} className="border-b pb-2 last:border-0">
-                                        <div className="font-medium">{log.action} • {log.user?.name || 'System'}</div>
-                                        <div className="text-muted-foreground">{log.remarks || '-'} ({log.created_at})</div>
+                                    <div key={log.id} className="border-l-2 border-primary/40 pl-2.5">
+                                        <div className="font-medium capitalize">
+                                            {log.action.replaceAll('_', ' ')} • {log.user?.name ?? 'System'}
+                                        </div>
+                                        {log.remarks && <div className="text-muted-foreground">{log.remarks}</div>}
+                                        <div className="text-[10px] text-muted-foreground">
+                                            {new Date(log.created_at).toLocaleString()}
+                                        </div>
                                     </div>
                                 ))}
                             </CardContent>
