@@ -114,6 +114,33 @@ class GatePassApprovalController extends Controller
         return back()->with('success', 'Gate Pass return recorded.');
     }
 
+    public function resubmit(Request $request, int $id): RedirectResponse
+    {
+        $gp = GatePassRequest::findOrFail($id);
+        if (!in_array($gp->status, ['rejected_hod', 'rejected_store', 'rejected_security'], true)) {
+            return back()->withErrors(['status' => 'Only rejected gate passes can be resubmitted.']);
+        }
+
+        $gp->update(['status' => 'pending_hod']);
+        $this->log($gp, $request, 'resubmitted', $request->input('remarks'));
+
+        return back()->with('success', 'Gate Pass resubmitted for HOD approval.');
+    }
+
+    public function cancel(Request $request, int $id): RedirectResponse
+    {
+        $gp = GatePassRequest::findOrFail($id);
+        if ($gp->status !== 'pending_hod') {
+            return back()->withErrors(['status' => 'Only pending HOD gate passes can be cancelled.']);
+        }
+
+        $gp->update(['status' => 'cancelled']);
+        $this->log($gp, $request, 'cancelled', $request->input('remarks'));
+        $this->notifyRequester($gp, 'Gate Pass Cancelled', "Gate Pass {$gp->request_number} has been cancelled.");
+
+        return back()->with('success', 'Gate Pass cancelled.');
+    }
+
     private function log(GatePassRequest $gp, Request $request, string $action, ?string $remarks = null): void
     {
         GatePassApprovalLog::create([

@@ -88,6 +88,8 @@ class GatePassController extends Controller
             'options' => fn () => [
                 'departments' => Department::orderBy('name')->get(['id', 'name']),
                 'employees' => User::where('status', 'active')->select('id', 'name', 'email', 'image')->orderBy('name')->get(),
+                'nextNumberOut' => 'GP-OUT-' . now()->format('Y') . '-' . str_pad((string) (GatePassRequest::count() + 1), 4, '0', STR_PAD_LEFT),
+                'nextNumberIn' => 'GP-IN-' . now()->format('Y') . '-' . str_pad((string) (GatePassRequest::count() + 1), 4, '0', STR_PAD_LEFT),
             ],
         ]);
     }

@@ -21,5 +21,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/gate-pass/{id}/authorize', [GatePassApprovalController::class, 'authorizePass'])->name('gatepass.authorize');
     Route::post('/gate-pass/{id}/verify', [GatePassApprovalController::class, 'verify'])->name('gatepass.verify');
     Route::post('/gate-pass/{id}/reject', [GatePassApprovalController::class, 'reject'])->name('gatepass.reject');
+    Route::post('/gate-pass/{id}/resubmit', [GatePassApprovalController::class, 'resubmit'])->name('gatepass.resubmit');
+    Route::post('/gate-pass/{id}/cancel', [GatePassApprovalController::class, 'cancel'])->name('gatepass.cancel');
     Route::post('/gate-pass/{id}/return', [GatePassApprovalController::class, 'recordReturn'])->name('gatepass.return');
 });
