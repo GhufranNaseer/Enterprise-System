@@ -113,10 +113,12 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
 
                         <Card>
                             <CardHeader className="pb-2 flex flex-row items-center justify-between">
-                                <CardTitle className="text-sm">Post Reply</CardTitle>
+                                <div>
+                                    <CardTitle className="text-sm">To: {ticket.requester?.name || 'Requester'}</CardTitle>
+                                </div>
                                 {(options?.templates ?? []).length > 0 && (
                                     <Select onValueChange={(v) => setMessage((prev) => prev ? `${prev}\n${v}` : v)}>
-                                        <SelectTrigger className="w-48 h-8 text-xs"><SelectValue placeholder="Insert Template..." /></SelectTrigger>
+                                        <SelectTrigger className="w-48 h-8 text-xs"><SelectValue placeholder="Apply Template..." /></SelectTrigger>
                                         <SelectContent>
                                             {options!.templates!.map((tpl) => <SelectItem key={tpl.id} value={tpl.reply_text}>{tpl.reply_heading}</SelectItem>)}
                                         </SelectContent>
@@ -125,6 +127,12 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                             </CardHeader>
                             <CardContent>
                                 <form onSubmit={handleReply} className="space-y-3 relative">
+                                    <div className="flex items-center gap-1 border rounded-t-md px-2 py-1 bg-muted/40 text-xs">
+                                        <button type="button" className="px-2 py-0.5 rounded hover:bg-muted font-bold" onClick={() => setMessage((m) => `${m}<b></b>`)}>B</button>
+                                        <button type="button" className="px-2 py-0.5 rounded hover:bg-muted italic" onClick={() => setMessage((m) => `${m}<i></i>`)}>I</button>
+                                        <button type="button" className="px-2 py-0.5 rounded hover:bg-muted underline" onClick={() => setMessage((m) => `${m}<u></u>`)}>U</button>
+                                        <button type="button" className="px-2 py-0.5 rounded hover:bg-muted" onClick={() => setMessage((m) => `${m}\n• `)}>• List</button>
+                                    </div>
                                     <Textarea
                                         rows={4}
                                         placeholder="Write your reply... (type @ to mention)"
@@ -171,6 +179,7 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                                                     <SelectItem value="closed">Submit as Closed</SelectItem>
                                                 </SelectContent>
                                             </Select>
+                                            <Button type="button" size="sm" variant="ghost" onClick={() => { setMessage(''); setFile(null); }}>Cancel</Button>
                                         </div>
                                     </div>
                                 </form>
