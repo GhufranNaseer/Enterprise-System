@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/erp/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -238,21 +239,18 @@ export default function DesignationsIndex({
                     </div>
                     <div className="space-y-1.5">
                         <Label>Parent Designation</Label>
-                        <Select value={form.data.parent_id} onValueChange={(v) => form.setData('parent_id', v)}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="None (Top-Level)" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="none">None (Top-Level Designation)</SelectItem>
-                                {parentOptions
+                        <Combobox
+                            value={form.data.parent_id}
+                            onValueChange={(v) => form.setData('parent_id', v || 'none')}
+                            options={[
+                                { value: 'none', label: 'None (Top-Level Designation)' },
+                                ...parentOptions
                                     .filter((p) => !editing || p.id !== editing.id)
-                                    .map((p) => (
-                                        <SelectItem key={p.id} value={String(p.id)}>
-                                            {p.name}
-                                        </SelectItem>
-                                    ))}
-                            </SelectContent>
-                        </Select>
+                                    .map((p) => ({ value: String(p.id), label: p.name })),
+                            ]}
+                            placeholder="None (Top-Level)"
+                            searchPlaceholder="Search designation..."
+                        />
                     </div>
                 </form>
             </ActionDrawer>

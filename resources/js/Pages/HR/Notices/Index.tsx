@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/erp/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -126,19 +127,18 @@ export default function NoticesIndex({ notices, departments, filters, can }: Not
                             />
                         </form>
 
-                        <Select value={filters.department_id} onValueChange={(v) => applyFilter({ department_id: v })}>
-                            <SelectTrigger className="h-8 w-48 text-xs">
-                                <SelectValue placeholder="All Departments" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Departments</SelectItem>
-                                {departments.map((d) => (
-                                    <SelectItem key={d.id} value={String(d.id)}>
-                                        {d.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="w-48">
+                            <Combobox
+                                value={filters.department_id}
+                                onValueChange={(v) => applyFilter({ department_id: v || 'all' })}
+                                options={[
+                                    { value: 'all', label: 'All Departments' },
+                                    ...departments.map((d) => ({ value: String(d.id), label: d.name })),
+                                ]}
+                                placeholder="All Departments"
+                                searchPlaceholder="Search department..."
+                            />
+                        </div>
                     </div>
                 </Card>
 
@@ -243,19 +243,18 @@ export default function NoticesIndex({ notices, departments, filters, can }: Not
                     </div>
                     <div>
                         <Label className="text-xs">Target Department</Label>
-                        <Select value={form.data.department_id} onValueChange={(v) => form.setData('department_id', v)}>
-                            <SelectTrigger className="mt-1 h-9 text-xs">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Departments</SelectItem>
-                                {departments.map((d) => (
-                                    <SelectItem key={d.id} value={String(d.id)}>
-                                        {d.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="mt-1">
+                            <Combobox
+                                value={form.data.department_id}
+                                onValueChange={(v) => form.setData('department_id', v || 'all')}
+                                options={[
+                                    { value: 'all', label: 'All Departments' },
+                                    ...departments.map((d) => ({ value: String(d.id), label: d.name })),
+                                ]}
+                                placeholder="All Departments"
+                                searchPlaceholder="Search department..."
+                            />
+                        </div>
                     </div>
                     <div>
                         <Label className="text-xs">Details</Label>

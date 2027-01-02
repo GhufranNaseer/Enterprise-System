@@ -349,19 +349,18 @@ export function LeavesKpiAndFilters({
                         </div>
                     )}
 
-                    <Select value={filters.leave_type_id} onValueChange={(v) => onApplyFilter({ leave_type_id: v, page: 1 })}>
-                        <SelectTrigger className="h-8 w-full sm:w-44 text-xs">
-                            <SelectValue placeholder="All Leave Types" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Leave Types</SelectItem>
-                            {leaveTypes.map((lt) => (
-                                <SelectItem key={lt.id} value={String(lt.id)}>
-                                    {lt.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <div className="w-full sm:w-48">
+                        <Combobox
+                            value={filters.leave_type_id}
+                            onValueChange={(v) => onApplyFilter({ leave_type_id: v || 'all', page: 1 })}
+                            options={[
+                                { value: 'all', label: 'All Leave Types' },
+                                ...leaveTypes.map((lt) => ({ value: String(lt.id), label: lt.name })),
+                            ]}
+                            placeholder="All Leave Types"
+                            searchPlaceholder="Search leave type..."
+                        />
+                    </div>
 
                     <Select value={filters.status} onValueChange={(v) => onApplyFilter({ status: v, page: 1 })}>
                         <SelectTrigger className="h-8 w-full sm:w-36 text-xs">
