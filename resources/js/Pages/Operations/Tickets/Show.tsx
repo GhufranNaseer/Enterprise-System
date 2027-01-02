@@ -27,7 +27,9 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
     const [groupId, setGroupId] = useState<string>(ticket.group_id ? String(ticket.group_id) : '');
     const [typeId, setTypeId] = useState<string>(ticket.type_id ? String(ticket.type_id) : '');
     const [channelId, setChannelId] = useState<string>(ticket.channel_id ? String(ticket.channel_id) : '');
+    const [ccUsers, setCcUsers] = useState<number[]>(ccUsersList.map((u) => u.id));
     const [tagName, setTagName] = useState('');
+    const [mentionQuery, setMentionQuery] = useState<string | null>(null);
 
     const handleReply = (e: React.FormEvent, submitStatus?: string) => {
         e.preventDefault();
@@ -43,6 +45,7 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
             status,
             priority,
             agent_id: agentId ? Number(agentId) : null,
+            cc_users: ccUsers,
             group_id: groupId ? Number(groupId) : null,
             type_id: typeId ? Number(typeId) : null,
             channel_id: channelId ? Number(channelId) : null,
@@ -121,8 +124,40 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                                 )}
                             </CardHeader>
                             <CardContent>
-                                <form onSubmit={handleReply} className="space-y-3">
-                                    <Textarea rows={4} placeholder="Write your reply..." value={message} onChange={(e) => setMessage(e.target.value)} required />
+                                <form onSubmit={handleReply} className="space-y-3 relative">
+                                    <Textarea
+                                        rows={4}
+                                        placeholder="Write your reply... (type @ to mention)"
+                                        value={message}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setMessage(val);
+                                            const m = val.match(/@([A-Za-z0-9_.\-]*)$/);
+                                            setMentionQuery(m ? m[1].toLowerCase() : null);
+                                        }}
+                                        required
+                                    />
+                                    {mentionQuery !== null && (
+                                        <div className="absolute z-20 bottom-12 left-0 w-64 max-h-44 overflow-y-auto rounded-md border bg-popover shadow-md p-1">
+                                            {(options?.employees ?? [])
+                                                .filter((u) => u.name.toLowerCase().includes(mentionQuery))
+                                                .slice(0, 6)
+                                                .map((u) => (
+                                                    <button
+                                                        key={u.id}
+                                                        type="button"
+                                                        className="w-full flex items-center gap-2 px-2 py-1.5 text-xs hover:bg-muted rounded text-left"
+                                                        onClick={() => {
+                                                            setMessage(message.replace(/@([A-Za-z0-9_.\-]*)$/, `@${u.name} `));
+                                                            setMentionQuery(null);
+                                                        }}
+                                                    >
+                                                        <UserAvatar user={u} size="sm" />
+                                                        <span>{u.name}</span>
+                                                    </button>
+                                                ))}
+                                        </div>
+                                    )}
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <input type="file" className="text-xs" onChange={(e) => setFile(e.target.files?.[0] || null)} />
                                         <div className="flex items-center gap-1.5">
@@ -180,19 +215,30 @@ export default function TicketShow({ ticket, ccUsersList = [], can, options }: P
                                 <label className="text-xs text-muted-foreground">Assigned Agent</label>
                                 <UserSelectWithAvatar users={options?.employees ?? []} value={agentId} onValueChange={setAgentId} placeholder="Unassigned" disabled={!can.edit} />
                             </div>
-                            {ccUsersList.length > 0 && (
-                                <div className="space-y-1.5">
-                                    <label className="text-xs text-muted-foreground">CC Users</label>
-                                    <div className="space-y-1">
-                                        {ccUsersList.map((u) => (
-                                            <div key={u.id} className="flex items-center gap-2 text-xs">
+                            <div className="space-y-1.5">
+                                <label className="text-xs text-muted-foreground">CC Users</label>
+                                {can.edit && (
+                                    <UserSelectWithAvatar
+                                        users={(options?.employees ?? []).filter((e) => !ccUsers.includes(e.id))}
+                                        value=""
+                                        onValueChange={(v) => setCcUsers([...ccUsers, Number(v)])}
+                                        placeholder="Add CC User..."
+                                    />
+                                )}
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {ccUsers.map((uid) => {
+                                        const u = (options?.employees ?? []).find((e) => e.id === uid) || ccUsersList.find((e) => e.id === uid);
+                                        return (
+                                            <div key={uid} className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs">
                                                 <UserAvatar user={u} size="sm" />
-                                                <span>{u.name}</span>
+                                                <span>{u?.name || `User #${uid}`}</span>
+                                                {can.edit && <button type="button" onClick={() => setCcUsers(ccUsers.filter((x) => x !== uid))}>×</button>}
                                             </div>
-                                        ))}
-                                    </div>
+                                        );
+                                    })}
+                                    {ccUsers.length === 0 && <span className="text-xs text-muted-foreground">No CC users</span>}
                                 </div>
-                            )}
+                            </div>
                             <div>
                                 <label className="text-xs text-muted-foreground">Group</label>
                                 <Select value={groupId} onValueChange={setGroupId} disabled={!can.edit}>

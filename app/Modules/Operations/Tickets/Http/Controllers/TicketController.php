@@ -227,6 +227,7 @@ class TicketController extends Controller
             'status' => 'sometimes|in:open,pending,resolved,closed',
             'priority' => 'sometimes|in:low,medium,high,urgent',
             'agent_id' => 'nullable|exists:users,id',
+            'cc_users' => 'nullable|array',
             'group_id' => 'nullable|exists:ticket_groups,id',
             'type_id' => 'nullable|exists:ticket_types,id',
             'channel_id' => 'nullable|exists:ticket_channels,id',
