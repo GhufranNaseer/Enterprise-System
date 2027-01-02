@@ -1,0 +1,142 @@
+import React, { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { AppLayout } from '@/layouts/AppLayout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+
+interface Props {
+    types: { id: number; type: string }[];
+    channels: { id: number; channel_name: string }[];
+    groups: { id: number; group_name: string }[];
+    agents: { id: number; agent?: { name: string }; group?: { group_name: string } }[];
+    templates: { id: number; reply_heading: string; reply_text: string }[];
+    customForms: { id: number; field_display_name: string; field_type: string; status: string }[];
+}
+
+export default function TicketSettings({ types, channels, groups, agents, templates, customForms }: Props) {
+    const [typeName, setTypeName] = useState('');
+    const [channelName, setChannelName] = useState('');
+    const [groupName, setGroupName] = useState('');
+
+    return (
+        <AppLayout title="Ticket Settings">
+            <Head title="Ticket Settings" />
+            <div className="p-4 md:p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                    <Link href="/tickets"><Button variant="outline" size="sm"><ArrowLeft className="h-4 w-4 mr-1" /> Back to Tickets</Button></Link>
+                    <h1 className="text-xl font-semibold">Ticket Settings</h1>
+                </div>
+
+                <Tabs defaultValue="types">
+                    <TabsList className="flex flex-wrap h-auto gap-1">
+                        <TabsTrigger value="types">Types ({types.length})</TabsTrigger>
+                        <TabsTrigger value="channels">Channels ({channels.length})</TabsTrigger>
+                        <TabsTrigger value="groups">Groups ({groups.length})</TabsTrigger>
+                        <TabsTrigger value="agents">Agents ({agents.length})</TabsTrigger>
+                        <TabsTrigger value="templates">Reply Templates ({templates.length})</TabsTrigger>
+                        <TabsTrigger value="forms">Custom Form ({customForms.length})</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="types">
+                        <Card>
+                            <CardHeader className="pb-2"><CardTitle className="text-sm">Ticket Types</CardTitle></CardHeader>
+                            <CardContent className="space-y-3">
+                                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); router.post('/tickets/settings/types', { type: typeName }, { onSuccess: () => setTypeName('') }); }}>
+                                    <Input placeholder="New Ticket Type" value={typeName} onChange={(e) => setTypeName(e.target.value)} required />
+                                    <Button type="submit" size="sm"><Plus className="h-4 w-4 mr-1" /> Add</Button>
+                                </form>
+                                {types.map((t) => (
+                                    <div key={t.id} className="flex items-center justify-between border-b pb-2 text-sm">
+                                        <span>{t.type}</span>
+                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/types/${t.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    <TabsContent value="channels">
+                        <Card>
+                            <CardHeader className="pb-2"><CardTitle className="text-sm">Ticket Channels</CardTitle></CardHeader>
+                            <CardContent className="space-y-3">
+                                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); router.post('/tickets/settings/channels', { channel_name: channelName }, { onSuccess: () => setChannelName('') }); }}>
+                                    <Input placeholder="New Channel" value={channelName} onChange={(e) => setChannelName(e.target.value)} required />
+                                    <Button type="submit" size="sm"><Plus className="h-4 w-4 mr-1" /> Add</Button>
+                                </form>
+                                {channels.map((c) => (
+                                    <div key={c.id} className="flex items-center justify-between border-b pb-2 text-sm">
+                                        <span>{c.channel_name}</span>
+                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/channels/${c.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    <TabsContent value="groups">
+                        <Card>
+                            <CardHeader className="pb-2"><CardTitle className="text-sm">Ticket Groups</CardTitle></CardHeader>
+                            <CardContent className="space-y-3">
+                                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); router.post('/tickets/settings/groups', { group_name: groupName }, { onSuccess: () => setGroupName('') }); }}>
+                                    <Input placeholder="New Group" value={groupName} onChange={(e) => setGroupName(e.target.value)} required />
+                                    <Button type="submit" size="sm"><Plus className="h-4 w-4 mr-1" /> Add</Button>
+                                </form>
+                                {groups.map((g) => (
+                                    <div key={g.id} className="flex items-center justify-between border-b pb-2 text-sm">
+                                        <span>{g.group_name}</span>
+                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/groups/${g.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    <TabsContent value="agents">
+                        <Card>
+                            <CardContent className="p-4 space-y-2">
+                                {agents.map((a) => (
+                                    <div key={a.id} className="flex items-center justify-between border-b pb-2 text-sm">
+                                        <span>{a.agent?.name || 'Agent'} <span className="text-xs text-muted-foreground">({a.group?.group_name || 'All'})</span></span>
+                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/agents/${a.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    <TabsContent value="templates">
+                        <Card>
+                            <CardContent className="p-4 space-y-2">
+                                {templates.map((tpl) => (
+                                    <div key={tpl.id} className="flex items-center justify-between border-b pb-2 text-sm">
+                                        <div><div className="font-medium">{tpl.reply_heading}</div><div className="text-xs text-muted-foreground">{tpl.reply_text}</div></div>
+                                        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => router.delete(`/tickets/settings/templates/${tpl.id}`)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    <TabsContent value="forms">
+                        <Card>
+                            <CardContent className="p-4 space-y-2">
+                                {customForms.map((f) => (
+                                    <div key={f.id} className="flex items-center justify-between border-b pb-2 text-sm">
+                                        <span>{f.field_display_name} <span className="text-xs text-muted-foreground">({f.field_type})</span></span>
+                                        <Button size="sm" variant="outline" onClick={() => router.post(`/tickets/settings/custom-forms/${f.id}/toggle`)}>
+                                            <Badge variant={f.status === 'active' ? 'default' : 'secondary'}>{f.status}</Badge>
+                                        </Button>
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
+            </div>
+        </AppLayout>
+    );
+}

@@ -1,0 +1,36 @@
+<?php
+
+use App\Modules\Operations\Tickets\Http\Controllers\TicketController;
+use App\Modules\Operations\Tickets\Http\Controllers\TicketFileController;
+use App\Modules\Operations\Tickets\Http\Controllers\TicketReplyController;
+use App\Modules\Operations\Tickets\Http\Controllers\TicketSettingController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    Route::post('/tickets/quick-action', [TicketController::class, 'applyQuickAction'])->name('tickets.quick-action');
+    Route::get('/tickets/settings', [TicketSettingController::class, 'index'])->name('tickets.settings');
+
+    Route::post('/tickets/settings/types', [TicketSettingController::class, 'storeType'])->name('tickets.settings.types.store');
+    Route::delete('/tickets/settings/types/{id}', [TicketSettingController::class, 'destroyType'])->name('tickets.settings.types.destroy');
+    Route::post('/tickets/settings/channels', [TicketSettingController::class, 'storeChannel'])->name('tickets.settings.channels.store');
+    Route::delete('/tickets/settings/channels/{id}', [TicketSettingController::class, 'destroyChannel'])->name('tickets.settings.channels.destroy');
+    Route::post('/tickets/settings/groups', [TicketSettingController::class, 'storeGroup'])->name('tickets.settings.groups.store');
+    Route::delete('/tickets/settings/groups/{id}', [TicketSettingController::class, 'destroyGroup'])->name('tickets.settings.groups.destroy');
+    Route::post('/tickets/settings/agents', [TicketSettingController::class, 'storeAgent'])->name('tickets.settings.agents.store');
+    Route::delete('/tickets/settings/agents/{id}', [TicketSettingController::class, 'destroyAgent'])->name('tickets.settings.agents.destroy');
+    Route::post('/tickets/settings/templates', [TicketSettingController::class, 'storeTemplate'])->name('tickets.settings.templates.store');
+    Route::delete('/tickets/settings/templates/{id}', [TicketSettingController::class, 'destroyTemplate'])->name('tickets.settings.templates.destroy');
+    Route::post('/tickets/settings/email', [TicketSettingController::class, 'updateEmailSetting'])->name('tickets.settings.email.update');
+    Route::post('/tickets/settings/custom-forms/{id}/toggle', [TicketSettingController::class, 'toggleCustomForm'])->name('tickets.settings.custom-forms.toggle');
+
+    Route::get('/tickets/{id}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::post('/tickets/{id}/update-meta', [TicketController::class, 'updateOtherData'])->name('tickets.update-meta');
+    Route::delete('/tickets/{id}', [TicketController::class, 'destroy'])->name('tickets.destroy');
+    Route::post('/tickets/{id}/reminder', [TicketController::class, 'reminder'])->name('tickets.reminder');
+
+    Route::post('/tickets/{ticketId}/replies', [TicketReplyController::class, 'store'])->name('tickets.replies.store');
+    Route::delete('/tickets/replies/{id}', [TicketReplyController::class, 'destroy'])->name('tickets.replies.destroy');
+    Route::get('/tickets/files/{id}/download', [TicketFileController::class, 'download'])->name('tickets.files.download');
+});

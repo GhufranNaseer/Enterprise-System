@@ -35,6 +35,7 @@ class ModuleSetting extends Model
             'holidays' => 'Holidays',
             'notices' => 'Notice Board',
             'biometric' => 'Biometric',
+            'tickets' => 'Tickets',
             'reports' => 'HR Reports',
             'leads' => 'Leads & CRM',
             'clients' => 'Clients',

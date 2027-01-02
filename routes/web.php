@@ -79,3 +79,5 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{role}', [RoleController::class, 'destroy'])->name('destroy');
     });
 });
+
+require app_path('Modules/Operations/Tickets/routes.php');
