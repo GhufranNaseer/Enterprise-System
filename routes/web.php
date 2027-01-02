@@ -85,5 +85,22 @@ require app_path('Modules/Operations/Tickets/routes.php');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('/attendance-settings', '/settings?tab=attendance');
     Route::redirect('/leave-settings', '/settings?tab=leaves');
+    Route::post('/settings/leave-quotas/sync', function () {
+        $users = \App\Models\User::where('status', 'active')->where('is_employee', true)->pluck('id');
+        $leaveTypes = \App\Modules\HR\Leaves\Models\LeaveType::all(['id', 'no_of_leaves']);
+        $created = 0;
+        foreach ($users as $userId) {
+            foreach ($leaveTypes as $lt) {
+                $quota = \App\Modules\HR\Leaves\Models\EmployeeLeaveQuota::firstOrCreate(
+                    ['user_id' => $userId, 'leave_type_id' => $lt->id],
+                    ['no_of_leaves' => (float) ($lt->no_of_leaves ?? 0), 'leaves_used' => 0, 'leaves_remaining' => (float) ($lt->no_of_leaves ?? 0)]
+                );
+                if ($quota->wasRecentlyCreated) {
+                    $created++;
+                }
+            }
+        }
+        return back()->with('success', "Leave quotas synced ({$created} new quota records created).");
+    })->name('settings.leave-quotas.sync');
 });
 require app_path('Modules/Operations/GatePass/routes.php');

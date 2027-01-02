@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -97,9 +97,22 @@ export function LeaveGeneralSettingsPanel({ leaveSetting }: { leaveSetting: Leav
                     </Select>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 flex flex-wrap items-center gap-2">
                     <Button type="submit" disabled={form.processing}>
                         Save Leave General Settings
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                            router.post('/settings/leave-quotas/sync', {}, {
+                                preserveScroll: true,
+                                onSuccess: () => toast.success('Employee leave quotas synced.'),
+                                onError: () => toast.error('Failed to sync leave quotas.'),
+                            })
+                        }
+                    >
+                        Sync All Employee Quotas
                     </Button>
                 </div>
             </form>
